@@ -326,7 +326,8 @@ func FuzzBucket(f *testing.F) {
 						reached("queued")
 					}
 				case 1:
-					free := len(order) == 0 && l.Available() >= cost
+					// A shortfall of rounding size is forgiven, as in the original.
+					free := len(order) == 0 && l.Available()+1e-12 >= cost
 					ok, err := l.TryAcquire(cost)
 					if err != nil || ok != free {
 						t.Fatalf("TryAcquire(%v) = %v, %v; want %v", cost, ok, err, free)
