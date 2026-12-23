@@ -13,7 +13,7 @@ import (
 )
 
 func TestFieldsParity(t *testing.T) {
-	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 0, func(args []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 910, func(args []json.RawMessage) (any, error, bool) {
 		value, err := paritytest.Decode(args[0])
 		if err != nil {
 			t.Fatal(err)
@@ -91,6 +91,24 @@ func TestFields(t *testing.T) {
 	t.Run("given neither keys nor patterns, then rejected", func(t *testing.T) {
 		if _, err := Fields(1, Options{}); !errors.Is(err, errs.ErrInvalidArgType) {
 			t.Errorf("error = %v", err)
+		}
+	})
+}
+
+func TestLength(t *testing.T) {
+	t.Run("given a replacement that is a number, then a matched length truncates, as upstream does", func(t *testing.T) {
+		for replacement, want := range map[string]int{"": 0, " ": 0, "1": 1, "0x2": 2, "3.0e0": 3, "-0": 0} {
+			got, err := Fields([]any{1, 2, 3}, Options{Keys: []string{"length"}, Replacement: &replacement})
+			if list, ok := got.([]any); err != nil || !ok || len(list) != want {
+				t.Errorf("%q: %v, %v; want length %d", replacement, got, err, want)
+			}
+		}
+	})
+	t.Run("given any other replacement, then rejected", func(t *testing.T) {
+		for _, replacement := range []string{"x", "-1", "1.5", "4", "1_0", "0x_1", "Infinity"} {
+			if _, err := Fields([]any{1, 2, 3}, Options{Keys: []string{"length"}, Replacement: &replacement}); !errors.Is(err, errs.ErrInvalidArgType) {
+				t.Errorf("%q: %v", replacement, err)
+			}
 		}
 	})
 }
