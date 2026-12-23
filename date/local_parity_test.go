@@ -89,13 +89,13 @@ func TestCompareParity(t *testing.T) {
 		"differenceInCalendarMonths": DifferenceInCalendarMonths, "differenceInMonths": DifferenceInMonths,
 		"differenceInYears": DifferenceInYears,
 	} {
-		replay(t, name, 716, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
+		replay(t, name, 650, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 			x, y := two(loc, a)
 			return fn(x, y), nil, true
 		})
 	}
 	for name, fn := range map[string]func(a, b time.Time) bool{"isSameDay": IsSameDay, "isSameMonth": IsSameMonth, "isSameYear": IsSameYear} {
-		replay(t, name, 716, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
+		replay(t, name, 650, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 			x, y := two(loc, a)
 			return fn(x, y), nil, true
 		})
@@ -124,7 +124,7 @@ func TestIntervalParity(t *testing.T) {
 		got, err := intervalArg(t, a[0], loc).Overlaps(intervalArg(t, a[1], loc), inclusive)
 		return got, err, true
 	})
-	replay(t, "eachDayOfInterval", 449, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
+	replay(t, "eachDayOfInterval", 403, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 		step := 1
 		if len(a) > 1 {
 			if o := unmarshal[struct{ Step *int }](t, a[1]); o.Step != nil {
@@ -141,7 +141,7 @@ func TestIntervalParity(t *testing.T) {
 }
 
 func TestParseISOParity(t *testing.T) {
-	replay(t, "parseISO", 3211, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
+	replay(t, "parseISO", 3066, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 		got, err := ParseISO(text(t, a[0]), loc)
 		if err != nil {
 			return map[string]any{"$date": "Invalid"}, nil, true

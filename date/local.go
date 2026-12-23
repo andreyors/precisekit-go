@@ -1,115 +1,525 @@
 package date
 
-import "time"
+import (
+	"fmt"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
+)
+
+// The functions of this file read the calendar in the Location of their time.Time, the way the
+// original reads it in the zone of the host.
+
+// The original cannot hold instants further than this from 1970.
+const limitMillis = 8_640_000_000_000_000
+
+func inRange(t time.Time) bool {
+	return !t.Before(time.UnixMilli(-limitMillis)) && !t.After(time.UnixMilli(limitMillis))
+}
+
+func offsetAt(t time.Time, loc *time.Location) time.Duration {
+	_, seconds := t.In(loc).Zone()
+	return time.Duration(seconds) * time.Second
+}
+
+// resolve returns the instant at which clocks in loc show what wall shows in UTC. Of a repeated
+// time it takes the first; a skipped time moves forward by the length of the gap.
+func resolve(wall time.Time, loc *time.Location) time.Time {
+	before, after := offsetAt(wall.Add(-48*time.Hour), loc), offsetAt(wall.Add(48*time.Hour), loc)
+	a, b := wall.Add(-before), wall.Add(-after)
+	if offsetAt(b, loc) == after && (offsetAt(a, loc) != before || b.Before(a)) {
+		return b.In(loc)
+	}
+	return a.In(loc)
+}
+
+// onDate keeps the wall-clock time of t on another date. Days and months overflow into the next.
+func onDate(t time.Time, year int, month time.Month, day int) time.Time {
+	hour, minute, second := t.Clock()
+	return resolve(time.Date(year, month, day, hour, minute, second, t.Nanosecond(), time.UTC), t.Location())
+}
+
+// atClock keeps the date of t at another wall-clock time.
+func atClock(t time.Time, hour, minute, second, nanos int) time.Time {
+	year, month, day := t.Date()
+	return resolve(time.Date(year, month, day, hour, minute, second, nanos, time.UTC), t.Location())
+}
+
+func shiftDays(t time.Time, amount int) time.Time {
+	year, month, day := t.Date()
+	return onDate(t, year, month, day+amount)
+}
+
+// shiftMonths is false when a day it passes through is outside the range of the original: the
+// first of the month, the same day of the target month, or the last day of the target month.
+func shiftMonths(t time.Time, amount int) (time.Time, bool) {
+	day := t.Day()
+	year, month, _ := t.Date()
+	first := onDate(t, year, month, 1)
+	year, month, today := first.Date()
+	moved := onDate(first, year, month+time.Month(amount), today)
+	year, month, _ = moved.Date()
+	last := resolve(time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC), t.Location())
+	ok := inRange(first) && inRange(moved) && inRange(last)
+	return onDate(moved, year, month, min(day, daysInMonth(year, int(month)))), ok
+}
+
+// months is shiftMonths for callers whose result stays between two instants they were given.
+func months(t time.Time, amount int) time.Time {
+	result, _ := shiftMonths(t, amount)
+	return result
+}
+
+var errTimeRange = fmt.Errorf("date: result is outside the range of the original: %w", errs.ErrOutOfRange)
+
+// shifted applies shift when amount is small enough to stay computable, and checks the result.
+func shifted(t time.Time, amount, limit int, shift func(time.Time, int) (time.Time, bool)) (time.Time, error) {
+	if amount > limit || amount < -limit {
+		return time.Time{}, errTimeRange
+	}
+	result, ok := shift(t, amount)
+	if !ok || !inRange(result) {
+		return time.Time{}, errTimeRange
+	}
+	return result, nil
+}
+
+// Amounts past these leave the range of the original from any instant inside it.
+const (
+	maxDays   = 300_000_000
+	maxMonths = 10_000_000
+)
 
 // AddDays returns t amount calendar days later with the same wall-clock time.
-func AddDays(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func AddDays(t time.Time, amount int) (time.Time, error) {
+	return shifted(t, amount, maxDays, func(t time.Time, n int) (time.Time, bool) { return shiftDays(t, n), true })
+}
 
 // SubDays returns t amount calendar days earlier.
-func SubDays(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func SubDays(t time.Time, amount int) (time.Time, error) {
+	return AddDays(t, -amount)
+}
 
 // AddWeeks returns t amount weeks later.
-func AddWeeks(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func AddWeeks(t time.Time, amount int) (time.Time, error) {
+	return shifted(t, amount, maxDays/7, func(t time.Time, n int) (time.Time, bool) { return shiftDays(t, 7*n), true })
+}
 
 // SubWeeks returns t amount weeks earlier.
-func SubWeeks(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func SubWeeks(t time.Time, amount int) (time.Time, error) {
+	return AddWeeks(t, -amount)
+}
 
 // AddMonths returns t amount calendar months later, clamped to the end of the month.
-func AddMonths(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func AddMonths(t time.Time, amount int) (time.Time, error) {
+	return shifted(t, amount, maxMonths, shiftMonths)
+}
 
 // SubMonths returns t amount calendar months earlier.
-func SubMonths(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func SubMonths(t time.Time, amount int) (time.Time, error) {
+	return AddMonths(t, -amount)
+}
 
 // AddYears returns t amount calendar years later, clamping 29 February.
-func AddYears(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func AddYears(t time.Time, amount int) (time.Time, error) {
+	return shifted(t, amount, maxMonths/12, func(t time.Time, n int) (time.Time, bool) { return shiftMonths(t, 12*n) })
+}
 
 // SubYears returns t amount calendar years earlier.
-func SubYears(t time.Time, amount int) (time.Time, error) { return time.Time{}, nil }
+func SubYears(t time.Time, amount int) (time.Time, error) {
+	return AddYears(t, -amount)
+}
 
 // StartOfDay returns 00:00:00.000 of the day of t.
-func StartOfDay(t time.Time) time.Time { return time.Time{} }
+func StartOfDay(t time.Time) time.Time {
+	return atClock(t, 0, 0, 0, 0)
+}
 
 // EndOfDay returns 23:59:59.999 of the day of t.
-func EndOfDay(t time.Time) time.Time { return time.Time{} }
+func EndOfDay(t time.Time) time.Time {
+	return atClock(t, 23, 59, 59, 999_000_000)
+}
 
 // StartOfWeek returns the start of the week of t that begins on first.
-func StartOfWeek(t time.Time, first time.Weekday) (time.Time, error) { return time.Time{}, nil }
+func StartOfWeek(t time.Time, first time.Weekday) (time.Time, error) {
+	if first < time.Sunday || first > time.Saturday {
+		return time.Time{}, fmt.Errorf("date: first day of week %d is not from 0 through 6: %w", int(first), errs.ErrInvalidArgValue)
+	}
+	start := StartOfDay(t)
+	return shiftDays(start, -(int(start.Weekday()-first)+7)%7), nil
+}
 
 // EndOfWeek returns the end of the week of t that begins on first.
-func EndOfWeek(t time.Time, first time.Weekday) (time.Time, error) { return time.Time{}, nil }
+func EndOfWeek(t time.Time, first time.Weekday) (time.Time, error) {
+	start, err := StartOfWeek(t, first)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return EndOfDay(shiftDays(start, 6)), nil
+}
 
 // StartOfISOWeek returns the start of the week of t, Monday to Sunday.
-func StartOfISOWeek(t time.Time) time.Time { return time.Time{} }
+func StartOfISOWeek(t time.Time) time.Time {
+	start, _ := StartOfWeek(t, time.Monday)
+	return start
+}
 
 // EndOfISOWeek returns the end of the week of t, Monday to Sunday.
-func EndOfISOWeek(t time.Time) time.Time { return time.Time{} }
+func EndOfISOWeek(t time.Time) time.Time {
+	end, _ := EndOfWeek(t, time.Monday)
+	return end
+}
 
 // StartOfMonth returns the start of the first day of the month of t.
-func StartOfMonth(t time.Time) time.Time { return time.Time{} }
+func StartOfMonth(t time.Time) time.Time {
+	start := StartOfDay(t)
+	year, month, _ := start.Date()
+	return onDate(start, year, month, 1)
+}
 
 // EndOfMonth returns the end of the last day of the month of t.
-func EndOfMonth(t time.Time) time.Time { return time.Time{} }
+func EndOfMonth(t time.Time) time.Time {
+	start := StartOfMonth(t)
+	year, month, _ := start.Date()
+	return EndOfDay(onDate(start, year, month+1, 0))
+}
 
 // StartOfYear returns the start of 1 January of the year of t.
-func StartOfYear(t time.Time) time.Time { return time.Time{} }
+func StartOfYear(t time.Time) time.Time {
+	start := StartOfDay(t)
+	return onDate(start, start.Year(), time.January, 1)
+}
 
 // EndOfYear returns the last millisecond of the year of t.
-func EndOfYear(t time.Time) time.Time { return time.Time{} }
+func EndOfYear(t time.Time) time.Time {
+	start := StartOfYear(t)
+	year, month, day := start.Date()
+	next := onDate(start, year+1, month, day)
+	hour, minute, second := next.Clock()
+	return atClock(next, hour, minute, second, -1_000_000)
+}
 
 // DaysInMonth returns the number of days in the month of t.
-func DaysInMonth(t time.Time) int { return 0 }
+func DaysInMonth(t time.Time) int {
+	year, month, _ := t.Date()
+	return daysInMonth(year, int(month))
+}
 
 // IsLeapYear reports whether t falls in a leap year.
-func IsLeapYear(t time.Time) bool { return false }
+func IsLeapYear(t time.Time) bool {
+	year := t.Year()
+	return year%400 == 0 || (year%4 == 0 && year%100 != 0)
+}
 
 // IsSameDay reports whether b is on the day of a, both read in the Location of a.
-func IsSameDay(a, b time.Time) bool { return false }
+func IsSameDay(a, b time.Time) bool {
+	return IsSameMonth(a, b) && a.Day() == b.In(a.Location()).Day()
+}
 
 // IsSameMonth reports whether b is in the month of a.
-func IsSameMonth(a, b time.Time) bool { return false }
+func IsSameMonth(a, b time.Time) bool {
+	return IsSameYear(a, b) && a.Month() == b.In(a.Location()).Month()
+}
 
 // IsSameYear reports whether b is in the year of a.
-func IsSameYear(a, b time.Time) bool { return false }
+func IsSameYear(a, b time.Time) bool {
+	return a.Year() == b.In(a.Location()).Year()
+}
 
 // IsToday reports whether t is on the day of now.
-func IsToday(t, now time.Time) bool { return false }
+func IsToday(t, now time.Time) bool {
+	return IsSameDay(t, now)
+}
 
 // IsYesterday reports whether t is on the day before now.
-func IsYesterday(t, now time.Time) bool { return false }
+func IsYesterday(t, now time.Time) bool {
+	return IsSameDay(t, shiftDays(now.In(t.Location()), -1))
+}
 
 // IsTomorrow reports whether t is on the day after now.
-func IsTomorrow(t, now time.Time) bool { return false }
+func IsTomorrow(t, now time.Time) bool {
+	return IsSameDay(t, shiftDays(now.In(t.Location()), 1))
+}
+
+func epochDayOf(t time.Time) int {
+	year, month, day := t.Date()
+	return dayOf(year, int(month), day)
+}
 
 // DifferenceInCalendarDays counts the midnights between earlier and later.
-func DifferenceInCalendarDays(later, earlier time.Time) int { return 0 }
+func DifferenceInCalendarDays(later, earlier time.Time) int {
+	return epochDayOf(later) - epochDayOf(earlier.In(later.Location()))
+}
+
+// whole drops the last of count periods when shifting start by all of them passes end. The
+// periods count in the direction of sign.
+func whole(end, start time.Time, count, sign int, shift func(time.Time, int) time.Time) int {
+	if candidate := shift(start, count); sign > 0 && candidate.After(end) || sign < 0 && candidate.Before(end) {
+		return count - sign
+	}
+	return count
+}
+
+func signOf(n int) int { return min(max(n, -1), 1) }
 
 // DifferenceInDays counts the whole days from earlier to later.
-func DifferenceInDays(later, earlier time.Time) int { return 0 }
+func DifferenceInDays(later, earlier time.Time) int {
+	earlier = earlier.In(later.Location())
+	sign := later.Compare(earlier)
+	if sign == 0 {
+		return 0
+	}
+	days := DifferenceInCalendarDays(later, earlier)
+	return whole(later, earlier, sign*max(days, -days), sign, shiftDays)
+}
 
 // DifferenceInCalendarMonths counts the month boundaries between earlier and later.
-func DifferenceInCalendarMonths(later, earlier time.Time) int { return 0 }
+func DifferenceInCalendarMonths(later, earlier time.Time) int {
+	earlier = earlier.In(later.Location())
+	return (later.Year()-earlier.Year())*12 + int(later.Month()-earlier.Month())
+}
 
 // DifferenceInMonths counts the whole months from earlier to later.
-func DifferenceInMonths(later, earlier time.Time) int { return 0 }
+func DifferenceInMonths(later, earlier time.Time) int {
+	count := DifferenceInCalendarMonths(later, earlier)
+	return whole(later, earlier.In(later.Location()), count, signOf(count), months)
+}
 
 // DifferenceInYears counts the whole years from earlier to later.
-func DifferenceInYears(later, earlier time.Time) int { return 0 }
+func DifferenceInYears(later, earlier time.Time) int {
+	earlier = earlier.In(later.Location())
+	years := later.Year() - earlier.Year()
+	return whole(later, earlier, years, signOf(years), func(t time.Time, n int) time.Time { return months(t, 12*n) })
+}
 
 // Interval is a span of time that includes both ends.
 type Interval struct{ Start, End time.Time }
 
+func (i Interval) check() error {
+	if i.Start.After(i.End) {
+		return fmt.Errorf("date: interval starts after it ends: %w", errs.ErrInvalidArgValue)
+	}
+	return nil
+}
+
 // Contains reports whether t is inside the interval.
-func (i Interval) Contains(t time.Time) (bool, error) { return false, nil }
+func (i Interval) Contains(t time.Time) (bool, error) {
+	if err := i.check(); err != nil {
+		return false, err
+	}
+	return !t.Before(i.Start) && !t.After(i.End), nil
+}
 
 // Clamp returns t, or the end of the interval that t is beyond.
-func (i Interval) Clamp(t time.Time) (time.Time, error) { return time.Time{}, nil }
+func (i Interval) Clamp(t time.Time) (time.Time, error) {
+	if err := i.check(); err != nil {
+		return time.Time{}, err
+	}
+	switch {
+	case t.Before(i.Start):
+		return i.Start.In(t.Location()), nil
+	case t.After(i.End):
+		return i.End.In(t.Location()), nil
+	}
+	return t, nil
+}
 
 // Overlaps reports whether the intervals share time. Intervals that only touch count when
 // inclusive is true.
-func (i Interval) Overlaps(other Interval, inclusive bool) (bool, error) { return false, nil }
+func (i Interval) Overlaps(other Interval, inclusive bool) (bool, error) {
+	if err := i.check(); err != nil {
+		return false, err
+	}
+	if err := other.check(); err != nil {
+		return false, err
+	}
+	if inclusive {
+		return !i.Start.After(other.End) && !other.Start.After(i.End), nil
+	}
+	return i.Start.Before(other.End) && other.Start.Before(i.End), nil
+}
+
+// MaxDays is the most days that Interval.Days returns.
+const MaxDays = 1_000_000
 
 // Days returns the start of every step-th day of the interval.
-func (i Interval) Days(step int) ([]time.Time, error) { return nil, nil }
+func (i Interval) Days(step int) ([]time.Time, error) {
+	if step < 1 {
+		return nil, fmt.Errorf("date: step %d is not positive: %w", step, errs.ErrOutOfRange)
+	}
+	if err := i.check(); err != nil {
+		return nil, err
+	}
+	start := StartOfDay(i.Start)
+	count := DifferenceInCalendarDays(start, StartOfDay(i.End.In(start.Location())))
+	count = -count/step + 1
+	if count > MaxDays {
+		return nil, fmt.Errorf("date: interval has %d steps, more than %d: %w", count, MaxDays, errs.ErrOutOfRange)
+	}
+	days := make([]time.Time, count)
+	for n := range days {
+		days[n] = shiftDays(start, n*step)
+	}
+	return days, nil
+}
+
+var (
+	isoBreak  = regexp.MustCompile(`[T ]`)
+	isoUTC    = regexp.MustCompile(`(?i)[Z ]`)
+	isoTail   = regexp.MustCompile(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
+	isoYear   = regexp.MustCompile(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
+	isoDay    = regexp.MustCompile(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
+	isoClock  = regexp.MustCompile(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
+	isoOffset = regexp.MustCompile(`^([+-])(\d{2})(?::?(\d{2}))?$`)
+)
+
+// number reads an optional field of a date, which counts as 1 when absent.
+func number(s string) int {
+	if s == "" {
+		return 1
+	}
+	n, _ := strconv.Atoi(s)
+	return n
+}
+
+// parseDay returns the day since 1970 that text names within year.
+func parseDay(text string, year int) (int, bool) {
+	m := isoDay.FindStringSubmatch(text)
+	if m == nil {
+		return 0, false
+	}
+	leap := year%400 == 0 || (year%4 == 0 && year%100 != 0)
+	ordinal, month, day := number(m[1]), number(m[2]), number(m[3])
+	if m[4] != "" {
+		week, weekday := number(m[4]), number(m[5])
+		if week < 1 || week > 53 || weekday < 1 || weekday > 7 {
+			return 0, false
+		}
+		fourth := dayOf(year, 1, 4)
+		monday := int(weekdayOf(fourth))
+		if monday == 0 {
+			monday = 7
+		}
+		return fourth + (week-1)*7 + weekday - monday, true
+	}
+	length := 365
+	if leap {
+		length = 366
+	}
+	if month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month) || ordinal < 1 || ordinal > length {
+		return 0, false
+	}
+	return dayOf(year, month, max(ordinal, day)), true
+}
+
+// parseClock returns the milliseconds since midnight that text names.
+func parseClock(text string) (float64, bool) {
+	m := isoClock.FindStringSubmatch(text)
+	if m == nil {
+		return 0, false
+	}
+	var v [3]float64
+	for i := range v {
+		v[i], _ = strconv.ParseFloat(strings.Replace(m[i+1], ",", ".", 1), 64) // absent is 0
+	}
+	hours, minutes, seconds := v[0], v[1], v[2]
+	valid := seconds < 60 && minutes < 60 && hours < 25
+	if hours == 24 {
+		valid = minutes == 0 && seconds == 0
+	}
+	return hours*3_600_000 + minutes*60_000 + seconds*1000, valid
+}
+
+// parseOffset returns the milliseconds to add to reach UTC. Text that is no offset counts as 0.
+func parseOffset(text string) (float64, bool) {
+	m := isoOffset.FindStringSubmatch(text)
+	if m == nil {
+		return 0, true
+	}
+	hours, _ := strconv.Atoi(m[2])
+	minutes, _ := strconv.Atoi(m[3]) // absent is 0
+	ms := float64(hours*3_600_000 + minutes*60_000)
+	if m[1] == "+" {
+		ms = -ms
+	}
+	return ms, minutes <= 59
+}
+
+// parseISO splits s and reads it. offset is nil for text that names no zone.
+func parseISO(s string) (wall float64, offset *float64, ok bool) {
+	pieces := isoBreak.Split(s, -1)
+	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
+		return 0, nil, false
+	}
+	dateText, timeText := pieces[0], ""
+	if len(pieces) == 2 {
+		timeText = pieces[1]
+	}
+	if at := isoUTC.FindStringIndex(dateText); at != nil {
+		dateText = dateText[:at[0]]
+		timeText = s[len(dateText):]
+	}
+	zoneText := ""
+	if m := isoTail.FindStringSubmatch(timeText); m != nil {
+		zoneText = m[1]
+		timeText = strings.Replace(timeText, zoneText, "", 1)
+	}
+	m := isoYear.FindStringSubmatch(dateText)
+	if m == nil {
+		return 0, nil, false
+	}
+	var year int
+	if m[1] != "" {
+		year, _ = strconv.Atoi(m[1])
+	} else {
+		century, _ := strconv.Atoi(m[2])
+		year = century * 100
+	}
+	day, ok := parseDay(dateText[len(m[1])+len(m[2]):], year)
+	if !ok {
+		return 0, nil, false
+	}
+	wall = float64(day) * 86_400_000
+	if timeText != "" {
+		clock, ok := parseClock(timeText)
+		if !ok {
+			return 0, nil, false
+		}
+		wall += clock
+	}
+	if zoneText != "" {
+		ms, ok := parseOffset(zoneText)
+		if !ok {
+			return 0, nil, false
+		}
+		offset = &ms
+	}
+	return wall, offset, true
+}
 
 // ParseISO reads an ISO 8601 date or date and time. Text without an offset is read in loc.
-func ParseISO(s string, loc *time.Location) (time.Time, error) { return time.Time{}, nil }
+func ParseISO(s string, loc *time.Location) (time.Time, error) {
+	wall, offset, ok := parseISO(s)
+	if offset != nil {
+		wall += *offset
+	}
+	if ok = ok && math.Abs(wall) <= limitMillis; ok {
+		t := time.UnixMilli(int64(wall)).In(loc)
+		if offset == nil {
+			// The original sets the date on 1970-01-01 and the clock afterwards.
+			at := t.UTC()
+			year, month, day := at.Date()
+			dated := onDate(time.UnixMilli(0).In(loc), year, month, day)
+			hour, minute, second := at.Clock()
+			t = atClock(dated, hour, minute, second, at.Nanosecond())
+		}
+		if inRange(t) {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("date: %.40q is not an ISO 8601 date: %w", s, errs.ErrInvalidFormat)
+}
