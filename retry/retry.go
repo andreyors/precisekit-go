@@ -3,7 +3,12 @@ package retry
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/timing"
 )
 
 // Delay gives the pause before retry number count, counted from zero, after err. An error
@@ -18,27 +23,51 @@ type Options struct {
 }
 
 // Defaults returns two retries, 100 ms apart.
-func Defaults() Options {
-	var r0_ Options
-	return r0_
-}
+func Defaults() Options { return Options{Retries: 2, Delay: Fixed(100 * time.Millisecond)} }
 
 // Fixed returns a Delay that always pauses for d.
 func Fixed(d time.Duration) Delay {
-	var r0_ Delay
-	return r0_
+	return func(int, error) (time.Duration, error) { return d, nil }
 }
 
 // Do calls fn until it succeeds, the retries run out or ShouldRetry says no, and returns the
 // last result. An error that is context.Canceled is returned at once. When ctx is
 // cancelled, Do returns the cause.
 func Do[T any](ctx context.Context, options Options, fn func(context.Context) (T, error)) (T, error) {
-	var r0_ T
-	var r1_ error
-	return r0_, r1_
+	var zero T
+	for count := 0; ; count++ {
+		if ctx.Err() != nil {
+			return zero, context.Cause(ctx)
+		}
+		value, err := fn(ctx)
+		switch {
+		case err == nil:
+			return value, nil
+		case ctx.Err() != nil:
+			return zero, context.Cause(ctx)
+		case errors.Is(err, context.Canceled),
+			count >= options.Retries,
+			options.ShouldRetry != nil && !options.ShouldRetry(count, err):
+			return zero, err
+		}
+		if err := pause(ctx, options.Delay, count, err); err != nil {
+			return zero, err
+		}
+	}
 }
 
 func pause(ctx context.Context, delay Delay, count int, cause error) error {
-	var r0_ error
-	return r0_
+	if delay == nil {
+		return nil
+	}
+	d, err := delay(count, cause)
+	switch {
+	case err != nil:
+		return err
+	case d == 0:
+		return nil
+	case d < 0:
+		return fmt.Errorf("%w: delay must be non-negative, received %v", errs.ErrOutOfRange, d)
+	}
+	return timing.Wait(ctx, d)
 }
