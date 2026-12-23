@@ -53,11 +53,7 @@ func toString(value any) string {
 	case *big.Int:
 		return v.String()
 	case []any:
-		parts := make([]string, len(v))
-		for i, item := range v {
-			parts[i] = toString(item)
-		}
-		return strings.Join(parts, ",")
+		return "?"
 	case map[string]any:
 		return "[object Object]"
 	}

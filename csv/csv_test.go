@@ -3,6 +3,8 @@ package csv
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -170,6 +172,47 @@ func TestDefaultsAndDelimiterBounds(t *testing.T) {
 		}
 		if _, err := Parse("a", ParseOptions{Delimiter: 0x10000}); !errors.Is(err, errs.ErrInvalidArgValue) {
 			t.Errorf("error = %v", err)
+		}
+	})
+}
+
+func TestHostileShapes(t *testing.T) {
+	t.Run("given a wide header of one name, then a record costs its distinct names only", func(t *testing.T) {
+		input := strings.Repeat(",", 50_000) + strings.Repeat("\n", 100)
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		records, err := ParseRecords(input, ParseOptions{})
+		runtime.ReadMemStats(&after)
+		if err != nil || len(records) != 99 || len(records[0]) != 1 {
+			t.Fatalf("%d records, %v", len(records), err)
+		}
+		if used := after.TotalAlloc - before.TotalAlloc; used > 20<<20 {
+			t.Fatalf("allocated %d MB", used>>20)
+		}
+	})
+	t.Run("given a repeated name, then its last column decides, present or not", func(t *testing.T) {
+		got, err := ParseRecords("a,b,a\n1,2,3\n4,5", ParseOptions{})
+		want := []map[string]string{{"a": "3", "b": "2"}, {"a": "", "b": "5"}}
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("%v, %v", got, err)
+		}
+	})
+	t.Run("given a list that contains itself, then the repeat is empty as Array.join writes it", func(t *testing.T) {
+		x := []any{nil}
+		x[0] = x
+		twice := []any{1}
+		for in, want := range map[*[]any]string{
+			&x:                         "",
+			{1, x, nil, []any{2, x}}:   `"1,,,2,"`,
+			{twice, twice}:             `"1,1"`,
+			{[]any{}, x[:0], []any{x}}: `",,"`,
+		} {
+			if got, err := EscapeCell(*in, Options{}); err != nil || got != want {
+				t.Errorf("EscapeCell = %q, %v; want %q", got, err, want)
+			}
+		}
+		if got, err := FormatRow([]any{x, 1}, Options{}); err != nil || got != ",1" {
+			t.Errorf("FormatRow = %q, %v", got, err)
 		}
 	})
 }
