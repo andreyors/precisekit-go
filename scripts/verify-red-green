@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# verify-red-green [base-rev] replays base..HEAD (default: whole history) and
+# checks that every "test:" commit compiles and fails on a test assertion, and
+# that the next "feat:" or "fix:" commit passes. It works on exported copies
+# and never touches the working tree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if (($# > 1)); then
+	echo "usage: $0 [base-rev]" >&2
+	exit 2
+fi
+range=HEAD
+if (($# == 1)); then
+	range="$1..HEAD"
+fi
+commits=$(git rev-list --reverse --topo-order "$range" --)
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# export_commit unpacks a commit into an empty $tmp/tree.
+export_commit() {
+	rm -rf "$tmp/tree"
+	mkdir "$tmp/tree"
+	git archive "$1" | tar -x -C "$tmp/tree"
+}
+
+gotest() {
+	(cd "$tmp/tree" && go test -count=1 "$@" ./... 2>&1)
+}
+
+# red prints why the commit is not a proper red step, or nothing if it is.
+red() {
+	export_commit "$1"
+	local out
+	if ! out=$(gotest -run=NONE); then
+		echo "does not compile"
+	elif out=$(gotest); then
+		echo "tests pass"
+	elif [[ $out == *panic:* ]]; then
+		echo "tests panic"
+	elif ! grep -q -e '--- FAIL' <<<"$out"; then
+		echo "fails without a test assertion"
+	fi
+}
+
+status=0
+pending=()
+for commit in $commits; do
+	subject=$(git log -1 --format=%s "$commit")
+	case $subject in
+	test:*)
+		pending+=("$commit")
+		;;
+	feat:* | fix:*)
+		((${#pending[@]})) || continue
+		export_commit "$commit"
+		green=""
+		gotest >/dev/null || green="tests fail"
+		for test in "${pending[@]}"; do
+			why=$(red "$test")
+			pair="${test:0:12} -> ${commit:0:12}"
+			if [[ -z $why && -z $green ]]; then
+				echo "ok   $pair $(git log -1 --format=%s "$test")"
+			else
+				echo "FAIL $pair${why:+ red: $why}${green:+ green: $green}"
+				status=1
+			fi
+		done
+		pending=()
+		;;
+	esac
+done
+
+for test in ${pending[@]+"${pending[@]}"}; do
+	echo "FAIL ${test:0:12} -> none: no following feat: or fix: commit"
+	status=1
+done
+exit $status

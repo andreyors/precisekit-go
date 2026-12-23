@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# check runs the static, dependency and race-test gates for the whole module.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+unformatted=$(gofmt -l .)
+if [[ -n $unformatted ]]; then
+	printf 'gofmt needed:\n%s\n' "$unformatted" >&2
+	exit 1
+fi
+
+go vet ./...
+
+module=$(go list -m)
+modules=$(go list -m all)
+if [[ $modules != "$module" ]]; then
+	printf 'modules other than %s are required:\n%s\n' "$module" "$modules" >&2
+	exit 1
+fi
+
+go test -race ./...
