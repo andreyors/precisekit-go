@@ -9,6 +9,9 @@ func Now() time.Time {
 	return now.Add(-time.Duration(now.Nanosecond() % int(time.Millisecond)))
 }
 
-// Since returns the whole milliseconds that Now has moved on since t, itself a result of
-// Now. It rounds away the drift between the wall and the monotonic clock.
-func Since(t time.Time) time.Duration { return Now().Sub(t).Round(time.Millisecond) }
+// Between returns the whole milliseconds from t to now, both results of Now. It rounds away
+// the drift between the wall and the monotonic clock. Use it, not Since, when now is kept.
+func Between(t, now time.Time) time.Duration { return now.Sub(t).Round(time.Millisecond) }
+
+// Since is Between t and a new reading of Now.
+func Since(t time.Time) time.Duration { return Between(t, Now()) }

@@ -43,7 +43,7 @@ func (t *Throttler[A, R]) Call(arg A) (R, bool) {
 	if t.lastCall.IsZero() && !t.options.Leading {
 		t.lastCall = now
 	}
-	remaining := t.wait - jstimer.Since(t.lastCall)
+	remaining := t.wait - jstimer.Between(t.lastCall, now)
 	t.pending = &arg
 	if remaining <= 0 {
 		t.stop()

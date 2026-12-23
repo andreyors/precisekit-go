@@ -131,7 +131,7 @@ func (b *Bucket) take(cost float64) bool {
 
 func (b *Bucket) refill() {
 	now := jstimer.Now()
-	if elapsed := jstimer.Since(b.refilled); elapsed > 0 {
+	if elapsed := jstimer.Between(b.refilled, now); elapsed > 0 {
 		intervals := float64(elapsed) / float64(b.options.RefillInterval)
 		b.tokens = min(b.options.Capacity, b.tokens+float64(intervals*b.options.RefillTokens)) // float64 forbids a fused multiply-add
 		b.refilled = now

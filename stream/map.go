@@ -128,14 +128,11 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 		read := make(chan struct{})     // closed when source is no longer read
 		finished := make(chan struct{}) // closed when the calls of fn have returned too
 		go func() {
-			defer close(finished)
 			var calls sync.WaitGroup
-			defer calls.Wait()
-			defer close(read)
 			returned := false
 			defer func() {
 				if p := recover(); p != nil {
-					panic(p) // crash now: nothing to tell the consumer
+					panic(p) // crash now: waiting for the calls of fn could last for ever
 				}
 				if !returned { // source ended this goroutine
 					taken.fail(ctx, errs.ErrNoResult)
@@ -144,6 +141,9 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 					case <-inner.Done():
 					}
 				}
+				close(read)
+				calls.Wait()
+				close(finished)
 			}()
 			feed(ctx, inner, &calls, source, taken, messages, fn)
 			returned = true
