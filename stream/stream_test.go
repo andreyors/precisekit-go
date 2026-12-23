@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -352,4 +353,50 @@ func TestBatchStuckSource(t *testing.T) {
 		}
 		time.Sleep(time.Hour) // let the source return
 	})
+}
+
+// ended reads seq and wants it to end with ErrNoResult. The context of seq has a deadline,
+// so that a sequence that never ends fails rather than deadlocks.
+func ended[T any](t *testing.T, seq iter.Seq2[T, error], err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, failed := drain(seq); len(failed) != 1 || !errors.Is(failed[0], errs.ErrNoResult) {
+		t.Errorf("errors = %v", failed)
+	}
+}
+
+func TestExits(t *testing.T) {
+	exitingCall := func(context.Context, int, int) (int, error) { runtime.Goexit(); return 0, nil }
+	exitingSource := stream.Values(func(yield func(int) bool) {
+		yield(1)
+		runtime.Goexit()
+	})
+	for name, read := range map[string]func(*testing.T, context.Context){
+		"a call of Map": func(t *testing.T, ctx context.Context) {
+			seq, err := stream.Map(ctx, source(nil, 1, 2), 1, exitingCall)
+			ended(t, seq, err)
+		},
+		"a call of MapUnordered": func(t *testing.T, ctx context.Context) {
+			seq, err := stream.MapUnordered(ctx, source(nil, 1, 2), 2, exitingCall)
+			ended(t, seq, err)
+		},
+		"the source of Map": func(t *testing.T, ctx context.Context) {
+			seq, err := stream.Map(ctx, exitingSource, 2, tenfold)
+			ended(t, seq, err)
+		},
+		"the source of Batch": func(t *testing.T, ctx context.Context) {
+			seq, err := stream.Batch(ctx, exitingSource, 2)
+			ended(t, seq, err)
+		},
+	} {
+		t.Run("given "+name+" that exits, then the sequence fails", func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), time.Hour)
+				defer cancel()
+				read(t, ctx)
+			})
+		})
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -218,5 +219,33 @@ func TestInvalidParity(t *testing.T) {
 			_, err = parallel.Batch[int, int](t.Context(), []int{}, n, second, nil)
 		}
 		return err, true
+	})
+}
+
+func TestCallThatExits(t *testing.T) {
+	items := []int{0, 1, 2, 3}
+	exit := func(i int) (int, error) {
+		if i == 1 {
+			runtime.Goexit()
+		}
+		return i + 10, nil
+	}
+	one := func(_ context.Context, item, _ int) (int, error) { return exit(item) }
+	t.Run("given a call that exits, when mapped, then the map fails", func(t *testing.T) {
+		if got, err := parallel.Map(t.Context(), items, 2, one); !errors.Is(err, errs.ErrNoResult) {
+			t.Errorf("Map = %v, %v", got, err)
+		}
+	})
+	t.Run("given a batch that exits, when mapped, then the map fails", func(t *testing.T) {
+		got, err := parallel.Batch(t.Context(), items, 1, 2, func(_ context.Context, b []int) (int, error) { return exit(b[0]) })
+		if !errors.Is(err, errs.ErrNoResult) {
+			t.Errorf("Batch = %v, %v", got, err)
+		}
+	})
+	t.Run("given a call that exits, when settled, then only that item fails and the rest run", func(t *testing.T) {
+		got, err := parallel.MapSettled(t.Context(), items, 1, one)
+		if err != nil || len(got) != 4 || !errors.Is(got[1].Err, errs.ErrNoResult) || got[3].Value != 13 || got[3].Err != nil {
+			t.Errorf("MapSettled = %v, %v", got, err)
+		}
 	})
 }
