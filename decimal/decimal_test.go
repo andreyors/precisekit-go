@@ -1,0 +1,209 @@
+package decimal_test
+
+import (
+	"errors"
+	"math"
+	"math/big"
+	"strings"
+	"testing"
+
+	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
+)
+
+func dec(t *testing.T, s string) decimal.Decimal {
+	t.Helper()
+	d, err := decimal.Parse(s)
+	if err != nil {
+		t.Fatalf("Parse(%q): %v", s, err)
+	}
+	return d
+}
+
+func TestParseAndString(t *testing.T) {
+	t.Run("given plain or exponent notation, when parsed, then it prints plain", func(t *testing.T) {
+		for in, want := range map[string]string{
+			"12.50": "12.5", "-.5": "-0.5", "+007": "7", "1.": "1", "1e3": "1000", "-1E-3": "-0.001", "-0": "0", "0e99999999999999999999": "0",
+		} {
+			if got := dec(t, in).String(); got != want {
+				t.Errorf("Parse(%q) = %q, want %q", in, got, want)
+			}
+		}
+	})
+	t.Run("given text that is not a number, when parsed, then it is an invalid number", func(t *testing.T) {
+		for _, in := range []string{"", " 1", "1 ", "1,5", "0x10", "1e", ".", "+", "--1", "1.2.3", "Infinity", "NaN", "1_000"} {
+			if _, err := decimal.Parse(in); !errors.Is(err, errs.ErrInvalidNumber) {
+				t.Errorf("Parse(%q) error = %v, want errs.ErrInvalidNumber", in, err)
+			}
+		}
+	})
+	t.Run("given magnitudes at the limits, when parsed, then only those inside are accepted", func(t *testing.T) {
+		for in, want := range map[string]error{
+			"1e300000": nil, "9.9e300000": nil, "1e-300000": nil, "10e299999": nil,
+			"1e300001": errs.ErrOverflow, "10e300000": errs.ErrOverflow, "1e-300001": errs.ErrUnderflow, "0.1e-300000": errs.ErrUnderflow,
+			strings.Repeat("0", 600_100) + "1": errs.ErrOverflow, strings.Repeat("0", 600_099) + "1": nil,
+		} {
+			if _, err := decimal.Parse(in); !errors.Is(err, want) {
+				t.Errorf("Parse(%.20q) error = %v, want %v", in, err, want)
+			}
+		}
+	})
+}
+
+func TestConstructors(t *testing.T) {
+	t.Run("given integers, when converted, then value and sign are kept", func(t *testing.T) {
+		n := big.NewInt(-42)
+		b, err := decimal.FromBig(n)
+		if err != nil || b.String() != "-42" || n.Int64() != -42 || decimal.FromInt(math.MinInt64).String() != "-9223372036854775808" {
+			t.Errorf("FromBig = %v, %v; FromInt = %v", b, err, decimal.FromInt(math.MinInt64))
+		}
+		d, err := decimal.New(n, -2)
+		if err != nil || d.String() != "-0.42" || d.BigInt().Sign() != 0 || d.Exponent() != -1 || d.DecimalPlaces() != 2 {
+			t.Errorf("New = %v, %v", d, err)
+		}
+	})
+	t.Run("given values past the limits, when converted, then they overflow or vanish", func(t *testing.T) {
+		limit := new(big.Int).Lsh(big.NewInt(1), decimal.MaxBigBits)
+		if _, err := decimal.FromBig(limit); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("FromBig(2^%d) error = %v", decimal.MaxBigBits, err)
+		}
+		if _, err := decimal.FromBig(limit.Sub(limit, big.NewInt(1))); err != nil {
+			t.Errorf("FromBig(2^%d-1) error = %v", decimal.MaxBigBits, err)
+		}
+		if _, err := decimal.New(big.NewInt(1), math.MaxInt); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("New(1, MaxInt) error = %v", err)
+		}
+		if d, err := decimal.New(big.NewInt(-1), math.MinInt); err != nil || !d.IsZero() || !d.Signbit() {
+			t.Errorf("New(-1, MinInt) = %v, %v; want -0", d, err)
+		}
+	})
+	t.Run("given a float64, when converted, then its shortest decimal is used", func(t *testing.T) {
+		d, err := decimal.FromFloat(0.1)
+		zero, errZero := decimal.FromFloat(math.Copysign(0, -1))
+		if err != nil || d.String() != "0.1" || errZero != nil || !zero.Signbit() || zero.Sign() != 0 {
+			t.Errorf("FromFloat = %v, %v; %v, %v", d, err, zero, errZero)
+		}
+		for _, f := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+			if _, err := decimal.FromFloat(f); !errors.Is(err, errs.ErrInvalidNumber) {
+				t.Errorf("FromFloat(%v) error = %v", f, err)
+			}
+		}
+	})
+}
+
+func TestFloat64(t *testing.T) {
+	t.Run("given a value in range, when converted, then it is the nearest float64", func(t *testing.T) {
+		for in, want := range map[string]float64{"0.1": 0.1, "-2.5": -2.5, "-0": 0, "1." + strings.Repeat("0", 900) + "1": 1, "1.7976931348623157e308": math.MaxFloat64} {
+			got, err := dec(t, in).Float64()
+			if err != nil || math.Float64bits(got) != math.Float64bits(want) {
+				t.Errorf("Float64(%.20s) = %v, %v; want %v", in, got, err, want)
+			}
+		}
+	})
+	t.Run("given a value outside the range, when converted, then it is an error", func(t *testing.T) {
+		for in, want := range map[string]error{"2e308": errs.ErrOverflow, "-1e300000": errs.ErrOverflow, "1e-400": errs.ErrUnderflow, "-1e-300000": errs.ErrUnderflow} {
+			if _, err := dec(t, in).Float64(); !errors.Is(err, want) {
+				t.Errorf("Float64(%s) error = %v, want %v", in, err, want)
+			}
+		}
+	})
+}
+
+func TestArithmetic(t *testing.T) {
+	t.Run("given two decimals, when combined, then the result is exact", func(t *testing.T) {
+		a, b := dec(t, "0.1"), dec(t, "-0.03")
+		for name, c := range map[string]struct {
+			op   func(decimal.Decimal) (decimal.Decimal, error)
+			want string
+		}{"add": {a.Add, "0.07"}, "sub": {a.Sub, "0.13"}, "mul": {a.Mul, "-0.003"}, "rem": {a.Rem, "0.01"}} {
+			if got, err := c.op(b); err != nil || got.String() != c.want {
+				t.Errorf("%s = %v, %v; want %s", name, got, err, c.want)
+			}
+		}
+		if a.String() != "0.1" || b.String() != "-0.03" {
+			t.Errorf("operands changed to %v, %v", a, b)
+		}
+		if a.Neg().String() != "-0.1" || b.Abs().String() != "0.03" || a.Cmp(b) != 1 || b.Cmp(a) != -1 || a.Cmp(a) != 0 {
+			t.Errorf("Neg, Abs or Cmp is wrong")
+		}
+	})
+	t.Run("given signed zeros, when combined, then the sign follows the original", func(t *testing.T) {
+		zero, minus, one := dec(t, "0"), dec(t, "-0"), dec(t, "1")
+		check := func(name string, d decimal.Decimal, err error, negative bool) {
+			if err != nil || !d.IsZero() || d.Signbit() != negative {
+				t.Errorf("%s = %v signbit %v, %v; want signbit %v", name, d, d.Signbit(), err, negative)
+			}
+		}
+		d, err := minus.Add(minus)
+		check("-0 + -0", d, err, true)
+		d, err = minus.Add(zero)
+		check("-0 + 0", d, err, false)
+		d, err = minus.Sub(zero)
+		check("-0 - 0", d, err, true)
+		d, err = minus.Mul(one)
+		check("-0 * 1", d, err, true)
+		d, err = minus.Rem(one)
+		check("-0 %% 1", d, err, true)
+		d, err = one.Neg().Rem(one)
+		check("-1 %% 1", d, err, true)
+		if minus.Cmp(zero) != 0 {
+			t.Error("-0 != 0")
+		}
+	})
+	t.Run("given a zero divisor, when taking the remainder, then it is a division by zero", func(t *testing.T) {
+		if _, err := dec(t, "1").Rem(dec(t, "-0")); !errors.Is(err, errs.ErrDivisionByZero) {
+			t.Errorf("Rem error = %v", err)
+		}
+	})
+	t.Run("given a product past the limits, when multiplied, then it overflows or vanishes", func(t *testing.T) {
+		if _, err := dec(t, "1e300000").Mul(dec(t, "10")); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("Mul error = %v", err)
+		}
+		if _, err := dec(t, "9e300000").Add(dec(t, "9e300000")); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("Add error = %v", err)
+		}
+		if d, err := dec(t, "-1e-300000").Mul(dec(t, "0.1")); err != nil || !d.IsZero() || !d.Signbit() {
+			t.Errorf("Mul = %v, %v; want -0", d, err)
+		}
+	})
+}
+
+func TestRound(t *testing.T) {
+	t.Run("given 2.5 and -2.5, when rounded in each mode, then the ties resolve as named", func(t *testing.T) {
+		for name, want := range map[string][2]string{
+			"half-up": {"3", "-3"}, "half-down": {"2", "-2"}, "half-even": {"2", "-2"}, "up": {"3", "-3"}, "down": {"2", "-2"}, "ceil": {"3", "-2"}, "floor": {"2", "-3"},
+		} {
+			mode, err := decimal.ParseRoundingMode(name)
+			if err != nil {
+				t.Fatalf("ParseRoundingMode(%q): %v", name, err)
+			}
+			for i, in := range []string{"2.5", "-2.5"} {
+				if got, err := dec(t, in).Round(0, mode); err != nil || got.String() != want[i] {
+					t.Errorf("Round(%s, %s) = %v, %v; want %s", in, name, got, err, want[i])
+				}
+			}
+		}
+	})
+	t.Run("given digits far below the last place, when rounded up, then one unit appears", func(t *testing.T) {
+		if got, err := dec(t, "1e-9000").Round(2, decimal.Up); err != nil || got.String() != "0.01" {
+			t.Errorf("Round = %v, %v", got, err)
+		}
+		if got, err := dec(t, "-0.001").Round(2, decimal.HalfUp); err != nil || !got.IsZero() || !got.Signbit() {
+			t.Errorf("Round = %v, %v; want -0", got, err)
+		}
+	})
+	t.Run("given places or a mode out of range, when rounded, then it is out of range", func(t *testing.T) {
+		one := dec(t, "1")
+		for _, c := range []struct {
+			places int
+			mode   decimal.RoundingMode
+		}{{-1, decimal.HalfUp}, {decimal.MaxExponent + 1, decimal.HalfUp}, {0, decimal.Floor + 1}} {
+			if _, err := one.Round(c.places, c.mode); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("Round(%d, %d) error = %v", c.places, c.mode, err)
+			}
+		}
+		if _, err := decimal.ParseRoundingMode("nearest"); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("ParseRoundingMode error = %v", err)
+		}
+	})
+}
