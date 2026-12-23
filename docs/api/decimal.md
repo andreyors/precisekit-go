@@ -130,6 +130,8 @@ For you to decide.
    than 2^22 coefficient bits or 1,200,000 decimal places, with `errs.ErrOverflow`, though
    the value may be in range: `Pow(1.7, 1048577, 0)` is about 2.7e241646 and the original's
    internal class builds it in seconds. A power below 1e-300000 is still a signed zero.
+   Past the work limit the size is a float64 estimate, so one within a millionth of a decade
+   of 1e-300000 or 1e300001 gets the work-limit error instead.
    `numeric.Power` asks for exact powers of integers only.
 7. **Overflow while rounding a power.** When rounding carries a power past the magnitude
    limit (300001 nines and `.5`, exponent 1, precision 5), the original loses the infinity and
