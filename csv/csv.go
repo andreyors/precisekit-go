@@ -53,11 +53,39 @@ func toString(value any) string {
 	case *big.Int:
 		return v.String()
 	case []any:
-		return "?"
+		return join(v, map[listID]bool{})
 	case map[string]any:
 		return "[object Object]"
 	}
 	return fmt.Sprint(value)
+}
+
+// listID tells lists apart: two views with the same start and length are the same list.
+type listID struct {
+	first  *any
+	length int
+}
+
+// join is Array.prototype.join, which writes a list it is already writing as "".
+func join(list []any, open map[listID]bool) string {
+	if len(list) == 0 {
+		return ""
+	}
+	id := listID{&list[0], len(list)}
+	if open[id] {
+		return ""
+	}
+	open[id] = true
+	defer delete(open, id)
+	parts := make([]string, len(list))
+	for i, item := range list {
+		if inner, ok := item.([]any); ok {
+			parts[i] = join(inner, open)
+		} else {
+			parts[i] = toString(item)
+		}
+	}
+	return strings.Join(parts, ",")
 }
 
 // runsAsFormula reports whether a spreadsheet would evaluate text: after any spaces it
@@ -257,9 +285,14 @@ func ParseRecords(input string, o ParseOptions) ([]map[string]string, error) {
 	if len(rows) == 0 {
 		return records, nil
 	}
+	// The last column of a name decides its cell, so rows cost the distinct names only.
+	columns := map[string]int{}
+	for i, name := range rows[0] {
+		columns[name] = i
+	}
 	for _, row := range rows[1:] {
-		record := make(map[string]string, len(rows[0]))
-		for i, name := range rows[0] {
+		record := make(map[string]string, len(columns))
+		for name, i := range columns {
 			record[name] = ""
 			if i < len(row) {
 				record[name] = row[i]
