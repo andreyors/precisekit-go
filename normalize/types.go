@@ -9,12 +9,12 @@ const (
 	CodeInvalidSchema   = "INVALID_SCHEMA"
 	CodeUnsafeSchemaKey = "UNSAFE_SCHEMA_KEY"
 	CodeMissingField    = "MISSING_FIELD"
-	CodeMissingEntry    = "MISSING_ENTRY"
 	CodeUnknownField    = "UNKNOWN_FIELD"
 )
 
-// Func normalizes one value. An error or a nil result means that the value does not fit. A
-// Func that returns an *Error places its issues under the path of the value.
+// Func normalizes one value. An error means that the value does not fit; for a field of a
+// record a nil result means that too. A Func that returns an *Error places its issues under
+// the path of the value.
 type Func func(value any) (any, error)
 
 // Field describes one field of a Schema.
