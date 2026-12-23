@@ -48,9 +48,10 @@ func leadingDigits(s string) (digits, rest string) {
 // decimal digits without leading or trailing zeros. A value beyond the float64 range is an
 // error; one below it is 0.
 func Float(digits string, exp int) (float64, error) {
-	// strconv misreads an exponent above 10000, so shorten long coefficients first. No two
-	// float64 values need more than 800 digits to tell apart; a final 1 keeps the rest.
-	const keep = 800
+	// strconv misreads an exponent above 10000, and the magnitude of more than 800 digits
+	// next to a tie, so shorten long coefficients first. No two float64 values need more than
+	// 799 digits to tell apart; a final 1 keeps the rest.
+	const keep = 799
 	if len(digits) > keep {
 		exp += len(digits) - keep - 1
 		digits = digits[:keep] + "1"
