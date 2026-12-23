@@ -1,0 +1,112 @@
+# API map: async
+
+Upstream: precisekit 1.3.3 (6867b6a), `modules/function/{index,concurrent,resilience,stream}.ts`,
+`entries/async.ts` and `modules/runtime`.
+
+Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(signal)` by
+`context.Cause(ctx)`.
+
+## modules/function/index
+
+| Upstream | Go |
+|---|---|
+| `wait` | `timing.Wait` |
+| `withTimeout`, `WithTimeoutOptions` | `timing.Timeout`; `message` skipped: wrap the returned `errs.ErrTimeout` |
+| `debounce`, `DebounceOptions`, `Debounced` | `timing.NewDebouncer`, `timing.DebounceOptions`, `timing.DefaultDebounceOptions`, `timing.Debouncer` (`Call`, `Flush`, `Cancel`) |
+| `throttle`, `ThrottleOptions`, `Throttled` | `timing.NewThrottler`, `timing.ThrottleOptions`, `timing.DefaultThrottleOptions`, `timing.Throttler` (`Call`, `Cancel`) |
+| `withRetry`, `WithRetryParameters`, `WithRetryOptions` | `retry.Do`, `retry.Options`, `retry.Defaults`, `retry.Fixed`, `retry.Delay` |
+| `createBackoffDelay`, `BackoffDelayOptions` | `retry.NewBackoff`, `retry.Backoff`, `retry.DefaultBackoff`, `retry.Jitter` |
+| `memoize`, `MemoizeOptions`, `Memoized` | `memo.NewCache`, `memo.Cache`; `resolver` skipped: the caller passes the key |
+| `once` | replaced by `sync.OnceValue` |
+| `getAbortError`, `isAbortError` | replaced by `context.Cause` and `errors.Is(err, context.Canceled)` |
+| `ErrorType`, `AbortErrorType`, `WithRetryErrorType` | skipped: Go has `error` |
+
+## modules/function/concurrent
+
+| Upstream | Go |
+|---|---|
+| `mapConcurrent`, `ConcurrentOptions` | `parallel.Map` |
+| `mapSettledConcurrent` | `parallel.MapSettled`, `parallel.Result` |
+| `batchAsync`, `BatchAsyncOptions` | `parallel.Batch` (`concurrency` is explicit; upstream defaults to 1) |
+| `createConcurrencyLimiter`, `ConcurrencyLimiter`, `ConcurrencyLimitOptions` | `limit.NewConcurrency`, `limit.Concurrency` (`Do`, `Active`, `Pending`, `Clear`) |
+
+## modules/function/resilience
+
+| Upstream | Go |
+|---|---|
+| `dedupeAsync`, `DedupeAsyncOptions`, `DedupedAsync` | `memo.Group`; `key` skipped: the caller passes the key |
+| `createRateLimiter`, `RateLimiterOptions`, `RateLimitCallOptions`, `RateLimiter` | `limit.NewRate`, `limit.RateOptions`, `limit.DefaultRateOptions`, `limit.Rate`, `limit.Unbounded` |
+| `memoizeAsync`, `MemoizeAsyncOptions`, `MemoizedAsync` | `memo.NewAsyncCache`, `memo.AsyncCache`, `memo.Unbounded`, `memo.Forever`; `resolver` skipped as above |
+| `pollUntil`, `PollUntilOptions`, `PollContext` | `poll.Until`, `poll.Options`, `poll.Defaults`, `poll.Forever`, `poll.Unbounded`; `validate` is replaced by the `done` result of the operation |
+| `createCircuitBreaker`, `CircuitBreakerOptions`, `CircuitBreakerCallOptions`, `CircuitBreakerSnapshot`, `CircuitBreakerState`, `CircuitBreaker` | `breaker.New`, `breaker.Options`, `breaker.Defaults`, `breaker.Snapshot`, `breaker.State`, `breaker.Change`, `breaker.Breaker`; `now` skipped: `testing/synctest` controls the clock |
+| `withFallback`, `WithFallbackOptions` | `retry.Fallback`, `retry.FallbackOptions`; a constant fallback value is a function that returns it |
+
+## modules/function/stream
+
+| Upstream | Go |
+|---|---|
+| `mapAsyncIterable`, `MapAsyncIterableOptions` | `stream.Map`; `ordered: false` is `stream.MapUnordered` |
+| `batchAsyncIterable`, `BatchAsyncIterableOptions` | `stream.Batch` |
+| `createTokenBucket`, `TokenBucketOptions`, `TokenBucketCallOptions`, `TokenBucket` | `limit.NewBucket`, `limit.BucketOptions`, `limit.DefaultBucketOptions`, `limit.Bucket` (`Do`, `TryAcquire`, `Available`, `Pending`, `Clear`); `now` skipped as above |
+| synchronous iterable as a source | `stream.Values` |
+
+## entries/async
+
+| Upstream | Go |
+|---|---|
+| re-exports of `modules/function` | as above |
+| `tryAsync`, `TryResult` | skipped: Go returns errors |
+| `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced by the sentinels of `errs` with `errors.Is` |
+
+## modules/runtime
+
+| Upstream | Go |
+|---|---|
+| `isBrowser`, `hasDOM`, `isWebWorker`, `isNode`, `isClient`, `isServer` | skipped: they tell JavaScript hosts apart, and a Go program has none of them (`runtime.GOOS` and `runtime.GOARCH` describe the build target) |
+
+## Upstream behaviour ported as is, for you to decide
+
+1. A timer shorter than 1 ms, including zero, waits 1 ms. A timer longer than 2^31-1 ms
+   (about 24.8 days) also waits **1 ms**, so a very long `Wait`, `Timeout`, debounce or
+   throttle ends almost at once.
+2. A backoff with `Base` 0 gives `Max`, not 0, once `Factor^count` overflows a float64.
+3. `memo.AsyncCache` counts the life of a result from the start of the call, not from its
+   end: a call slower than the lifetime is expired when it arrives.
+4. `memo.Cache` forgets the key added first, while `memo.AsyncCache` forgets the key used
+   longest ago.
+5. `poll.Until` with a timeout does not make a last attempt when the next pause reaches the
+   deadline: it waits out the time and fails.
+6. Running out of `MaxAttempts` in `poll.Until` is `errs.ErrOutOfRange`, not a timeout.
+
+## Differences from upstream that need your approval
+
+1. `parallel.Map`, `MapSettled` and `Batch` cancel the context of the running calls on the
+   first failure or cancellation and **wait for them** to return. Upstream rejects at once
+   and leaves them running. A call that ignores its context delays the return.
+2. `stream.Map` and `MapUnordered` also wait for the running calls and for the source when
+   the sequence ends, except after cancellation. A failure is therefore reported later than
+   upstream reports it.
+3. `timing.Timeout` and `poll.Until` cancel the context of an operation they give up on.
+   Upstream cannot stop a promise.
+4. A shared call (`memo.Group`, `memo.AsyncCache`) keeps running when one caller's context
+   is cancelled; upstream has no per-caller cancellation here.
+5. `Infinity` has no counterpart for durations and counts. The longest `time.Duration` and
+   `math.MaxInt` stand for "no limit" where upstream allows it.
+6. Fractions, NaN and infinities that upstream rejects in integer options cannot be written
+   in Go.
+7. With a fractional backoff `Factor`, a delay can differ from upstream by 1 ns, because
+   `math.Pow` differs from JavaScript in the last bit.
+8. Cache keys that are not equal to themselves (a NaN) are rejected. Upstream's `Map`
+   matches NaN to NaN.
+
+## Not covered
+
+- Parity compares 6,183 recorded calls. 156 recorded invalid calls have arguments the Go API
+  cannot express.
+- Timelines are recorded on a fake clock. Events of the same instant are compared as a set,
+  so their order is not checked.
+- In `stream.Map`, what the reader still pulls in the instant the consumer stops is not
+  compared, and the time of a failure in `parallel` is not recorded.
+- Fuzzed timings are whole milliseconds chosen so that a cancellation or a deadline never
+  ties with another timer. Behaviour at exact ties is covered only by the recorded cases.
+- Real clocks, scheduler load and calls from inside a callback are only partly exercised.
