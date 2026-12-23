@@ -66,7 +66,8 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
 
 ## Upstream behaviour ported as is, for you to decide
 
-1. A timer shorter than 1 ms, including zero, waits 1 ms. A timer longer than 2^31-1 ms
+1. A timer drops the fraction of a millisecond (10.9 ms waits 10 ms). One shorter than
+   1 ms, including zero, waits 1 ms. A timer longer than 2^31-1 ms
    (about 24.8 days) also waits **1 ms**, so a very long `Wait`, `Timeout`, debounce or
    throttle ends almost at once.
 2. A backoff with `Base` 0 gives `Max`, not 0, once `Factor^count` overflows a float64.
@@ -98,6 +99,16 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    `math.Pow` differs from JavaScript in the last bit.
 8. Cache keys that are not equal to themselves (a NaN) are rejected. Upstream's `Map`
    matches NaN to NaN.
+
+9. `stream.Batch` reads its source in its own goroutine, so that cancellation is seen while
+   the source blocks, as upstream does. A panic in the source therefore cannot be recovered
+   by the consumer, as with `stream.Map`.
+10. `breaker.Options.OnStateChange` is called once at a time, in the order of the changes. A
+    change made while it runs (from inside it, or by another goroutine) is delivered after
+    it returns, and the call that made the change may return first. Upstream calls it at
+    once, nested.
+11. A shared call whose load ends its goroutine (`runtime.Goexit`, `t.FailNow`) fails with
+    `memo.ErrNoResult`. JavaScript has no counterpart.
 
 ## Not covered
 

@@ -184,7 +184,8 @@ func FuzzThrottler(f *testing.F) {
 					t.Fatalf("arguments %v are repeated or out of order", args)
 				}
 				// Cancel starts a fresh interval, so only runs on the same side of it are spaced.
-				if at[i].Sub(at[i-1]) < wait && !fresh[i] {
+				// A timer drops the fraction of the millisecond that is left to wait.
+				if at[i].Sub(at[i-1]) <= wait-time.Millisecond && !fresh[i] {
 					t.Fatalf("runs %v apart, wait %v", at[i].Sub(at[i-1]), wait)
 				}
 			}

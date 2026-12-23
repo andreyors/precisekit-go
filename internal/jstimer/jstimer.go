@@ -7,11 +7,11 @@ import "time"
 // longest is the largest delay Node.js accepts, in milliseconds a signed 32-bit integer.
 const longest = (1<<31 - 1) * time.Millisecond
 
-// Delay returns d, or one millisecond when d is shorter than that or longer than about
-// 24.8 days, which is what setTimeout does with it.
+// Delay returns d in whole milliseconds, dropping the rest, or one millisecond when d is
+// shorter than that or longer than about 24.8 days, which is what setTimeout does with it.
 func Delay(d time.Duration) time.Duration {
 	if d < time.Millisecond || d > longest {
 		return time.Millisecond
 	}
-	return d
+	return d.Truncate(time.Millisecond)
 }
