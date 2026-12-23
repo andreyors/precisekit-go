@@ -52,7 +52,7 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	}
 	// Trunc keeps the sign: a negative difference below one unit is -0, which reads as the past.
 	count := math.Trunc(difference / relativeUnits[unit])
-	if numeric == "auto" && math.Abs(count) <= 3 {
+	if numeric == "auto" {
 		if phrase, ok := data.RelativePhrases[name][unit][strconv.Itoa(int(count))]; ok {
 			return phrase, nil
 		}
