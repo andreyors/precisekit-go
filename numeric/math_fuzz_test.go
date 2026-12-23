@@ -36,6 +36,34 @@ func ratOf(t *testing.T, d decimal.Decimal) *big.Rat {
 	return r
 }
 
+// halfUp rounds x to digits significant digits, ties away from zero.
+func halfUp(x *big.Rat, digits int) *big.Rat {
+	if x.Sign() == 0 {
+		return new(big.Rat)
+	}
+	tenTo := func(n int) *big.Rat {
+		p := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(max(n, -n))), nil)
+		if n < 0 {
+			return new(big.Rat).SetFrac(big.NewInt(1), p)
+		}
+		return new(big.Rat).SetInt(p)
+	}
+	magnitude := new(big.Rat).Abs(x)
+	lead := len(magnitude.Num().String()) - len(magnitude.Denom().String())
+	if magnitude.Cmp(tenTo(lead)) < 0 {
+		lead--
+	}
+	step := tenTo(lead - digits + 1)
+	units := magnitude.Quo(magnitude, step)
+	units.Add(units, big.NewRat(1, 2))
+	rounded := new(big.Rat).SetInt(new(big.Int).Quo(units.Num(), units.Denom()))
+	rounded.Mul(rounded, step)
+	if x.Sign() < 0 {
+		rounded.Neg(rounded)
+	}
+	return rounded
+}
+
 func FuzzAggregatesAndClamp(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0, 1, 0, 255, 255, 2, 0, 7, 1})
@@ -64,10 +92,8 @@ func FuzzAggregatesAndClamp(f *testing.F) {
 			t.Fatalf("Sum = %s, want %v", sum, total)
 		}
 		mean := total.Quo(total, big.NewRat(int64(len(values)), 1))
-		off := new(big.Rat).Sub(ratOf(t, average), mean)
-		bound := new(big.Rat).Mul(new(big.Rat).Abs(mean), big.NewRat(1, 1_000_000_000_000))
-		if off.Abs(off).Cmp(bound) > 0 {
-			t.Fatalf("Average = %s, want about %v", average, mean)
+		if want := halfUp(mean, 30); ratOf(t, average).Cmp(want) != 0 {
+			t.Fatalf("Average = %s, want %v rounded to %v", average, mean, want)
 		}
 		slices.SortFunc(exact, (*big.Rat).Cmp)
 		middle := len(exact) / 2

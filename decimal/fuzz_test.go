@@ -225,12 +225,13 @@ func FuzzPowerRootDivisor(f *testing.F) {
 			}
 			if e != 0 {
 				reached("cut power")
-				// Half a unit of the last kept digit, at most.
-				difference := new(big.Rat).Sub(rat(t, got), exact)
-				bound := new(big.Rat).Mul(new(big.Rat).Abs(exact), powerOfTen(1-precision))
-				if difference.Abs(difference).Cmp(bound) > 0 {
-					t.Fatalf("%s^%d = %s is %v away", a, e, got, difference)
+				// Bases this small never sit close enough to a tie to be rounded wrongly.
+				magnitude := new(big.Rat).Abs(exact)
+				lead := len(magnitude.Num().String()) - len(magnitude.Denom().String())
+				if magnitude.Cmp(powerOfTen(lead)) < 0 {
+					lead--
 				}
+				checkRounding(t, rat(t, got), exact, lead-precision+1, HalfUp, exact.Sign() < 0)
 			}
 		}
 
