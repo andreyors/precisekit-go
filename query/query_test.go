@@ -29,7 +29,7 @@ func TestBuildParity(t *testing.T) {
 }
 
 func TestParseParity(t *testing.T) {
-	paritytest.Run(t, recording, "parseQueryString", 0, func(args []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "parseQueryString", 1215, func(args []json.RawMessage) (any, error, bool) {
 		s, ok := paritytest.StringArg(args[0])
 		if !ok {
 			return nil, nil, false
@@ -79,4 +79,20 @@ func TestBuild(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestParseBrokenEscapes(t *testing.T) {
+	// Recorded in Node 26.15.1: URLSearchParams cuts characters to bytes on this path.
+	for in, want := range map[string]string{
+		"a=%zz😀":       "%zz😀",
+		"a=%41%zz😀":    "A%zz=\x00",
+		"a=%FF\u0141":  "\ufffdA",
+		"a=%4+1":       "%4 1",
+		"a=%4+1\u0141": "%4 1\u0141",
+		"a=\u0141+%41": "\u0141 A",
+	} {
+		if got, err := Parse(in); err != nil || len(got["a"]) != 1 || got["a"][0] != want {
+			t.Errorf("Parse(%q) = %q, %v; want %q", in, got["a"], err, want)
+		}
+	}
 }
