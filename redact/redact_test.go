@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -108,6 +109,46 @@ func TestLength(t *testing.T) {
 		for _, replacement := range []string{"x", "-1", "1.5", "4", "1_0", "0x_1", "Infinity"} {
 			if _, err := Fields([]any{1, 2, 3}, Options{Keys: []string{"length"}, Replacement: &replacement}); !errors.Is(err, errs.ErrInvalidArgType) {
 				t.Errorf("%q: %v", replacement, err)
+			}
+		}
+	})
+}
+
+func TestSharedTruncatedAndOrder(t *testing.T) {
+	zero := "0"
+	length := Options{Keys: []string{"length"}, Replacement: &zero}
+	t.Run("given a truncated list held twice, then both copies are truncated", func(t *testing.T) {
+		list := []any{1.0, 2.0}
+		got, err := Fields([]any{map[string]any{"a": list, "b": list}}, Options{Keys: []string{"length"}, Replacement: new("1")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := got.([]any)[0].(map[string]any)
+		if !reflect.DeepEqual(m, map[string]any{"a": []any{1.0}, "b": []any{1.0}}) {
+			t.Fatalf("Fields = %v", m)
+		}
+	})
+	t.Run("given a truncated list that contains itself, then the inner one is truncated too", func(t *testing.T) {
+		list := []any{nil, "secret"}
+		list[0] = list
+		got, err := Fields(list, Options{Keys: []string{"length"}, Replacement: new("1")})
+		if err != nil || len(got.([]any)) != 1 || len(got.([]any)[0].([]any)) != 1 {
+			t.Fatalf("error = %v", err)
+		}
+		if got, err := Fields(map[string]any{"a": list}, length); err != nil || len(got.(map[string]any)["a"].([]any)) != 0 {
+			t.Fatalf("Fields = %v, %v", got, err)
+		}
+	})
+	t.Run("given a Mask, then keys are visited in the order JavaScript would walk them", func(t *testing.T) {
+		input := map[string]any{"b": 1, "a": 1, "10": 1, "2": 1, "c": 1, "e": 1, "d": 1}
+		for range 20 {
+			var order []string
+			_, err := Fields(input, Options{Patterns: []*regexp.Regexp{regexp.MustCompile(".")}, Mask: func(_ any, key string) string {
+				order = append(order, key)
+				return ""
+			}})
+			if want := []string{"2", "10", "a", "b", "c", "d", "e"}; err != nil || !slices.Equal(order, want) {
+				t.Fatalf("order = %v, %v", order, err)
 			}
 		}
 	})
