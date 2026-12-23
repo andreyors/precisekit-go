@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -380,5 +381,28 @@ func TestInvalidParity(t *testing.T) {
 			})
 		}
 		return err, true
+	})
+}
+
+// The original reads a clock in whole milliseconds, so time within one does not count.
+func TestThrottleWithinAMillisecond(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var at []time.Duration
+		start := time.Now()
+		th, err := timing.NewThrottler(func(n int) int {
+			at = append(at, time.Since(start))
+			return n
+		}, 2*time.Millisecond, timing.DefaultThrottleOptions())
+		if err != nil {
+			t.Fatal(err)
+		}
+		th.Call(1)
+		time.Sleep(time.Microsecond)
+		th.Call(2)
+		time.Sleep(time.Second)
+		synctest.Wait()
+		if want := []time.Duration{0, 2001 * time.Microsecond}; !slices.Equal(at, want) {
+			t.Errorf("ran at %v, want %v", at, want)
+		}
 	})
 }

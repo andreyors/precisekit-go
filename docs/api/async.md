@@ -66,7 +66,10 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
 
 ## Upstream behaviour ported as is, for you to decide
 
-1. A timer drops the fraction of a millisecond (10.9 ms waits 10 ms). One shorter than
+1. Intervals are counted on a clock of whole milliseconds, as `Date.now` is: throttle,
+   the rate limiter, the token bucket, the breaker, `poll.Until` and `memo.AsyncCache` do not
+   see time within one millisecond.
+   A timer drops the fraction of a millisecond (10.9 ms waits 10 ms). One shorter than
    1 ms, including zero, waits 1 ms. A timer longer than 2^31-1 ms
    (about 24.8 days) also waits **1 ms**, so a very long `Wait`, `Timeout`, debounce or
    throttle ends almost at once.

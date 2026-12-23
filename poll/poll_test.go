@@ -174,3 +174,39 @@ func TestInvalidParity(t *testing.T) {
 		return err, true
 	})
 }
+
+// The original reads a clock in whole milliseconds, so time within one does not count.
+func TestDeadlineWithinAMillisecond(t *testing.T) {
+	const ms = time.Millisecond
+	options := poll.Defaults()
+	options.Timeout, options.Interval = 2*ms, 0
+	// slow takes a microsecond, then 1.5 ms: both within the 2 ms.
+	slow := func(_ context.Context, n int) (int, bool, error) {
+		if n == 0 {
+			time.Sleep(time.Microsecond)
+			return 0, false, nil
+		}
+		time.Sleep(1500 * time.Microsecond)
+		return n, true, nil
+	}
+	t.Run("given an attempt that fits, when polled, then it is not cut short", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			if v, err := poll.Until(t.Context(), options, slow); v != 1 || err != nil {
+				t.Errorf("Until = %d, %v", v, err)
+			}
+			time.Sleep(time.Second) // let an abandoned attempt end
+		})
+	})
+	t.Run("given a pause past the deadline, when polled, then the whole time is waited out", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			o := options
+			o.Interval = 5 * ms
+			start := time.Now()
+			_, err := poll.Until(t.Context(), o, slow)
+			if took := time.Since(start); !errors.Is(err, errs.ErrTimeout) || took != 2001*time.Microsecond {
+				t.Errorf("Until = %v after %v", err, took)
+			}
+			time.Sleep(time.Second)
+		})
+	})
+}

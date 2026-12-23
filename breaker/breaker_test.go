@@ -335,3 +335,28 @@ func TestChangesDeliveredAfterListenerPanics(t *testing.T) {
 		t.Errorf("delivered %v, want closed", got)
 	}
 }
+
+func TestProbeFreedWhenListenerPanicsOnAdmission(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		options := breaker.Defaults()
+		options.OnStateChange = func(c breaker.Change) {
+			if c.To == breaker.HalfOpen {
+				panic("listen")
+			}
+		}
+		b, err := breaker.New(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Trip()
+		time.Sleep(options.ResetTimeout)
+		succeed := func(context.Context) error { return nil }
+		func() {
+			defer func() { _ = recover() }()
+			_ = b.Do(t.Context(), succeed)
+		}()
+		if err := b.Do(t.Context(), succeed); err != nil {
+			t.Errorf("next probe: %v, want it to run", err)
+		}
+	})
+}
