@@ -65,7 +65,9 @@ func FuzzStream(f *testing.F) {
 				for _, v := range items {
 					mu.Lock()
 					taken++
-					if taken-yielded > limit {
+					// The result being handed over frees its place before the consumer
+					// can count it.
+					if taken-yielded > limit+1 {
 						t.Errorf("%d items taken and %d consumed with a limit of %d", taken, yielded, limit)
 					}
 					mu.Unlock()
@@ -121,6 +123,9 @@ func FuzzStream(f *testing.F) {
 				}
 				mu.Lock()
 				yielded++
+				if taken-yielded > limit {
+					t.Errorf("%d items taken and %d consumed with a limit of %d", taken, yielded, limit)
+				}
 				mu.Unlock()
 				got = append(got, v)
 				if len(got) == stopAfter {
