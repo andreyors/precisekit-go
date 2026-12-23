@@ -1,0 +1,1919 @@
+{"fn":"$meta","node":"26.15.1","icu":"78.3","tz":"2026e","unicode":"17.0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","2"],["a",[1,2]],["n",null],["u",{"$undefined":true}],["e",[]]]],"ok":"b=2&a=1&a=2"}
+{"fn":"buildQueryString","args":[[["__proto__",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",""],["prototype",[true,"\u0000"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q","\u0000"],["__proto__",1.5],["&=",{"$num":"Infinity"}],["a b",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",[{"$num":"NaN"}]],["constructor",["😀",0]],["&=",{"$num":"NaN"}],["x1","+&=#%"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é","é"],["a b","+&=#%"],["constructor",true],["a",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",null],["a",["+&=#%",{"$num":"Infinity"}]]]],"ok":"a=%2B%26%3D%23%25&a=Infinity"}
+{"fn":"buildQueryString","args":[[["b",""],["a",{"$num":"NaN"}]]],"ok":"b=&a=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",100],["a",{"$bigint":"5"}]]],"ok":"%C3%A9=100&a=5"}
+{"fn":"buildQueryString","args":[[["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","a b"],["prototype",[1.5,{"$num":"-0"}]],["__proto__","\u0000"],["&=",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",["a b"]]]],"ok":"b=a+b"}
+{"fn":"buildQueryString","args":[[["q",["+&=#%",1e-7]],["a","\u0000"],["__proto__",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"Infinity"}]]],"ok":"%26%3D=Infinity"}
+{"fn":"buildQueryString","args":[[["&=",""]]],"ok":"%26%3D="}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",""],["__proto__",100],["x1",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",{"$num":"Infinity"}],["é",[]],["a b",{"$num":"-0"}]]],"ok":"b=Infinity&a+b=0"}
+{"fn":"buildQueryString","args":[[["x1",0],["&=",1.5],["q",null],["a",1.5]]],"ok":"x1=0&%26%3D=1.5&a=1.5"}
+{"fn":"buildQueryString","args":[[["b","é"],["__proto__",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",100],["é","*-._~!'()"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",[]],["prototype",[true,true]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",false],["é",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",true],["a b","+&=#%"],["q","é"],["é","😀"]]],"ok":"a=true&a+b=%2B%26%3D%23%25&q=%C3%A9&%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["__proto__","*-._~!'()"],["x1",0],["é",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q","😀"]]],"ok":"q=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["",["+&=#%",{"$num":"NaN"}]],["x1","\u0000"]]],"ok":"=%2B%26%3D%23%25&=NaN&x1=%00"}
+{"fn":"buildQueryString","args":[[["__proto__",""],["q",[1e-7,"é"]],["&=",1e-7]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["",100],["a","*-._~!'()"]]],"ok":"=100&a=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["q","é"],["a",1.5]]],"ok":"q=%C3%A9&a=1.5"}
+{"fn":"buildQueryString","args":[[["constructor",100],["a","a b"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",{"$num":"Infinity"}]]],"ok":"a=Infinity"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",false]]],"ok":"a+b=false"}
+{"fn":"buildQueryString","args":[[["q",1e+21],["a",1e+21],["é","é"]]],"ok":"q=1e%2B21&a=1e%2B21&%C3%A9=%C3%A9"}
+{"fn":"buildQueryString","args":[[["é",0],["__proto__",[1.5,1e-7]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","*-._~!'()"],["q",true],["é",""]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",[""]],["a b",{"$num":"Infinity"}],["b",[1.5,100]],["","a b"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"NaN"}],["&=",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",[0]],["prototype",[]],["constructor",["\u0000"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",100],["q",[]],["a b",1.5],["prototype",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",100]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",{"$num":"NaN"}],["&=","a b"]]],"ok":"b=NaN&%26%3D=a+b"}
+{"fn":"buildQueryString","args":[[["__proto__","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",false],["a",[]],["__proto__",""]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",[{"$num":"Infinity"}]]]],"ok":"x1=Infinity"}
+{"fn":"buildQueryString","args":[[["prototype",0],["&=",""],["",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",""],["&=",[{"$num":"-0"},{"$num":"-0"}]]]],"ok":"q=&%26%3D=0&%26%3D=0"}
+{"fn":"buildQueryString","args":[[["a",{"$num":"-0"}],["b",[1.5]]]],"ok":"a=0&b=1.5"}
+{"fn":"buildQueryString","args":[[["prototype",["+&=#%"]],["a",null],["&=",false]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",false],["&=",1.5],["b",{"$num":"NaN"}]]],"ok":"a=false&%26%3D=1.5&b=NaN"}
+{"fn":"buildQueryString","args":[[["x1",1.5],["é","😀"]]],"ok":"x1=1.5&%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["b",1e-7],["&=",[]]]],"ok":"b=1e-7"}
+{"fn":"buildQueryString","args":[[["",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",0]]],"ok":"b=0"}
+{"fn":"buildQueryString","args":[[["a b",[{"$num":"NaN"},false]],["__proto__",1.5],["x1",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",1e+21]]],"ok":"%26%3D=1e%2B21"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"Infinity"}]]],"ok":"%26%3D=Infinity"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"-0"}]]],"ok":"q=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q",null],["__proto__",[1e-7]],["constructor",{"$num":"Infinity"}],["prototype",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["",1.5],["prototype",null],["x1",[]],["&=",100]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","é"]]],"ok":"=%C3%A9"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","*-._~!'()"]]],"ok":"b=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["prototype",1e-7],["x1",[]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","é"],["é",0],["a b",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",true],["constructor",1e+21]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","+&=#%"],["a",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",true],["",["*-._~!'()"]],["a","+&=#%"]]],"ok":"%26%3D=true&=*-._%7E%21%27%28%29&a=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["__proto__","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",false],["",{"$num":"Infinity"}],["é",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",1e+21],["__proto__","\u0000"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",["\u0000"]],["a",true],["","😀"],["x1",0]]],"ok":"%C3%A9=%00&a=true&=%F0%9F%98%80&x1=0"}
+{"fn":"buildQueryString","args":[[["",1e-7]]],"ok":"=1e-7"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"NaN"}],["a b",[]]]],"ok":"x1=NaN"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"Infinity"}],["&=",null]]],"ok":"%C3%A9=Infinity"}
+{"fn":"buildQueryString","args":[[["q",null],["",""],["a",{"$num":"NaN"}]]],"ok":"=&a=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",1e-7]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=","*-._~!'()"],["x1",[false,"é"]]]],"ok":"%26%3D=*-._%7E%21%27%28%29&x1=false&x1=%C3%A9"}
+{"fn":"buildQueryString","args":[[["a b",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"-0"}],["constructor",false],["",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","\u0000"]]],"ok":"%C3%A9=%00"}
+{"fn":"buildQueryString","args":[[["x1","*-._~!'()"],["&=",null],["é",0]]],"ok":"x1=*-._%7E%21%27%28%29&%C3%A9=0"}
+{"fn":"buildQueryString","args":[[["x1","é"]]],"ok":"x1=%C3%A9"}
+{"fn":"buildQueryString","args":[[["",true],["__proto__",{"$bigint":"5"}],["constructor",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q","😀"],["é","\u0000"]]],"ok":"q=%F0%9F%98%80&%C3%A9=%00"}
+{"fn":"buildQueryString","args":[[["x1","*-._~!'()"],["","a b"],["b",null]]],"ok":"x1=*-._%7E%21%27%28%29&=a+b"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"-0"}],["a","é"]]],"ok":"x1=0&a=%C3%A9"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",{"$num":"Infinity"}]]],"ok":"b=Infinity"}
+{"fn":"buildQueryString","args":[[["q","é"],["x1","\u0000"],["",{"$bigint":"5"}]]],"ok":"q=%C3%A9&x1=%00&=5"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype","+&=#%"],["constructor",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",[{"$num":"Infinity"}]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"-0"}],["é",{"$num":"Infinity"}],["constructor",[1.5,100]],["q",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","é"],["&=",""]]],"ok":"b=%C3%A9&%26%3D="}
+{"fn":"buildQueryString","args":[[["a",1e+21],["__proto__",true]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","+&=#%"],["é",100]]],"ok":"=%2B%26%3D%23%25&%C3%A9=100"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",100]]],"ok":"%26%3D=100"}
+{"fn":"buildQueryString","args":[[["constructor",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",[true,1e+21]],["&=","😀"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",false]]],"ok":"a+b=false"}
+{"fn":"buildQueryString","args":[[["&=",100],["prototype",[]],["__proto__","😀"],["a b","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",null],["x1",{"$num":"NaN"}],["a","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",[{"$bigint":"5"}]],["constructor",{"$num":"-0"}],["x1",1e-7]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q",100],["__proto__",true]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",[{"$num":"-0"}]],["",true],["a b",{"$num":"NaN"}]]],"ok":"a=0&=true&a+b=NaN"}
+{"fn":"buildQueryString","args":[[["prototype",[{"$num":"Infinity"},0]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype","+&=#%"],["a","😀"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",1e-7],["é",true],["a",true],["x1","*-._~!'()"]]],"ok":"q=1e-7&%C3%A9=true&a=true&x1=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["q",""],["","\u0000"],["b",{"$num":"-0"}],["x1",1e-7]]],"ok":"q=&=%00&b=0&x1=1e-7"}
+{"fn":"buildQueryString","args":[[["x1","é"],["b",false]]],"ok":"x1=%C3%A9&b=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é","*-._~!'()"]]],"ok":"%C3%A9=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype","*-._~!'()"],["q",null],["&=",1e+21],["","😀"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",{"$num":"NaN"}],["constructor","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",0],["&=","+&=#%"]]],"ok":"%C3%A9=0&%26%3D=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["",null],["prototype",[0,{"$num":"-0"}]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a","+&=#%"],["&=",true],["","é"]]],"ok":"a=%2B%26%3D%23%25&%26%3D=true&=%C3%A9"}
+{"fn":"buildQueryString","args":[[["a b",{"$num":"NaN"}]]],"ok":"a+b=NaN"}
+{"fn":"buildQueryString","args":[[["b",{"$bigint":"5"}],["é","😀"]]],"ok":"b=5&%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["x1",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","+&=#%"],["x1",0],["q",1e-7],["constructor",[{"$num":"NaN"},1.5]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",1e-7],["é","a b"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","+&=#%"],["&=",["*-._~!'()"]]]],"ok":"b=%2B%26%3D%23%25&%26%3D=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["b",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",false],["&=",[]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",{"$num":"NaN"}]]],"ok":"a+b=NaN"}
+{"fn":"buildQueryString","args":[[["prototype",["😀","\u0000"]],["constructor",{"$bigint":"5"}],["é","a b"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",1e+21],["",null],["x1","a b"],["é","\u0000"]]],"ok":"%26%3D=1e%2B21&x1=a+b&%C3%A9=%00"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"NaN"}],["q","é"]]],"ok":"%C3%A9=NaN&q=%C3%A9"}
+{"fn":"buildQueryString","args":[[["a b",true]]],"ok":"a+b=true"}
+{"fn":"buildQueryString","args":[[["é","*-._~!'()"],["b",null]]],"ok":"%C3%A9=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",null],["a b",true]]],"ok":"a+b=true"}
+{"fn":"buildQueryString","args":[[["prototype",[]],["b",true],["",false],["__proto__",1e-7]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",1.5]]],"ok":"x1=1.5"}
+{"fn":"buildQueryString","args":[[["&=",1e+21]]],"ok":"%26%3D=1e%2B21"}
+{"fn":"buildQueryString","args":[[["a b","a b"]]],"ok":"a+b=a+b"}
+{"fn":"buildQueryString","args":[[["a b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["é","a b"],["prototype","+&=#%"],["b",[false,"\u0000"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",["","+&=#%"]],["__proto__","😀"],["b",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",null],["a","😀"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[false,"*-._~!'()"]],["q",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",[{"$num":"Infinity"},100]],["__proto__",[0]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a","\u0000"],["constructor",null],["q",1e+21],["&=",100]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",["😀",1e-7]],["b",100],["a b",{"$num":"Infinity"}],["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",[{"$num":"Infinity"},1e+21]],["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",["+&=#%"]],["__proto__",[]],["a b","\u0000"],["",["+&=#%"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",""],["é","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[{"$num":"NaN"}]],["x1",["+&=#%","+&=#%"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"NaN"}],["",[]],["a b","a b"]]],"ok":"q=NaN&a+b=a+b"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",null],["&=",1.5],["constructor",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",["\u0000"]],["prototype",false]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[]],["constructor",{"$bigint":"5"}],["q","a b"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",null],["q",{"$num":"Infinity"}],["a b",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",[]],["x1",null],["prototype",[{"$bigint":"5"}]],["a b",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",1e-7]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"NaN"}],["",{"$num":"Infinity"}],["é","a b"],["prototype",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",false],["","é"]]],"ok":"%26%3D=false&=%C3%A9"}
+{"fn":"buildQueryString","args":[[["&=",100],["constructor",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",false],["",{"$num":"NaN"}],["q",0]]],"ok":"a=false&=NaN&q=0"}
+{"fn":"buildQueryString","args":[[["&=",null],["a b","a b"]]],"ok":"a+b=a+b"}
+{"fn":"buildQueryString","args":[[["b",false]]],"ok":"b=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",[{"$num":"Infinity"},1e+21]],["q",["\u0000"]],["&=",["*-._~!'()"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","a b"]]],"ok":"x1=a+b"}
+{"fn":"buildQueryString","args":[[["",null],["__proto__",false],["a b",100],["q",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","😀"],["é",{"$num":"Infinity"}],["prototype","+&=#%"],["a b","\u0000"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",{"$num":"Infinity"}],["q",[]],["__proto__","+&=#%"],["é",1e+21]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",1.5]]],"ok":"a+b=1.5"}
+{"fn":"buildQueryString","args":[[["a",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",{"$num":"NaN"}]]],"ok":"a=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",[{"$num":"NaN"}]],["a","*-._~!'()"],["q","a b"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",1e+21]]],"ok":"x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["__proto__",[]],["é",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1","é"]]],"ok":"x1=%C3%A9"}
+{"fn":"buildQueryString","args":[[["x1",false],["é","*-._~!'()"],["b",100]]],"ok":"x1=false&%C3%A9=*-._%7E%21%27%28%29&b=100"}
+{"fn":"buildQueryString","args":[[["é","*-._~!'()"]]],"ok":"%C3%A9=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["x1",[]],["é",[1e-7]]]],"ok":"%C3%A9=1e-7"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",{"$num":"NaN"}],["constructor",null],["q","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",1e-7],["a","*-._~!'()"],["__proto__","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",true],["q",null],["a","a b"]]],"ok":"%26%3D=true&a=a+b"}
+{"fn":"buildQueryString","args":[[["b",1e-7]]],"ok":"b=1e-7"}
+{"fn":"buildQueryString","args":[[["__proto__",false],["",1e+21],["prototype",100]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",[false]],["é","é"],["prototype","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",["",0]],["__proto__","*-._~!'()"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",[{"$num":"NaN"}]],["__proto__","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",1e-7],["b",""]]],"ok":"x1=1e-7&b="}
+{"fn":"buildQueryString","args":[[["a b","\u0000"],["constructor",""],["b","a b"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",0],["",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a","é"],["é","+&=#%"],["prototype",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",{"$num":"NaN"}],["é",1.5]]],"ok":"a=NaN&%C3%A9=1.5"}
+{"fn":"buildQueryString","args":[[["prototype",[false,{"$num":"-0"}]],["&=",100],["a b",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",1e-7],["x1",{"$bigint":"5"}],["é",[{"$num":"-0"},{"$num":"-0"}]]]],"ok":"=1e-7&x1=5&%C3%A9=0&%C3%A9=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",{"$num":"-0"}],["a","*-._~!'()"],["","*-._~!'()"],["a b",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"-0"}]]],"ok":"%C3%A9=0"}
+{"fn":"buildQueryString","args":[[["__proto__","*-._~!'()"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[]],["",["é",{"$num":"NaN"}]],["x1",1e-7],["a",[]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","+&=#%"]]],"ok":"%26%3D=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"-0"}],["constructor",null],["prototype",1.5]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",["","é"]],["q",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q","a b"],["x1",[{"$num":"Infinity"}]]]],"ok":"q=a+b&x1=Infinity"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"-0"}],["q",[]],["prototype",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",true],["prototype",1e-7],["é",100]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","+&=#%"],["a",1e+21],["&=","+&=#%"],["a b","a b"]]],"ok":"x1=%2B%26%3D%23%25&a=1e%2B21&%26%3D=%2B%26%3D%23%25&a+b=a+b"}
+{"fn":"buildQueryString","args":[[["a b",null],["a",1e-7],["prototype",["*-._~!'()"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",""],["a",0],["b","😀"]]],"ok":"x1=&a=0&b=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"NaN"}],["b",false],["a",1.5],["prototype","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",true],["q",["a b","a b"]],["__proto__",[{"$bigint":"5"}]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",false],["","*-._~!'()"]]],"ok":"%C3%A9=false&=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",{"$bigint":"5"}],["b",""],["","é"]]],"ok":"a+b=5&b=&=%C3%A9"}
+{"fn":"buildQueryString","args":[[["constructor",[1e+21,{"$num":"-0"}]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","\u0000"],["__proto__","+&=#%"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",[100,{"$num":"-0"}]],["constructor",1.5]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",null],["a",1e+21]]],"ok":"a=1e%2B21"}
+{"fn":"buildQueryString","args":[[["b","😀"],["x1",null],["__proto__","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","a b"],["x1",[100,true]]]],"ok":"%26%3D=a+b&x1=100&x1=true"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1","+&=#%"],["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","*-._~!'()"],["",["\u0000"]],["a b",false]]],"ok":"%C3%A9=*-._%7E%21%27%28%29&=%00&a+b=false"}
+{"fn":"buildQueryString","args":[[["x1",false]]],"ok":"x1=false"}
+{"fn":"buildQueryString","args":[[["x1",true],["b",""],["prototype","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",[0,"*-._~!'()"]]]],"ok":"x1=0&x1=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["a","a b"],["x1",false],["q",[{"$num":"Infinity"}]],["prototype",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",{"$bigint":"5"}],["q","\u0000"],["&=","\u0000"]]],"ok":"%C3%A9=5&q=%00&%26%3D=%00"}
+{"fn":"buildQueryString","args":[[["b",0],["a b",null],["prototype",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",[{"$num":"Infinity"},0]],["a b","é"]]],"ok":"=Infinity&=0&a+b=%C3%A9"}
+{"fn":"buildQueryString","args":[[["q",null],["prototype",0],["","\u0000"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"-0"}]]],"ok":"q=0"}
+{"fn":"buildQueryString","args":[[["a",null],["&=",{"$num":"NaN"}]]],"ok":"%26%3D=NaN"}
+{"fn":"buildQueryString","args":[[["constructor",[1e+21,1.5]],["é",{"$bigint":"5"}],["",null],["__proto__",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",0],["a",null],["a b",[]],["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","\u0000"],["__proto__",{"$num":"Infinity"}],["a b",null],["constructor","+&=#%"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","*-._~!'()"],["__proto__","+&=#%"],["b",100]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$bigint":"5"}]]],"ok":"%26%3D=5"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"Infinity"}],["a b",[false,{"$bigint":"5"}]],["b",["a b"]],["__proto__",[1.5,"é"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"Infinity"}],["q",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor","*-._~!'()"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","😀"],["q",null]]],"ok":"%26%3D=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",1e+21],["b",[]],["prototype","*-._~!'()"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","*-._~!'()"],["é",[{"$num":"-0"},true]],["&=",[{"$num":"-0"}]]]],"ok":"=*-._%7E%21%27%28%29&%C3%A9=0&%C3%A9=true&%26%3D=0"}
+{"fn":"buildQueryString","args":[[["q",0]]],"ok":"q=0"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"Infinity"}]]],"ok":"q=Infinity"}
+{"fn":"buildQueryString","args":[[["a",[true,1e-7]],["q","\u0000"]]],"ok":"a=true&a=1e-7&q=%00"}
+{"fn":"buildQueryString","args":[[["__proto__",null],["","é"],["constructor","\u0000"],["q",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",[]],["é","😀"]]],"ok":"%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["q",true],["prototype","*-._~!'()"],["&=",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=","😀"],["b",null]]],"ok":"%26%3D=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["prototype",""]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",1e+21]]],"ok":"a+b=1e%2B21"}
+{"fn":"buildQueryString","args":[[["",[]],["b",100]]],"ok":"b=100"}
+{"fn":"buildQueryString","args":[[["constructor","a b"],["prototype",[{"$num":"-0"}]],["",null],["x1","+&=#%"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",["\u0000","é"]]]],"ok":"%26%3D=%00&%26%3D=%C3%A9"}
+{"fn":"buildQueryString","args":[[["a",null],["","😀"],["b",{"$bigint":"5"}],["a b","😀"]]],"ok":"=%F0%9F%98%80&b=5&a+b=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["constructor",1.5],["a b",1e+21],["q",1.5],["x1",1.5]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",{"$bigint":"5"}]]],"ok":"x1=5"}
+{"fn":"buildQueryString","args":[[["a",null],["a b",{"$num":"-0"}]]],"ok":"a+b=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",[false]],["constructor","*-._~!'()"],["__proto__",true],["é",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é","+&=#%"],["","é"],["b",true]]],"ok":"%C3%A9=%2B%26%3D%23%25&=%C3%A9&b=true"}
+{"fn":"buildQueryString","args":[[["a",{"$bigint":"5"}],["constructor",1e-7],["x1",null],["b",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"Infinity"}],["a b",100],["b",1.5],["__proto__",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"NaN"}]]],"ok":"%26%3D=NaN"}
+{"fn":"buildQueryString","args":[[["é",null],["b","*-._~!'()"],["constructor",[100,"+&=#%"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","\u0000"],["q",[1e-7,"😀"]]]],"ok":"b=%00&q=1e-7&q=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$bigint":"5"}],["x1",1e+21]]],"ok":"%26%3D=5&x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["x1",1e+21],["q",{"$num":"Infinity"}]]],"ok":"x1=1e%2B21&q=Infinity"}
+{"fn":"buildQueryString","args":[[["q",[]],["a b",""],["b",1.5]]],"ok":"a+b=&b=1.5"}
+{"fn":"buildQueryString","args":[[["__proto__","\u0000"],["q","\u0000"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",[true]]]],"ok":"%C3%A9=true"}
+{"fn":"buildQueryString","args":[[["a b",[false,false]],["",[]],["constructor","+&=#%"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","\u0000"]]],"ok":"%C3%A9=%00"}
+{"fn":"buildQueryString","args":[[["b",""],["prototype",true],["q",0],["a b",["","😀"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"Infinity"}],["prototype",""],["&=","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",[{"$num":"Infinity"}]]]],"ok":"%C3%A9=Infinity"}
+{"fn":"buildQueryString","args":[[["x1","😀"],["b","*-._~!'()"],["&=",{"$bigint":"5"}],["q","é"]]],"ok":"x1=%F0%9F%98%80&b=*-._%7E%21%27%28%29&%26%3D=5&q=%C3%A9"}
+{"fn":"buildQueryString","args":[[["",[{"$num":"-0"},{"$num":"Infinity"}]],["q",[]],["prototype",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",false],["a",1e-7]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",null],["prototype","a b"],["a","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",1e-7]]],"ok":"%26%3D=1e-7"}
+{"fn":"buildQueryString","args":[[["a",false],["&=",false],["__proto__",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",[]],["a b","\u0000"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",1e-7]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",[]],["__proto__",[""]],["constructor",0]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","😀"]]],"ok":"=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["","a b"],["a b",null],["b",[{"$num":"NaN"}]]]],"ok":"=a+b&b=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",null],["constructor",["é"]],["é",["a b",0]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","é"],["&=",{"$num":"NaN"}]]],"ok":"x1=%C3%A9&%26%3D=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",[]],["é",true]]],"ok":"%C3%A9=true"}
+{"fn":"buildQueryString","args":[[["constructor",1e+21],["&=",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",[{"$num":"NaN"}]],["&=",{"$num":"NaN"}],["__proto__",""],["b",[{"$num":"Infinity"}]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a","a b"]]],"ok":"a=a+b"}
+{"fn":"buildQueryString","args":[[["a",""]]],"ok":"a="}
+{"fn":"buildQueryString","args":[[["__proto__",false],["",[]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",100]]],"ok":"b=100"}
+{"fn":"buildQueryString","args":[[["prototype","*-._~!'()"],["q",true]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",[1e-7]]]],"ok":"b=1e-7"}
+{"fn":"buildQueryString","args":[[["__proto__","+&=#%"],["q",""]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",1.5]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",[{"$num":"-0"}]],["prototype",1e+21],["é","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["","+&=#%"],["&=","*-._~!'()"]]],"ok":"=%2B%26%3D%23%25&%26%3D=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__","*-._~!'()"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"NaN"}],["x1",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",false],["",[]],["&=","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype","😀"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","*-._~!'()"]]],"ok":"b=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["q",{"$bigint":"5"}]]],"ok":"q=5"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",1e+21],["q",""],["&=",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",{"$num":"-0"}]]],"ok":"a=0"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"Infinity"}],["&=",false],["","\u0000"]]],"ok":"%C3%A9=Infinity&%26%3D=false&=%00"}
+{"fn":"buildQueryString","args":[[["q",false],["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",true]]],"ok":"%26%3D=true"}
+{"fn":"buildQueryString","args":[[["é",[]],["a b",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",["é"]],["",0],["é",1e-7],["prototype",1.5]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",1e-7],["prototype","\u0000"],["b",[100,1.5]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","+&=#%"],["b","\u0000"]]],"ok":"%C3%A9=%2B%26%3D%23%25&b=%00"}
+{"fn":"buildQueryString","args":[[["b",1e-7],["",{"$num":"Infinity"}],["é",0],["constructor",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",1e+21],["a b",false]]],"ok":"q=1e%2B21&a+b=false"}
+{"fn":"buildQueryString","args":[[["x1","+&=#%"],["constructor","é"],["&=",false]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["","a b"]]],"ok":"=a+b"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",1e+21],["constructor",""]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",1e+21],["",[""]],["a",["\u0000",""]],["é",["é"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",0],["a b",{"$num":"-0"}],["a",1e-7],["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",{"$num":"-0"}],["prototype",false],["constructor",[]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",[true,"é"]],["q","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","a b"],["","*-._~!'()"],["constructor",""]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",""]]],"ok":"a+b="}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"-0"}],["é","*-._~!'()"],["","é"],["__proto__",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"Infinity"}],["a",{"$num":"NaN"}],["",[]]]],"ok":"x1=Infinity&a=NaN"}
+{"fn":"buildQueryString","args":[[["x1",1e+21]]],"ok":"x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["b","é"]]],"ok":"b=%C3%A9"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",false],["__proto__",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",100],["constructor","é"],["&=",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","a b"]]],"ok":"%C3%A9=a+b"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",null],["x1","\u0000"],["a","+&=#%"]]],"ok":"x1=%00&a=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["",{"$bigint":"5"}],["b",null],["é","+&=#%"]]],"ok":"=5&%C3%A9=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["é","é"],["q","😀"],["prototype",null],["&=",0]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","*-._~!'()"]]],"ok":"b=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"-0"}],["é","é"]]],"ok":"%26%3D=0&%C3%A9=%C3%A9"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",""],["constructor",["\u0000","+&=#%"]],["a b","\u0000"],["prototype",["é"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",{"$num":"Infinity"}],["",0],["é","\u0000"]]],"ok":"b=Infinity&=0&%C3%A9=%00"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",[true]]]],"ok":"a=true"}
+{"fn":"buildQueryString","args":[[["b",true],["a b","a b"]]],"ok":"b=true&a+b=a+b"}
+{"fn":"buildQueryString","args":[[["",null],["a b",["a b"]]]],"ok":"a+b=a+b"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$bigint":"5"}],["prototype","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",[{"$num":"-0"},"é"]]]],"ok":"x1=0&x1=%C3%A9"}
+{"fn":"buildQueryString","args":[[["q",[]],["b",1e-7]]],"ok":"b=1e-7"}
+{"fn":"buildQueryString","args":[[["a b","a b"]]],"ok":"a+b=a+b"}
+{"fn":"buildQueryString","args":[[["x1",false],["constructor",[false]],["prototype",1e-7]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","*-._~!'()"]]],"ok":"%26%3D=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["b","😀"],["",""]]],"ok":"b=%F0%9F%98%80&="}
+{"fn":"buildQueryString","args":[[["a",["",""]],["",1e+21]]],"ok":"a=&a=&=1e%2B21"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",true],["__proto__",{"$num":"-0"}],["b",["+&=#%"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[]],["a",[1.5]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor","*-._~!'()"],["prototype",0],["b",[1e-7]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","é"]]],"ok":"b=%C3%A9"}
+{"fn":"buildQueryString","args":[[["x1",[100]],["a b",{"$num":"NaN"}]]],"ok":"x1=100&a+b=NaN"}
+{"fn":"buildQueryString","args":[[["__proto__",false],["&=",1.5],["prototype",[false]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",true]]],"ok":"b=true"}
+{"fn":"buildQueryString","args":[[["prototype",0],["a",""],["x1","\u0000"],["__proto__",1.5]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",0],["constructor",[{"$num":"NaN"},100]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é","*-._~!'()"],["__proto__",0],["a",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",false],["a",{"$bigint":"5"}],["prototype","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=","\u0000"]]],"ok":"%26%3D=%00"}
+{"fn":"buildQueryString","args":[[["é",["é",{"$num":"Infinity"}]],["prototype",100],["__proto__",true]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","\u0000"],["a b",["é","a b"]]]],"ok":"%26%3D=%00&a+b=%C3%A9&a+b=a+b"}
+{"fn":"buildQueryString","args":[[["constructor",null],["prototype",""]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","*-._~!'()"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","a b"],["é",null],["a b",true]]],"ok":"=a+b&a+b=true"}
+{"fn":"buildQueryString","args":[[["é",[]],["&=",{"$bigint":"5"}],["q",0]]],"ok":"%26%3D=5&q=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"Infinity"}],["","😀"]]],"ok":"x1=Infinity&=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["constructor",1e-7],["é",{"$num":"-0"}],["b",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",1e+21]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",0]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",1e+21],["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","😀"],["a",["a b",{"$num":"NaN"}]],["__proto__",null],["",[{"$num":"-0"}]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",1e-7],["q","+&=#%"],["b",1.5],["x1",{"$num":"-0"}]]],"ok":"%C3%A9=1e-7&q=%2B%26%3D%23%25&b=1.5&x1=0"}
+{"fn":"buildQueryString","args":[[["a b",[1e+21]],["x1",[1e-7,""]]]],"ok":"a+b=1e%2B21&x1=1e-7&x1="}
+{"fn":"buildQueryString","args":[[["a",true],["x1",null],["q",100],["__proto__","\u0000"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",["é",{"$num":"NaN"}]]]],"ok":"a=%C3%A9&a=NaN"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"-0"}]]],"ok":"%C3%A9=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",1e+21],["a",["",""]],["é","*-._~!'()"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q",100],["__proto__",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",100]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","😀"],["&=",false],["__proto__",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",[1e-7]]]],"ok":"q=1e-7"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",1.5]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",null],["&=",["é","é"]],["","😀"]]],"ok":"%26%3D=%C3%A9&%26%3D=%C3%A9&=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["a",1.5],["x1",1e-7],["é",true]]],"ok":"a=1.5&x1=1e-7&%C3%A9=true"}
+{"fn":"buildQueryString","args":[[["prototype",[]],["b",{"$bigint":"5"}],["a",1e-7],["é",""]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype","é"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","*-._~!'()"]]],"ok":"x1=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["b",1e+21],["constructor","é"],["x1",null],["a b",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q","\u0000"],["é","\u0000"],["x1","+&=#%"]]],"ok":"q=%00&%C3%A9=%00&x1=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["b",1e+21],["__proto__",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","\u0000"],["a b",100]]],"ok":"b=%00&a+b=100"}
+{"fn":"buildQueryString","args":[[["",false],["b",{"$bigint":"5"}],["a",[0]]]],"ok":"=false&b=5&a=0"}
+{"fn":"buildQueryString","args":[[["constructor",[]],["","*-._~!'()"],["a b",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",null],["__proto__",""],["é",null],["x1",1.5]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",{"$num":"Infinity"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["",true],["a",{"$num":"-0"}],["constructor",{"$num":"-0"}],["&=",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",null],["constructor",null],["x1",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",["*-._~!'()"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","😀"],["é",[]],["q",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",["+&=#%"]],["",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",false],["__proto__","*-._~!'()"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a",["*-._~!'()"]],["prototype",false],["&=","\u0000"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","*-._~!'()"],["q",{"$bigint":"5"}]]],"ok":"=*-._%7E%21%27%28%29&q=5"}
+{"fn":"buildQueryString","args":[[["",[1e-7]]]],"ok":"=1e-7"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["",false]]],"ok":"=false"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"Infinity"}],["prototype",true]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",1e+21],["a","😀"]]],"ok":"q=1e%2B21&a=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["prototype",100],["__proto__",false]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",0],["a b",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","+&=#%"]]],"ok":"=%2B%26%3D%23%25"}
+{"fn":"buildQueryString","args":[[["é","a b"],["constructor",0],["prototype",[{"$num":"Infinity"}]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"-0"}],["constructor",["*-._~!'()"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",0],["é",1e+21]]],"ok":"q=0&%C3%A9=1e%2B21"}
+{"fn":"buildQueryString","args":[[["",1e+21],["a b",{"$num":"Infinity"}],["b",false]]],"ok":"=1e%2B21&a+b=Infinity&b=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b","é"],["x1",null],["b",true]]],"ok":"a+b=%C3%A9&b=true"}
+{"fn":"buildQueryString","args":[[["q",{"$num":"-0"}],["",{"$num":"Infinity"}]]],"ok":"q=0&=Infinity"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",[]],["a",{"$bigint":"5"}]]],"ok":"a=5"}
+{"fn":"buildQueryString","args":[[["é","a b"]]],"ok":"%C3%A9=a+b"}
+{"fn":"buildQueryString","args":[[["x1","😀"],["é",{"$num":"-0"}],["",true]]],"ok":"x1=%F0%9F%98%80&%C3%A9=0&=true"}
+{"fn":"buildQueryString","args":[[["constructor",100],["b","é"],["prototype","a b"],["a b","*-._~!'()"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",{"$num":"Infinity"}]]],"ok":"=Infinity"}
+{"fn":"buildQueryString","args":[[["a b",null],["prototype",[{"$num":"NaN"}]],["é","*-._~!'()"],["",["a b"]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",1e+21]]],"ok":"x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"-0"}],["constructor",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1","é"],["prototype",{"$bigint":"5"}],["a",{"$num":"-0"}],["constructor",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",""],["constructor",1e-7]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__","+&=#%"],["prototype",[{"$num":"NaN"},"😀"]],["&=",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q","😀"]]],"ok":"q=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"-0"}],["&=",1e+21],["a b",1.5]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",null],["a b",{"$bigint":"5"}]]],"ok":"a+b=5"}
+{"fn":"buildQueryString","args":[[["constructor",0],["x1",100],["q","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",0],["&=",100],["prototype","*-._~!'()"],["é",["\u0000"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",[false,"a b"]],["b",[{"$num":"-0"}]],["&=",false]]],"ok":"x1=false&x1=a+b&b=0&%26%3D=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","a b"],["x1",1e+21]]],"ok":"b=a+b&x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["b",1.5]]],"ok":"b=1.5"}
+{"fn":"buildQueryString","args":[[["a",1e+21],["constructor","a b"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",1.5],["prototype",[{"$num":"-0"},"*-._~!'()"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",null],["__proto__","é"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",1e+21],["a","+&=#%"],["b",{"$num":"NaN"}]]],"ok":"x1=1e%2B21&a=%2B%26%3D%23%25&b=NaN"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",0],["q",[]]]],"ok":"b=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",1.5],["__proto__",""],["&=",[]],["é","😀"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",1.5],["&=",null]]],"ok":"%C3%A9=1.5"}
+{"fn":"buildQueryString","args":[[["x1",[0]],["a","+&=#%"],["constructor",true]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",1e-7],["a",{"$bigint":"5"}],["",{"$num":"-0"}],["a b","+&=#%"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",1e+21],["prototype",1e+21],["a","😀"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",""]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__","😀"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",null],["prototype",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",0]]],"ok":"b=0"}
+{"fn":"buildQueryString","args":[[["é",null],["constructor",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",["",{"$num":"-0"}]],["b",[]],["","\u0000"]]],"ok":"q=&q=0&=%00"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"Infinity"}],["q",{"$num":"Infinity"}]]],"ok":"%C3%A9=Infinity&q=Infinity"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","*-._~!'()"],["x1","é"],["&=",{"$num":"NaN"}],["",[{"$num":"NaN"},{"$bigint":"5"}]]]],"ok":"b=*-._%7E%21%27%28%29&x1=%C3%A9&%26%3D=NaN&=NaN&=5"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",0],["q",100],["__proto__",{"$num":"-0"}],["constructor",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"NaN"}],["a b",""],["q",[]],["a",[100]]]],"ok":"x1=NaN&a+b=&a=100"}
+{"fn":"buildQueryString","args":[[["","\u0000"],["é",["😀"]]]],"ok":"=%00&%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["q",0],["__proto__",1e-7]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q","*-._~!'()"],["",["é",{"$num":"Infinity"}]],["b",null]]],"ok":"q=*-._%7E%21%27%28%29&=%C3%A9&=Infinity"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a",{"$num":"Infinity"}],["x1","a b"],["prototype",false]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",100],["x1",[1.5,{"$bigint":"5"}]],["__proto__",{"$num":"-0"}],["q",["é"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",[{"$bigint":"5"}]],["x1",100],["é",1.5]]],"ok":"b=5&x1=100&%C3%A9=1.5"}
+{"fn":"buildQueryString","args":[[["a","*-._~!'()"],["constructor",null],["a b","+&=#%"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",["a b"]],["x1",null]]],"ok":"%26%3D=a+b"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$bigint":"5"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",[{"$bigint":"5"}]],["q",[1e+21,{"$num":"Infinity"}]],["a","*-._~!'()"],["x1",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",{"$num":"-0"}],["",{"$num":"Infinity"}],["a","\u0000"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor",[]],["__proto__",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","*-._~!'()"],["constructor",0],["x1",[]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",0],["a","😀"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["","\u0000"],["x1",1e+21]]],"ok":"=%00&x1=1e%2B21"}
+{"fn":"buildQueryString","args":[[["__proto__",1e-7],["b",{"$num":"NaN"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",[{"$num":"Infinity"},"é"]],["x1",[100,{"$num":"Infinity"}]],["a b",false]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",1e-7]]],"ok":"%C3%A9=1e-7"}
+{"fn":"buildQueryString","args":[[["&=",["\u0000",100]],["q",1.5]]],"ok":"%26%3D=%00&%26%3D=100&q=1.5"}
+{"fn":"buildQueryString","args":[[["x1","+&=#%"],["é",1e-7],["constructor",""]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=",{"$num":"NaN"}]]],"ok":"%26%3D=NaN"}
+{"fn":"buildQueryString","args":[[["a","é"],["q",""],["prototype",""]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype",{"$num":"-0"}],["q","😀"],["a b",[1.5,""]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["b",[]]]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",{"$num":"-0"}]]],"ok":"x1=0"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["constructor","\u0000"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",{"$bigint":"5"}],["x1",{"$bigint":"5"}],["&=",{"$bigint":"5"}]]],"ok":"%C3%A9=5&x1=5&%26%3D=5"}
+{"fn":"buildQueryString","args":[[["a",[{"$bigint":"5"}]],["","*-._~!'()"]]],"ok":"a=5&=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a","\u0000"]]],"ok":"a=%00"}
+{"fn":"buildQueryString","args":[[["b",[]],["é","😀"]]],"ok":"%C3%A9=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["b","é"]]],"ok":"b=%C3%A9"}
+{"fn":"buildQueryString","args":[[["a",[false,true]],["prototype",[false,{"$num":"NaN"}]],["a b",{"$num":"-0"}],["constructor",1e-7]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a","\u0000"]]],"ok":"a=%00"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",""],["constructor",{"$num":"-0"}]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",[]],["",0]]],"ok":"=0"}
+{"fn":"buildQueryString","args":[[["__proto__","é"],["q",1e+21],["prototype",[]],["é",100]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",{"$num":"NaN"}],["a",null],["constructor",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",""],["&=","+&=#%"],["q",[]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["&=","a b"],["prototype","*-._~!'()"],["","a b"],["a b",[{"$num":"Infinity"},{"$num":"NaN"}]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",false],["a",[]],["x1",[]],["prototype",1e+21]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","\u0000"],["__proto__",false],["x1",0],["prototype",100]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor",0],["__proto__",1e-7],["é",["*-._~!'()","\u0000"]]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b","\u0000"]]],"ok":"b=%00"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",["é"]]]],"ok":"%26%3D=%C3%A9"}
+{"fn":"buildQueryString","args":[[["&=",[{"$num":"-0"}]]]],"ok":"%26%3D=0"}
+{"fn":"buildQueryString","args":[[["q",["é",{"$num":"Infinity"}]],["__proto__",[0,"*-._~!'()"]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",""],["a",null]]],"ok":"%C3%A9="}
+{"fn":"buildQueryString","args":[[["","a b"],["x1",{"$bigint":"5"}]]],"ok":"=a+b&x1=5"}
+{"fn":"buildQueryString","args":[[["q",[{"$num":"-0"}]],["&=",""],["a",false],["__proto__","a b"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["&=",false]]],"ok":"%26%3D=false"}
+{"fn":"buildQueryString","args":[[["a",false]]],"ok":"a=false"}
+{"fn":"buildQueryString","args":[[["&=",1e+21],["__proto__",1e+21]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",false]]],"ok":"%C3%A9=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",null],["é",[{"$num":"-0"}]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype","😀"],["x1","+&=#%"],["",["é",true]]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["q",1.5],["x1",["é"]]]],"ok":"q=1.5&x1=%C3%A9"}
+{"fn":"buildQueryString","args":[[["&=","a b"],["",{"$num":"Infinity"}],["a",null]]],"ok":"%26%3D=a+b&=Infinity"}
+{"fn":"buildQueryString","args":[[["",1e+21],["x1","é"],["b",[{"$num":"Infinity"}]]]],"ok":"=1e%2B21&x1=%C3%A9&b=Infinity"}
+{"fn":"buildQueryString","args":[[["constructor","é"],["",null]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["b",[100]],["a b",["a b","😀"]],["prototype","a b"],["é",false]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["é",{"$num":"-0"}],["x1","*-._~!'()"],["b",[]]]],"ok":"%C3%A9=0&x1=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["prototype",null]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",{"$bigint":"5"}]]],"ok":"a+b=5"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a","*-._~!'()"]]],"ok":"a=*-._%7E%21%27%28%29"}
+{"fn":"buildQueryString","args":[[["q",1e+21]]],"ok":"q=1e%2B21"}
+{"fn":"buildQueryString","args":[[["é",false]]],"ok":"%C3%A9=false"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["é",null]]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",[]]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b",0],["a","a b"]]],"ok":"a+b=0&a=a+b"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",null],["&=",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["a b",1.5],["b",null],["constructor","é"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","a b"]]],"ok":"a+b=a+b"}
+{"fn":"buildQueryString","args":[[["constructor",true],["x1","😀"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["constructor","😀"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["q",null],["constructor","😀"]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["__proto__",{"$bigint":"5"}],["b",null],["","😀"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",0],["prototype",""],["&=",null]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["__proto__",true],["é","+&=#%"]]],"error":"values must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["",0],["q",""],["constructor",1e+21]]],"error":"values must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["a b","😀"]]],"ok":"a+b=%F0%9F%98%80"}
+{"fn":"buildQueryString","args":[[["prototype",["*-._~!'()","a b"]],["__proto__",null],["constructor","+&=#%"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[["prototype","😀"]]],"error":"values must not contain the unsafe key \"prototype\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"buildQueryString","args":[[]],"ok":""}
+{"fn":"buildQueryString","args":[[["x1",["😀"]],["a","+&=#%"],["q","a b"]]],"ok":"x1=%F0%9F%98%80&a=%2B%26%3D%23%25&q=a+b"}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["??a=1"],"ok":{"a":"1"}}
+{"fn":"parseQueryString","args":["a=1&a=2&a=3"],"ok":{"a":["1","2","3"]}}
+{"fn":"parseQueryString","args":["a&b=&=c&&"],"ok":{"a":"","b":"","":"c"}}
+{"fn":"parseQueryString","args":["%"],"ok":{"%":""}}
+{"fn":"parseQueryString","args":["%2"],"ok":{"%2":""}}
+{"fn":"parseQueryString","args":["%zz"],"ok":{"%zz":""}}
+{"fn":"parseQueryString","args":["__proto__=1"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["a=%E2%82%ACx"],"ok":{"a":"€x"}}
+{"fn":"parseQueryString","args":["%E2%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%F0%9F%98"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%ED%A0%80"],"ok":{"���":""}}
+{"fn":"parseQueryString","args":["%C0%AF"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["%F4%90%80%80"],"ok":{"����":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F00?"],"ok":{"�0?":""}}
+{"fn":"parseQueryString","args":["é__proto__2a"],"ok":{"é__proto__2a":""}}
+{"fn":"parseQueryString","args":["?%0é😀;0f"],"ok":{"%0é😀;0f":""}}
+{"fn":"parseQueryString","args":["%9F0%AC%AC%F0"],"ok":{"�0���":""}}
+{"fn":"parseQueryString","args":["0#😀F%AC2%F0="],"ok":{"0#=\u0000F�2�":""}}
+{"fn":"parseQueryString","args":[";"],"ok":{";":""}}
+{"fn":"parseQueryString","args":["%%ED+%82%EF%BB%BF?%E2;"],"ok":{"%� �﻿?�;":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["b  %C3=?﻿%9F%;"],"ok":{"b  �":"?��%;"}}
+{"fn":"parseQueryString","args":["%F0?%E2#é%__proto__&"],"ok":{"�?�#�%__proto__":""}}
+{"fn":"parseQueryString","args":["#F%%E2%80%9FF"],"ok":{"#F%‟F":""}}
+{"fn":"parseQueryString","args":["%80constructorf__proto__F﻿= "],"ok":{"�constructorf__proto__F�":" "}}
+{"fn":"parseQueryString","args":["a%A0F22Fé%EF%BB%BF﻿a"],"ok":{"a�F22F�﻿�a":""}}
+{"fn":"parseQueryString","args":["%C3=a%80%AC%9F;&__proto__é"],"ok":{"�":"a���;","__proto__é":""}}
+{"fn":"parseQueryString","args":["% fF"],"ok":{"% fF":""}}
+{"fn":"parseQueryString","args":["0%F0%EF%BB%BF+"],"ok":{"0�﻿ ":""}}
+{"fn":"parseQueryString","args":["%F0F﻿__proto__%A0%AC"],"ok":{"�F�__proto__��":""}}
+{"fn":"parseQueryString","args":["%C3  %EF%BB%BF?"],"ok":{"�  ﻿?":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%80%F0ab"],"ok":{"��ab":""}}
+{"fn":"parseQueryString","args":["%AC%C3%EF%BB%BF%C3😀%ED+;%F0?"],"ok":{"��﻿�=\u0000� ;�?":""}}
+{"fn":"parseQueryString","args":["%F0é?f %A0%EF%BB%BF+;&"],"ok":{"��?f �﻿ ;":""}}
+{"fn":"parseQueryString","args":["?%9F?%AC"],"ok":{"�?�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%80"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["﻿"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["a;==%EDf﻿%9F"],"ok":{"a;":"=�f��"}}
+{"fn":"parseQueryString","args":["%C3constructor?__proto____proto__"],"ok":{"�constructor?__proto____proto__":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["+#constructor#"],"ok":{" #constructor#":""}}
+{"fn":"parseQueryString","args":["%ED#f"],"ok":{"�#f":""}}
+{"fn":"parseQueryString","args":["constructor+2😀f%#"],"ok":{"constructor 2😀f%#":""}}
+{"fn":"parseQueryString","args":[" %E2=%F0;&+2"],"ok":{" �":"�;"," 2":""}}
+{"fn":"parseQueryString","args":["constructor﻿b%C3&﻿%%82constructor%ED"],"ok":{"constructor�b�":"","�%�constructor�":""}}
+{"fn":"parseQueryString","args":["#%F0constructor"],"ok":{"#�constructor":""}}
+{"fn":"parseQueryString","args":["%EDconstructor"],"ok":{"�constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";f%A0é%80"],"ok":{";f��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%82%EF%BB%BF__proto__2%AC0%AC__proto__﻿%80"],"ok":{"�﻿__proto__2�0�__proto__��":""}}
+{"fn":"parseQueryString","args":["%++%E2__proto__2"],"ok":{"%  �__proto__2":""}}
+{"fn":"parseQueryString","args":["%%EF%BB%BF%80﻿"],"ok":{"%﻿��":""}}
+{"fn":"parseQueryString","args":["+%C3ba0"],"ok":{" �ba0":""}}
+{"fn":"parseQueryString","args":["&%ED%ED=+"],"ok":{"��":" "}}
+{"fn":"parseQueryString","args":["#?a;Fb+"],"ok":{"#?a;Fb ":""}}
+{"fn":"parseQueryString","args":["é0%9F%AC%ACconstructoraa%82"],"ok":{"�0���constructoraa�":""}}
+{"fn":"parseQueryString","args":["﻿"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":[";#%82F%9Féconstructor%ED"],"ok":{";#�F��constructor�":""}}
+{"fn":"parseQueryString","args":["%A0%AC"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["%ED2;0"],"ok":{"�2;0":""}}
+{"fn":"parseQueryString","args":["﻿%ED2aconstructor%F0%ED0%EF%BB%BFf"],"ok":{"��2aconstructor��0﻿f":""}}
+{"fn":"parseQueryString","args":["?%A0__proto__%F0%A0%80%80😀﻿;"],"ok":{"�__proto__𠀀=\u0000�;":""}}
+{"fn":"parseQueryString","args":["%ED%A0%80%E20%%ED%82?"],"ok":{"����0%�?":""}}
+{"fn":"parseQueryString","args":["﻿+%EF%BB%BF%A0%9F%AC#= "],"ok":{"� ﻿���#":" "}}
+{"fn":"parseQueryString","args":["#2"],"ok":{"#2":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["0%C3%%ED"],"ok":{"0�%�":""}}
+{"fn":"parseQueryString","args":["2%9F%F%82b%AC"],"ok":{"2�%F�b�":""}}
+{"fn":"parseQueryString","args":["😀%9F%C3%%C3F0"],"ok":{"=\u0000��%�F0":""}}
+{"fn":"parseQueryString","args":["%F0__proto__=a%C3"],"ok":{"�__proto__":"a�"}}
+{"fn":"parseQueryString","args":["+%ED0﻿0%F0%ED"],"ok":{" �0�0��":""}}
+{"fn":"parseQueryString","args":["a%E2&%9F __proto____proto__;"],"ok":{"a�":"","� __proto____proto__;":""}}
+{"fn":"parseQueryString","args":["%F0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["+ é?__proto__constructor%E2%ED0__proto__"],"ok":{"  �?__proto__constructor��0__proto__":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["%82constructora__proto__%F0"],"ok":{"�constructora__proto__�":""}}
+{"fn":"parseQueryString","args":["😀%﻿%EF%BB%BF%ED%F00"],"ok":{"=\u0000%�﻿��0":""}}
+{"fn":"parseQueryString","args":["%F0%A0%F0%A0F%E2%"],"ok":{"��F�%":""}}
+{"fn":"parseQueryString","args":["?constructor0?"],"ok":{"constructor0?":""}}
+{"fn":"parseQueryString","args":["%F0 +constructor"],"ok":{"�  constructor":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["F+%EF%BB%BFf%AC;"],"ok":{"F ﻿f�;":""}}
+{"fn":"parseQueryString","args":["%E22a﻿#%9F +"],"ok":{"�2a�#�  ":""}}
+{"fn":"parseQueryString","args":["%E2f%C3"],"ok":{"�f�":""}}
+{"fn":"parseQueryString","args":["%82?&%E2%9F%A00=😀"],"ok":{"�?":"","⟠0":"😀"}}
+{"fn":"parseQueryString","args":["= é%80%A0"],"ok":{"":" 造"}}
+{"fn":"parseQueryString","args":["😀%9F#20"],"ok":{"=\u0000�#20":""}}
+{"fn":"parseQueryString","args":["0;%E20"],"ok":{"0;�0":""}}
+{"fn":"parseQueryString","args":["%C3;constructorF%C3"],"ok":{"�;constructorF�":""}}
+{"fn":"parseQueryString","args":["%80"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["é"],"ok":{"é":""}}
+{"fn":"parseQueryString","args":[";%9F;++b0 %9F0"],"ok":{";�;  b0 �0":""}}
+{"fn":"parseQueryString","args":["#%AC__proto__=﻿"],"ok":{"#�__proto__":"﻿"}}
+{"fn":"parseQueryString","args":["__proto__"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":[";F0éf"],"ok":{";F0éf":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%﻿%F0%A0%F0?"],"ok":{"%���?":""}}
+{"fn":"parseQueryString","args":["fFé%80constructor😀é😀__proto__"],"ok":{"fF�constructor=\u0000�=\u0000__proto__":""}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["%E20fb&😀fa"],"ok":{"�0fb":"","😀fa":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%E2constructor"],"ok":{"�constructor":""}}
+{"fn":"parseQueryString","args":["%80 😀😀"],"ok":{"� =\u0000=\u0000":""}}
+{"fn":"parseQueryString","args":["=__proto__"],"ok":{"":"__proto__"}}
+{"fn":"parseQueryString","args":["%EDéf %?%E2%A0%"],"ok":{"��f %?�%":""}}
+{"fn":"parseQueryString","args":["%ED;😀%&"],"ok":{"�;=\u0000%":""}}
+{"fn":"parseQueryString","args":["%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%80 constructor"],"ok":{"� constructor":""}}
+{"fn":"parseQueryString","args":["%82%AC%9F%80%80&%E2constructor"],"ok":{"�����":"","�constructor":""}}
+{"fn":"parseQueryString","args":["F%EF%BB%BF%82?;constructor;%82%AC"],"ok":{"F﻿�?;constructor;��":""}}
+{"fn":"parseQueryString","args":["%0%%9F+?"],"ok":{"%0%� ?":""}}
+{"fn":"parseQueryString","args":["__proto__😀&﻿fconstructor2+F"],"ok":{"__proto__😀":"","﻿fconstructor2 F":""}}
+{"fn":"parseQueryString","args":["﻿ %A0%;%C3fb"],"ok":{"� �%;�fb":""}}
+{"fn":"parseQueryString","args":["%E2%9F%A0%ED2%A0"],"ok":{"⟠�2�":""}}
+{"fn":"parseQueryString","args":["F%F0%E2%C3b"],"ok":{"F���b":""}}
+{"fn":"parseQueryString","args":["b%F0 😀bé"],"ok":{"b� =\u0000b�":""}}
+{"fn":"parseQueryString","args":["?F"],"ok":{"F":""}}
+{"fn":"parseQueryString","args":["2a%=%80﻿&a😀"],"ok":{"2a%":"��","a😀":""}}
+{"fn":"parseQueryString","args":["%80%;0"],"ok":{"�%;0":""}}
+{"fn":"parseQueryString","args":["%ED﻿b%9F"],"ok":{"��b�":""}}
+{"fn":"parseQueryString","args":["=;;﻿%C3%ED%F0F%ED"],"ok":{"":";;����F�"}}
+{"fn":"parseQueryString","args":["%ED0F;+?%EF%BB%BF?%EF%BB%BF😀"],"ok":{"�0F; ?﻿?﻿=\u0000":""}}
+{"fn":"parseQueryString","args":["f"],"ok":{"f":""}}
+{"fn":"parseQueryString","args":["%82%A0__proto__%ED 2b"],"ok":{"��__proto__� 2b":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%ED constructor%ACconstructorF;F%82"],"ok":{"� constructor�constructorF;F�":""}}
+{"fn":"parseQueryString","args":["f"],"ok":{"f":""}}
+{"fn":"parseQueryString","args":["%F0b%C3﻿__proto__0﻿=%E2"],"ok":{"�b��__proto__0�":"�"}}
+{"fn":"parseQueryString","args":["%+%ED"],"ok":{"% �":""}}
+{"fn":"parseQueryString","args":["constructor﻿%82%F02"],"ok":{"constructor���2":""}}
+{"fn":"parseQueryString","args":["+0﻿%ED0é😀constructor%A0"],"ok":{" 0��0�=\u0000constructor�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["Fb__proto__%E2%82"],"ok":{"Fb__proto__�":""}}
+{"fn":"parseQueryString","args":["+"],"ok":{" ":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%%F0"],"ok":{"%�":""}}
+{"fn":"parseQueryString","args":["%A0%F0%F0;"],"ok":{"���;":""}}
+{"fn":"parseQueryString","args":["+%F0%﻿f%EF%BB%BFF"],"ok":{" �%�f﻿F":""}}
+{"fn":"parseQueryString","args":["##%E22 %AC="],"ok":{"##�2 �":""}}
+{"fn":"parseQueryString","args":["constructor%80 ;%C3%EF%BB%BFa?"],"ok":{"constructor� ;�﻿a?":""}}
+{"fn":"parseQueryString","args":["constructor%C3"],"ok":{"constructor�":""}}
+{"fn":"parseQueryString","args":["=%A0&"],"ok":{"":"�"}}
+{"fn":"parseQueryString","args":["﻿%9F=2"],"ok":{"��":"2"}}
+{"fn":"parseQueryString","args":["&😀%80%C3😀﻿"],"ok":{"=\u0000��=\u0000�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?%EF%BB%BFf"],"ok":{"﻿f":""}}
+{"fn":"parseQueryString","args":["﻿??__proto__%F0;0%F0#"],"ok":{"�??__proto__�;0�#":""}}
+{"fn":"parseQueryString","args":["2%EF%BB%BF"],"ok":{"2﻿":""}}
+{"fn":"parseQueryString","args":["%F0=%F0😀"],"ok":{"�":"�=\u0000"}}
+{"fn":"parseQueryString","args":["a%C30é%C3f﻿"],"ok":{"a�0��f�":""}}
+{"fn":"parseQueryString","args":["f%82"],"ok":{"f�":""}}
+{"fn":"parseQueryString","args":["__proto__%A0😀=F2%F0+&"],"ok":{"__proto__�=\u0000":"F2� "}}
+{"fn":"parseQueryString","args":["%AC0"],"ok":{"�0":""}}
+{"fn":"parseQueryString","args":["&😀F__proto__++f;"],"ok":{"😀F__proto__  f;":""}}
+{"fn":"parseQueryString","args":["é%80#%A0fa#;"],"ok":{"�#�fa#;":""}}
+{"fn":"parseQueryString","args":[";constructor;"],"ok":{";constructor;":""}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%C3éf#%9Fconstructor__proto__+%ED2"],"ok":{"��f#�constructor__proto__ �2":""}}
+{"fn":"parseQueryString","args":["%80%EF%BB%BFf;#%A0"],"ok":{"�﻿f;#�":""}}
+{"fn":"parseQueryString","args":["="],"ok":{"":""}}
+{"fn":"parseQueryString","args":["%9F;f+"],"ok":{"�;f ":""}}
+{"fn":"parseQueryString","args":["00;"],"ok":{"00;":""}}
+{"fn":"parseQueryString","args":["%F0+abconstructor#?2"],"ok":{"� abconstructor#?2":""}}
+{"fn":"parseQueryString","args":["#&"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["=F%A0%AC__proto__%82?%F0 "],"ok":{"":"F��__proto__�?� "}}
+{"fn":"parseQueryString","args":["a%constructora%E2"],"ok":{"a%constructora�":""}}
+{"fn":"parseQueryString","args":["﻿"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["😀﻿"],"ok":{"😀﻿":""}}
+{"fn":"parseQueryString","args":["%ED#%E2%AC%F0 "],"ok":{"�#�� ":""}}
+{"fn":"parseQueryString","args":["😀%A0%82constructorconstructor"],"ok":{"=\u0000��constructorconstructor":""}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["#%EF%BB%BF%E2;+éé"],"ok":{"#﻿�; ��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["f%9F%F0%C3%a__proto__%F0😀"],"ok":{"f���%a__proto__�=\u0000":""}}
+{"fn":"parseQueryString","args":["%AC#%EF%BB%BFF%80f%F0%C3"],"ok":{"�#﻿F�f��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%80%E2"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["%F0éé﻿%C3%80%b"],"ok":{"����À%b":""}}
+{"fn":"parseQueryString","args":[";%C3%9F%A0"],"ok":{";ß�":""}}
+{"fn":"parseQueryString","args":["%ED %80%82%%F0%EF%BB%BFb="],"ok":{"� ��%�﻿b":""}}
+{"fn":"parseQueryString","args":["=%EDf%constructor😀﻿;%80﻿"],"ok":{"":"�f%constructor=\u0000�;��"}}
+{"fn":"parseQueryString","args":["constructor#"],"ok":{"constructor#":""}}
+{"fn":"parseQueryString","args":["%E2&%C32__proto__constructor﻿=a#"],"ok":{"�":"","�2__proto__constructor�":"a#"}}
+{"fn":"parseQueryString","args":["%F0#__proto__😀%9F%AC%A0%9F2+"],"ok":{"�#__proto__=\u0000����2 ":""}}
+{"fn":"parseQueryString","args":["%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["+é#%9Fconstructor%F0"],"ok":{" �#�constructor�":""}}
+{"fn":"parseQueryString","args":["b%EDF __proto__fa;%ED0"],"ok":{"b�F __proto__fa;�0":""}}
+{"fn":"parseQueryString","args":["=a&constructor %80f"],"ok":{"":"a","constructor �f":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["2%EF%BB%BF2"],"ok":{"2﻿2":""}}
+{"fn":"parseQueryString","args":["%E2b;=0+%822"],"ok":{"�b;":"0 �2"}}
+{"fn":"parseQueryString","args":["%82;%F0%82b+b"],"ok":{"�;��b b":""}}
+{"fn":"parseQueryString","args":["constructor%AC%AC%A0?😀+%C3%80"],"ok":{"constructor���?=\u0000 À":""}}
+{"fn":"parseQueryString","args":["😀😀0__proto__f %A0😀f"],"ok":{"=\u0000=\u00000__proto__f �=\u0000f":""}}
+{"fn":"parseQueryString","args":["#f😀"],"ok":{"#f😀":""}}
+{"fn":"parseQueryString","args":["2%C3b"],"ok":{"2�b":""}}
+{"fn":"parseQueryString","args":["%ED%9F=%C3%C3;0f%F0b"],"ok":{"�":"��;0f�b"}}
+{"fn":"parseQueryString","args":["%E2constructor%E2%82#%E2%"],"ok":{"�constructor�#�%":""}}
+{"fn":"parseQueryString","args":["&#%AC﻿?%ED%"],"ok":{"#��?�%":""}}
+{"fn":"parseQueryString","args":["%;;"],"ok":{"%;;":""}}
+{"fn":"parseQueryString","args":["%AC%F0%=constructor"],"ok":{"��%":"constructor"}}
+{"fn":"parseQueryString","args":["constructor__proto__constructorconstructor%ED0﻿"],"ok":{"constructor__proto__constructorconstructor�0�":""}}
+{"fn":"parseQueryString","args":[";%__proto__f0__proto__;"],"ok":{";%__proto__f0__proto__;":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["F2😀0 b;a%C3%80"],"ok":{"F2😀0 b;aÀ":""}}
+{"fn":"parseQueryString","args":["#%ED  2"],"ok":{"#�  2":""}}
+{"fn":"parseQueryString","args":["%ACé__proto__constructor%9F😀?%A0constructor"],"ok":{"��__proto__constructor�=\u0000?�constructor":""}}
+{"fn":"parseQueryString","args":["__proto__%EF%BB%BF%C3&aa?__proto__%AC"],"ok":{"__proto__﻿�":"","aa?__proto__�":""}}
+{"fn":"parseQueryString","args":["%80"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%C3%80constructora&%80"],"ok":{"Àconstructora":"","�":""}}
+{"fn":"parseQueryString","args":["?02%80😀﻿fb2%9F"],"ok":{"02�=\u0000�fb2�":""}}
+{"fn":"parseQueryString","args":["bé2;%"],"ok":{"bé2;%":""}}
+{"fn":"parseQueryString","args":["%C3%A0%EDF#%F0?%EF%BB%BF%F0"],"ok":{"à�F#�?﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%AC%80=#"],"ok":{"��":"#"}}
+{"fn":"parseQueryString","args":["%EF%BB%BF=ab=%ED%C3%82b"],"ok":{"﻿":"ab=�Âb"}}
+{"fn":"parseQueryString","args":["%E2#F%"],"ok":{"�#F%":""}}
+{"fn":"parseQueryString","args":["%EDé%F00"],"ok":{"���0":""}}
+{"fn":"parseQueryString","args":["?%9F "],"ok":{"� ":""}}
+{"fn":"parseQueryString","args":["__proto__%9F0"],"ok":{"__proto__�0":""}}
+{"fn":"parseQueryString","args":["=?%F0%C3?"],"ok":{"":"?��?"}}
+{"fn":"parseQueryString","args":["%82#"],"ok":{"�#":""}}
+{"fn":"parseQueryString","args":["a%A0%EF%BB%BF%&%82&éé"],"ok":{"a�﻿%":"","�":"","éé":""}}
+{"fn":"parseQueryString","args":["+#?é% %9F%80%E2"],"ok":{" #?�% ���":""}}
+{"fn":"parseQueryString","args":["+00=﻿"],"ok":{" 00":"﻿"}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%82"],"ok":{"﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%?%&%82%C3%A0 "],"ok":{"%?%":"","�à ":""}}
+{"fn":"parseQueryString","args":["%EDconstructor%82;é# "],"ok":{"�constructor�;�# ":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%E2"],"ok":{"﻿�":""}}
+{"fn":"parseQueryString","args":["😀f%F0#%82%A0😀%C3constructor2"],"ok":{"=\u0000f�#��=\u0000�constructor2":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%F0=__proto__constructor ="],"ok":{"﻿�":"__proto__constructor ="}}
+{"fn":"parseQueryString","args":["2constructor0%ACFé%E2%82"],"ok":{"2constructor0�F��":""}}
+{"fn":"parseQueryString","args":["%F0b&%9F__proto__%C3b"],"ok":{"�b":"","�__proto__�b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";%9F %C3"],"ok":{";� �":""}}
+{"fn":"parseQueryString","args":["=%A0%82%EF%BB%BF&?2%A0%ED="],"ok":{"":"��﻿","?2��":""}}
+{"fn":"parseQueryString","args":["﻿%EF%BB%BF&;éf%ED%82%80?"],"ok":{"﻿﻿":"",";éf킀?":""}}
+{"fn":"parseQueryString","args":["a%9F0%ED%EF%BB%BF"],"ok":{"a�0�﻿":""}}
+{"fn":"parseQueryString","args":["é0%AC%C3%ED0%82é"],"ok":{"�0���0��":""}}
+{"fn":"parseQueryString","args":["&"],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";&%80#"],"ok":{";":"","�#":""}}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%9F%80ff#﻿%9F%EF%BB%BF"],"ok":{"��ff#��﻿":""}}
+{"fn":"parseQueryString","args":["%E2😀b%AC __proto__%AC"],"ok":{"�=\u0000b� __proto__�":""}}
+{"fn":"parseQueryString","args":[" +;😀?%A0"],"ok":{"  ;=\u0000?�":""}}
+{"fn":"parseQueryString","args":["%AC😀#%F0%"],"ok":{"�=\u0000#�%":""}}
+{"fn":"parseQueryString","args":["2;%EF%BB%BF%EF%BB%BF%82"],"ok":{"2;﻿﻿�":""}}
+{"fn":"parseQueryString","args":["b%EDconstructor%C3&#b&%ED?"],"ok":{"b�constructor�":"","#b":"","�?":""}}
+{"fn":"parseQueryString","args":["fFF"],"ok":{"fFF":""}}
+{"fn":"parseQueryString","args":["#b;? %EF%BB%BFa"],"ok":{"#b;? ﻿a":""}}
+{"fn":"parseQueryString","args":["é;?"],"ok":{"é;?":""}}
+{"fn":"parseQueryString","args":["#constructorF"],"ok":{"#constructorF":""}}
+{"fn":"parseQueryString","args":["constructor;%F0__proto__b"],"ok":{"constructor;�__proto__b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%C3constructor"],"ok":{"�constructor":""}}
+{"fn":"parseQueryString","args":["%"],"ok":{"%":""}}
+{"fn":"parseQueryString","args":["%80%80%F0é"],"ok":{"����":""}}
+{"fn":"parseQueryString","args":["#b;"],"ok":{"#b;":""}}
+{"fn":"parseQueryString","args":["éa?a%EF%BB%BF2%AC%A0"],"ok":{"�a?a﻿2��":""}}
+{"fn":"parseQueryString","args":["😀"],"ok":{"😀":""}}
+{"fn":"parseQueryString","args":["+%80%%F"],"ok":{" �%%F":""}}
+{"fn":"parseQueryString","args":["constructor%A0&%AC%80aa"],"ok":{"constructor�":"","��aa":""}}
+{"fn":"parseQueryString","args":["+0%%AC%82%80"],"ok":{" 0%���":""}}
+{"fn":"parseQueryString","args":["?20+%ED+éé%C3"],"ok":{"20 � ���":""}}
+{"fn":"parseQueryString","args":["%A0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["%EDbF=#%F0FéF😀"],"ok":{"�bF":"#�F�F=\u0000"}}
+{"fn":"parseQueryString","args":["F%9Fééa%80é&"],"ok":{"F���a��":""}}
+{"fn":"parseQueryString","args":["F﻿%F00é%ED"],"ok":{"F��0��":""}}
+{"fn":"parseQueryString","args":["%9F?0f;😀"],"ok":{"�?0f;=\u0000":""}}
+{"fn":"parseQueryString","args":["%E202é#%E2&2%EF%BB%BF"],"ok":{"�02�#�":"","2﻿":""}}
+{"fn":"parseQueryString","args":["%A0__proto__0"],"ok":{"�__proto__0":""}}
+{"fn":"parseQueryString","args":["ba?b?#%E2aé%9F"],"ok":{"ba?b?#�a�":""}}
+{"fn":"parseQueryString","args":["%9F%"],"ok":{"�%":""}}
+{"fn":"parseQueryString","args":["=é%9F0😀%EDF"],"ok":{"":"�0=\u0000�F"}}
+{"fn":"parseQueryString","args":["0%C3__proto__"],"ok":{"0�__proto__":""}}
+{"fn":"parseQueryString","args":["+%E2 %ED"],"ok":{" � �":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["😀%82%9Fé"],"ok":{"=\u0000���":""}}
+{"fn":"parseQueryString","args":["&constructorF%C3%A0%C3a"],"ok":{"constructorFà�a":""}}
+{"fn":"parseQueryString","args":["#😀#+;#b%EDb"],"ok":{"#=\u0000# ;#b�b":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["#%82é%F0%F0%EF%BB%BFa%A0fconstructor"],"ok":{"#����﻿a�fconstructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["&a%?constructor%F0#%A0f="],"ok":{"a%?constructor�#�f":""}}
+{"fn":"parseQueryString","args":["a﻿%A0%9F 0"],"ok":{"a��� 0":""}}
+{"fn":"parseQueryString","args":["a__proto__bb"],"ok":{"a__proto__bb":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["﻿ ;é"],"ok":{"﻿ ;é":""}}
+{"fn":"parseQueryString","args":["af﻿%80"],"ok":{"af��":""}}
+{"fn":"parseQueryString","args":["%9F%EF%BB%BF%C3#F%F0%ED"],"ok":{"�﻿�#F��":""}}
+{"fn":"parseQueryString","args":["😀b%EF%BB%BF%E2=b=+"],"ok":{"=\u0000b﻿�":"b= "}}
+{"fn":"parseQueryString","args":["%F0%A0%80f%80%E2%ED%F0"],"ok":{"�f����":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%9F "],"ok":{"﻿� ":""}}
+{"fn":"parseQueryString","args":["constructor%A0%E2aé"],"ok":{"constructor��a�":""}}
+{"fn":"parseQueryString","args":["f;f%82+%C3b"],"ok":{"f;f� �b":""}}
+{"fn":"parseQueryString","args":["é%AC__proto____proto__%E2%F0﻿%C3"],"ok":{"�__proto____proto__����":""}}
+{"fn":"parseQueryString","args":["%80 2%A0b%822%E2é"],"ok":{"� 2�b�2��":""}}
+{"fn":"parseQueryString","args":["%AC#=f"],"ok":{"�#":"f"}}
+{"fn":"parseQueryString","args":["="],"ok":{"":""}}
+{"fn":"parseQueryString","args":["=%C3%F0  😀b#"],"ok":{"":"��  =\u0000b#"}}
+{"fn":"parseQueryString","args":["&?b#b%%AC%EF%BB%BF%80%ED"],"ok":{"?b#b%�﻿��":""}}
+{"fn":"parseQueryString","args":["%C3%82"],"ok":{"Â":""}}
+{"fn":"parseQueryString","args":["aF#&2+%AC%EF%BB%BFFF"],"ok":{"aF#":"","2 �﻿FF":""}}
+{"fn":"parseQueryString","args":["=%%%AC%EF%BB%BF"],"ok":{"":"%%�﻿"}}
+{"fn":"parseQueryString","args":["%82é%F0😀﻿?%ED "],"ok":{"���=\u0000�?� ":""}}
+{"fn":"parseQueryString","args":["?2&"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":["0"],"ok":{"0":""}}
+{"fn":"parseQueryString","args":["%F0%ACé"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["=& #2a"],"ok":{"":""," #2a":""}}
+{"fn":"parseQueryString","args":["#%82constructor%C3%A0😀%A0#%AC%ED"],"ok":{"#�constructorà=\u0000�#��":""}}
+{"fn":"parseQueryString","args":["__proto__﻿﻿&%AC__proto__%82%EF%BB%BF"],"ok":{"__proto__﻿﻿":"","�__proto__�﻿":""}}
+{"fn":"parseQueryString","args":["%80%😀f%82"],"ok":{"�%=\u0000f�":""}}
+{"fn":"parseQueryString","args":["?%A0F%#?"],"ok":{"�F%#?":""}}
+{"fn":"parseQueryString","args":["%E2constructor&é;constructor"],"ok":{"�constructor":"","é;constructor":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BFé=%F0&%F0constructor"],"ok":{"﻿é":"�","�constructor":""}}
+{"fn":"parseQueryString","args":["=%EDf?%AC"],"ok":{"":"�f?�"}}
+{"fn":"parseQueryString","args":["2﻿?#&%&%ED"],"ok":{"2﻿?#":"","%":"","�":""}}
+{"fn":"parseQueryString","args":["?%AC;%80%AC"],"ok":{"�;��":""}}
+{"fn":"parseQueryString","args":["&__proto__"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["fF﻿"],"ok":{"fF﻿":""}}
+{"fn":"parseQueryString","args":["%#😀%EF%BB%BF ﻿%F0?﻿"],"ok":{"%#=\u0000﻿ ��?�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["a%ED?%EF%BB%BFFf﻿%A0%EF%BB%BF"],"ok":{"a�?﻿Ff��﻿":""}}
+{"fn":"parseQueryString","args":["b#%802%%9F%ED ﻿"],"ok":{"b#�2%�� �":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%2__proto__%ED?__proto__ "],"ok":{"%2__proto__�?__proto__ ":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["fconstructor%EF%BB%BF=Fé;%AC="],"ok":{"fconstructor﻿":"F�;�="}}
+{"fn":"parseQueryString","args":["%9F%EF%BB%BFconstructor"],"ok":{"�﻿constructor":""}}
+{"fn":"parseQueryString","args":["%F0﻿%80%82é﻿%EF%BB%BF"],"ok":{"������﻿":""}}
+{"fn":"parseQueryString","args":["f😀%A0b%AC%9Fa%E2%C3"],"ok":{"f=\u0000�b��a��":""}}
+{"fn":"parseQueryString","args":["%AC%E2"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["a2a"],"ok":{"a2a":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[" ;%80;__proto__=0é"],"ok":{" ;�;__proto__":"0é"}}
+{"fn":"parseQueryString","args":["__proto__﻿%EF%BB%BF%82#&%ED;"],"ok":{"__proto__�﻿�#":"","�;":""}}
+{"fn":"parseQueryString","args":["%A0﻿&__proto__;a+a&"],"ok":{"��":"","__proto__;a a":""}}
+{"fn":"parseQueryString","args":["=%C3%%F0😀__proto__"],"ok":{"":"�%�=\u0000__proto__"}}
+{"fn":"parseQueryString","args":["%82%EF%BB%BF #%9F"],"ok":{"�﻿ #�":""}}
+{"fn":"parseQueryString","args":["?a"],"ok":{"a":""}}
+{"fn":"parseQueryString","args":["=b"],"ok":{"":"b"}}
+{"fn":"parseQueryString","args":["2%A0+bf="],"ok":{"2� bf":""}}
+{"fn":"parseQueryString","args":["%ACconstructor&%%80#%EF%BB%BF%C3a"],"ok":{"�constructor":"","%�#﻿�a":""}}
+{"fn":"parseQueryString","args":["=0%F0&0%80%EDé"],"ok":{"":"0�","0���":""}}
+{"fn":"parseQueryString","args":["%9Ffb"],"ok":{"�fb":""}}
+{"fn":"parseQueryString","args":["&=%9F%E2%AC%E2"],"ok":{"":"���"}}
+{"fn":"parseQueryString","args":["é"],"ok":{"é":""}}
+{"fn":"parseQueryString","args":[" %ED"],"ok":{" �":""}}
+{"fn":"parseQueryString","args":["&;?%F0?%😀2%C3%F0"],"ok":{";?�?%=\u00002��":""}}
+{"fn":"parseQueryString","args":["﻿b0"],"ok":{"﻿b0":""}}
+{"fn":"parseQueryString","args":["﻿0 é%ED%ED2F%82"],"ok":{"�0 ���2F�":""}}
+{"fn":"parseQueryString","args":["&f%80#﻿#=0b"],"ok":{"f�#�#":"0b"}}
+{"fn":"parseQueryString","args":["0%C3%ED%C3%80"],"ok":{"0��À":""}}
+{"fn":"parseQueryString","args":["a00__proto__%E2=%82"],"ok":{"a00__proto__�":"�"}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["&%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["fa%80%2%ED"],"ok":{"fa�%2�":""}}
+{"fn":"parseQueryString","args":["%A0__proto__a0"],"ok":{"�__proto__a0":""}}
+{"fn":"parseQueryString","args":["%A0constructor%F0%80é%"],"ok":{"�constructor���%":""}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["__proto__f%80%82"],"ok":{"__proto__f��":""}}
+{"fn":"parseQueryString","args":["é%82?é%E2F"],"ok":{"�?��F":""}}
+{"fn":"parseQueryString","args":["?__proto__%C3F%C3"],"ok":{"__proto__�F�":""}}
+{"fn":"parseQueryString","args":[" %constructor?%AC#%AC%ACa"],"ok":{" %constructor?�#��a":""}}
+{"fn":"parseQueryString","args":["?😀﻿=é"],"ok":{"😀﻿":"é"}}
+{"fn":"parseQueryString","args":["0b%F0b%9F"],"ok":{"0b�b�":""}}
+{"fn":"parseQueryString","args":["b  &%F0%a;%A0"],"ok":{"b  ":"","�%a;�":""}}
+{"fn":"parseQueryString","args":["2%9F%C3%82%EF%BB%BF"],"ok":{"2�Â﻿":""}}
+{"fn":"parseQueryString","args":["%9Fé& 😀%AC"],"ok":{"��":""," =\u0000�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["constructor﻿a#F__proto__ f"],"ok":{"constructor﻿a#F__proto__ f":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["#constructor%E2a?#"],"ok":{"#constructor�a?#":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%__proto__+##%82%éé "],"ok":{"%__proto__ ##�%�� ":""}}
+{"fn":"parseQueryString","args":["=%EF%BB%BF+﻿fé%C3%E2=%F0"],"ok":{"":"﻿ �f���=�"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%82%AC"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["2﻿;%E2é%ED%EF%BB%BF"],"ok":{"2�;���﻿":""}}
+{"fn":"parseQueryString","args":["a?=constructor2"],"ok":{"a?":"constructor2"}}
+{"fn":"parseQueryString","args":["%A0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%C3++b0"],"ok":{"�  b0":""}}
+{"fn":"parseQueryString","args":["__proto__"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["%C3😀%9F#a%80😀b+f"],"ok":{"�=\u0000�#a�=\u0000b f":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%E2﻿b%C3"],"ok":{"��b�":""}}
+{"fn":"parseQueryString","args":["%80F"],"ok":{"�F":""}}
+{"fn":"parseQueryString","args":[" a😀&"],"ok":{" a😀":""}}
+{"fn":"parseQueryString","args":["%AC%ED﻿%E2"],"ok":{"����":""}}
+{"fn":"parseQueryString","args":["f__proto__f%F;constructor%ED0"],"ok":{"f__proto__f%F;constructor�0":""}}
+{"fn":"parseQueryString","args":["%F0%F0a#"],"ok":{"��a#":""}}
+{"fn":"parseQueryString","args":["="],"ok":{"":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";%EF%BB%BFa😀;#%ED"],"ok":{";﻿a=\u0000;#�":""}}
+{"fn":"parseQueryString","args":["0%82%C3+"],"ok":{"0�� ":""}}
+{"fn":"parseQueryString","args":["%82?%9Fa2fb"],"ok":{"�?�a2fb":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F0?%a%EF%BB%BF%AC"],"ok":{"�?%a﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%%9F%E2?bé"],"ok":{"%��?b�":""}}
+{"fn":"parseQueryString","args":[";?%ACconstructor%EDa"],"ok":{";?�constructor�a":""}}
+{"fn":"parseQueryString","args":["#+%E2é__proto__é"],"ok":{"# ��__proto__�":""}}
+{"fn":"parseQueryString","args":["%E2%A0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["&%EF%BB%BF"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["é%C3%AC#%80"],"ok":{"�ì#�":""}}
+{"fn":"parseQueryString","args":["=constructor"],"ok":{"":"constructor"}}
+{"fn":"parseQueryString","args":[" "],"ok":{" ":""}}
+{"fn":"parseQueryString","args":["%E2"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%80?%EF%BB%BF=f af﻿%E2"],"ok":{"�?﻿":"f af��"}}
+{"fn":"parseQueryString","args":["b%C3ff%82"],"ok":{"b�ff�":""}}
+{"fn":"parseQueryString","args":["?%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["F"],"ok":{"F":""}}
+{"fn":"parseQueryString","args":["a?%F0﻿%F0"],"ok":{"a?���":""}}
+{"fn":"parseQueryString","args":["%0%F0%EF%BB%BF=&"],"ok":{"%0�﻿":""}}
+{"fn":"parseQueryString","args":["%9F;=;"],"ok":{"�;":";"}}
+{"fn":"parseQueryString","args":["a"],"ok":{"a":""}}
+{"fn":"parseQueryString","args":["2F#﻿%F0%ED﻿a&"],"ok":{"2F#����a":""}}
+{"fn":"parseQueryString","args":["%EDa0%%E2"],"ok":{"�a0%�":""}}
+{"fn":"parseQueryString","args":["__proto____proto__f%E2+é"],"ok":{"__proto____proto__f� �":""}}
+{"fn":"parseQueryString","args":["aF%E22%F0=+constructor﻿%82"],"ok":{"aF�2�":" constructor��"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED?%AC?  %C3;"],"ok":{"�?�?  �;":""}}
+{"fn":"parseQueryString","args":["f%A0%constructor%F0%EF%BB%BF"],"ok":{"f�%constructor�﻿":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#constructor%EF%BB%BF?%EF%BB%BF%80"],"ok":{"#constructor﻿?﻿�":""}}
+{"fn":"parseQueryString","args":["%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%9F0+a%ACé#?a"],"ok":{"�0 a��#?a":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["éf+%ACconstructorfb=#"],"ok":{"�f �constructorfb":"#"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["&%82%C30&?0 "],"ok":{"��0":"","?0 ":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF?constructor?__proto__F"],"ok":{"﻿?constructor?__proto__F":""}}
+{"fn":"parseQueryString","args":["﻿ b"],"ok":{"﻿ b":""}}
+{"fn":"parseQueryString","args":["%%80aconstructor﻿%82"],"ok":{"%�aconstructor��":""}}
+{"fn":"parseQueryString","args":["😀﻿%%AC"],"ok":{"=\u0000�%�":""}}
+{"fn":"parseQueryString","args":["%E2%F0%9F2%F0 %AC"],"ok":{"��2� �":""}}
+{"fn":"parseQueryString","args":["%820__proto__f"],"ok":{"�0__proto__f":""}}
+{"fn":"parseQueryString","args":["2%E2constructor😀"],"ok":{"2�constructor=\u0000":""}}
+{"fn":"parseQueryString","args":["%E2?%82"],"ok":{"�?�":""}}
+{"fn":"parseQueryString","args":["?2&=%C3"],"ok":{"2":"","":"�"}}
+{"fn":"parseQueryString","args":["%AC=#%80"],"ok":{"�":"#�"}}
+{"fn":"parseQueryString","args":["=?😀é%A0b__proto__+constructor"],"ok":{"":"?=\u0000�b__proto__ constructor"}}
+{"fn":"parseQueryString","args":["b%AC#%E2+﻿=constructor%80"],"ok":{"b�#� �":"constructor�"}}
+{"fn":"parseQueryString","args":["%E20"],"ok":{"�0":""}}
+{"fn":"parseQueryString","args":["%E2﻿? 0﻿2"],"ok":{"��? 0�2":""}}
+{"fn":"parseQueryString","args":["é%80 %C3"],"ok":{"� �":""}}
+{"fn":"parseQueryString","args":[" __proto__=;😀😀__proto__"],"ok":{" __proto__":";😀😀__proto__"}}
+{"fn":"parseQueryString","args":["%F0 %AC"],"ok":{"� �":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BFconstructor;f%?0"],"ok":{"﻿constructor;f%?0":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["é%80+F%80%C3%E2"],"ok":{"� F���":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";#=😀"],"ok":{";#":"😀"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["+="],"ok":{" ":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#b﻿%C3 F%AC%"],"ok":{"#b�� F�%":""}}
+{"fn":"parseQueryString","args":["F2é﻿%F0éF"],"ok":{"F2����F":""}}
+{"fn":"parseQueryString","args":["%C3F😀%82"],"ok":{"�F=\u0000�":""}}
+{"fn":"parseQueryString","args":["﻿%E2__proto__F0﻿b"],"ok":{"��__proto__F0�b":""}}
+{"fn":"parseQueryString","args":["%80%"],"ok":{"�%":""}}
+{"fn":"parseQueryString","args":["2=%ED😀%AC2"],"ok":{"2":"�=\u0000�2"}}
+{"fn":"parseQueryString","args":["F=b"],"ok":{"F":"b"}}
+{"fn":"parseQueryString","args":["%%80%ED%F0"],"ok":{"%���":""}}
+{"fn":"parseQueryString","args":["&b%9F%EF%BB%BF +F %E2%ED"],"ok":{"b�﻿  F ��":""}}
+{"fn":"parseQueryString","args":[";constructor%AC%A0%E2=%F0"],"ok":{";constructor���":"�"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["b%EF%BB%BFconstructor"],"ok":{"b﻿constructor":""}}
+{"fn":"parseQueryString","args":["+%ED"],"ok":{" �":""}}
+{"fn":"parseQueryString","args":["%80"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["#a%C302b%82;+"],"ok":{"#a�02b�; ":""}}
+{"fn":"parseQueryString","args":["=%ED +0%F0"],"ok":{"":"�  0�"}}
+{"fn":"parseQueryString","args":["%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["0%E2%82__proto__#éf﻿%82"],"ok":{"0�__proto__#�f��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["é#constructorF+0a "],"ok":{"é#constructorF 0a ":""}}
+{"fn":"parseQueryString","args":["2=%A0"],"ok":{"2":"�"}}
+{"fn":"parseQueryString","args":["; =%9F"],"ok":{"; ":"�"}}
+{"fn":"parseQueryString","args":["%ED%82%82"],"ok":{"킂":""}}
+{"fn":"parseQueryString","args":["F"],"ok":{"F":""}}
+{"fn":"parseQueryString","args":[" %C3%EF%BB%BF&%80"],"ok":{" �﻿":"","�":""}}
+{"fn":"parseQueryString","args":["&"],"ok":{}}
+{"fn":"parseQueryString","args":["﻿b%﻿%EF%BB%BF%9F;constructora"],"ok":{"�b%�﻿�;constructora":""}}
+{"fn":"parseQueryString","args":["=b%A0%9Fb;?"],"ok":{"":"b��b;?"}}
+{"fn":"parseQueryString","args":["0&😀😀%EF%BB%BF__proto__%AC"],"ok":{"0":"","=\u0000=\u0000﻿__proto__�":""}}
+{"fn":"parseQueryString","args":["=%82?f"],"ok":{"":"�?f"}}
+{"fn":"parseQueryString","args":["??%E22%;%E2+b"],"ok":{"�2%;� b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["&&%EF%BB%BF%A0%2constructorf"],"ok":{"﻿�,onstructorf":""}}
+{"fn":"parseQueryString","args":["constructor%82constructor%ED"],"ok":{"constructor�constructor�":""}}
+{"fn":"parseQueryString","args":["%%80"],"ok":{"%�":""}}
+{"fn":"parseQueryString","args":["%ED#%%80&%%F0F&"],"ok":{"�#%�":"","%�F":""}}
+{"fn":"parseQueryString","args":["%E2é0 "],"ok":{"��0 ":""}}
+{"fn":"parseQueryString","args":["%ED%E2+?&"],"ok":{"�� ?":""}}
+{"fn":"parseQueryString","args":[" b+é__proto__F?é"],"ok":{" b é__proto__F?é":""}}
+{"fn":"parseQueryString","args":["2FéF😀=#"],"ok":{"2FéF😀":"#"}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["a&0%82%82"],"ok":{"a":"","0��":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF#"],"ok":{"﻿#":""}}
+{"fn":"parseQueryString","args":["f"],"ok":{"f":""}}
+{"fn":"parseQueryString","args":["#;__proto__aconstructor"],"ok":{"#;__proto__aconstructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%9FF"],"ok":{"�F":""}}
+{"fn":"parseQueryString","args":["%AC= +%EF%BB%BF%80b"],"ok":{"�":"  ﻿�b"}}
+{"fn":"parseQueryString","args":["%80%C3%A0b &%EDf"],"ok":{"�àb ":"","�f":""}}
+{"fn":"parseQueryString","args":["F%AC?%ED%80__proto__;"],"ok":{"F�?�__proto__;":""}}
+{"fn":"parseQueryString","args":["af%820"],"ok":{"af�0":""}}
+{"fn":"parseQueryString","args":["%A0﻿a%9Fconstructor%AC%ED😀2"],"ok":{"��a�constructor��=\u00002":""}}
+{"fn":"parseQueryString","args":["constructor%9F😀aa%E2+﻿"],"ok":{"constructor�=\u0000aa� �":""}}
+{"fn":"parseQueryString","args":["F%EF%BB%BF%C3%E2Ffa😀"],"ok":{"F﻿��Ffa=\u0000":""}}
+{"fn":"parseQueryString","args":["ba%ACF0%E2"],"ok":{"ba�F0�":""}}
+{"fn":"parseQueryString","args":["2f"],"ok":{"2f":""}}
+{"fn":"parseQueryString","args":["aconstructorb"],"ok":{"aconstructorb":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%82%EDé"],"ok":{"���":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":[" constructor2 "],"ok":{" constructor2 ":""}}
+{"fn":"parseQueryString","args":["?;%A02b%F0"],"ok":{";�2b�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["%9F%E2﻿2﻿%A0%constructor%82%F0"],"ok":{"���2��%constructor��":""}}
+{"fn":"parseQueryString","args":[";b0﻿%82%EDé%A0constructor"],"ok":{";b0����constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%EF%BB%BFF"],"ok":{"﻿F":""}}
+{"fn":"parseQueryString","args":[" f%80__proto__"],"ok":{" f�__proto__":""}}
+{"fn":"parseQueryString","args":["?#%EF%BB%BF2%F0"],"ok":{"#﻿2�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["&%82%EF%BB%BF%9F%E2"],"ok":{"�﻿��":""}}
+{"fn":"parseQueryString","args":["?%82😀constructor﻿#%b"],"ok":{"�=\u0000constructor�#%b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[";😀+__proto__?%é﻿%AC"],"ok":{";=\u0000 __proto__?%���":""}}
+{"fn":"parseQueryString","args":["%80=;=f%F0%C3?"],"ok":{"�":";=f��?"}}
+{"fn":"parseQueryString","args":["# 2af%E2&%AC"],"ok":{"# 2af�":"","�":""}}
+{"fn":"parseQueryString","args":["%E2a%ED%E2F?%%9Fb+"],"ok":{"�a��F?%�b ":""}}
+{"fn":"parseQueryString","args":["&%EF%BB%BFf"],"ok":{"﻿f":""}}
+{"fn":"parseQueryString","args":["+%822é"],"ok":{" �2�":""}}
+{"fn":"parseQueryString","args":["&éé="],"ok":{"éé":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ACconstructorconstructor"],"ok":{"�constructorconstructor":""}}
+{"fn":"parseQueryString","args":["constructor%AC2%A0f%A0%;%80"],"ok":{"constructor�2�f�%;�":""}}
+{"fn":"parseQueryString","args":["%?%82;&%ED?é%EF%BB%BF%80"],"ok":{"%?�;":"","�?�﻿�":""}}
+{"fn":"parseQueryString","args":["2F%F0%F0 %9F%E2"],"ok":{"2F�� ��":""}}
+{"fn":"parseQueryString","args":["%ED%C3%C3&%C3constructor%F0"],"ok":{"���":"","�constructor�":""}}
+{"fn":"parseQueryString","args":["%ED%80?%%A0F+%EF%BB%BF"],"ok":{"�?%�F ﻿":""}}
+{"fn":"parseQueryString","args":["f __proto__f"],"ok":{"f __proto__f":""}}
+{"fn":"parseQueryString","args":["#%"],"ok":{"#%":""}}
+{"fn":"parseQueryString","args":["%AC&"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%E2;bé2"],"ok":{"�;b�2":""}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["+😀﻿=%ED%AC%80#"],"ok":{" 😀﻿":"���#"}}
+{"fn":"parseQueryString","args":["%E2%9F%C3bé&0﻿%EF%BB%BF"],"ok":{"��b�":"","0﻿﻿":""}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["﻿%82%A0=0%82constructor"],"ok":{"���":"0�constructor"}}
+{"fn":"parseQueryString","args":["0%80;"],"ok":{"0�;":""}}
+{"fn":"parseQueryString","args":["#__proto__="],"ok":{"#__proto__":""}}
+{"fn":"parseQueryString","args":["__proto__0 %A0+﻿﻿aconstructor"],"ok":{"__proto__0 � ��aconstructor":""}}
+{"fn":"parseQueryString","args":["===%EF%BB%BF2"],"ok":{"":"==﻿2"}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["﻿"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["%AC;b__proto__é%ED #2"],"ok":{"�;b__proto__�� #2":""}}
+{"fn":"parseQueryString","args":["F%EDb"],"ok":{"F�b":""}}
+{"fn":"parseQueryString","args":["%9F&Ffa0"],"ok":{"�":"","Ffa0":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__%E20%ACéF%ED"],"ok":{"__proto__�0��F�":""}}
+{"fn":"parseQueryString","args":["%ED%9F&#"],"ok":{"�":"","#":""}}
+{"fn":"parseQueryString","args":["%AC+%82=b;"],"ok":{"� �":"b;"}}
+{"fn":"parseQueryString","args":["%EF%BB%BF=%__proto__"],"ok":{"﻿":"%__proto__"}}
+{"fn":"parseQueryString","args":["b2%EF%BB%BF#%9F#+%ED%C3é"],"ok":{"b2﻿#�# ���":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%EF%BB%BF﻿%9F #%EF%BB%BF&+%AC"],"ok":{"﻿﻿�� #﻿":""," �":""}}
+{"fn":"parseQueryString","args":["2%80%C3&F%ED"],"ok":{"2��":"","F�":""}}
+{"fn":"parseQueryString","args":["&%=%AC😀#%80"],"ok":{"%":"�=\u0000#�"}}
+{"fn":"parseQueryString","args":["bb"],"ok":{"bb":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F0b#%ED%9Ff2"],"ok":{"�b#�f2":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%820__proto__﻿+F__proto__0%"],"ok":{"�0__proto__� F__proto__0%":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF😀%F0"],"ok":{"﻿=\u0000�":""}}
+{"fn":"parseQueryString","args":["=b%80020"],"ok":{"":"b�020"}}
+{"fn":"parseQueryString","args":["=#%82bfé%82"],"ok":{"":"#�bf�"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["0﻿%C3%"],"ok":{"0��%":""}}
+{"fn":"parseQueryString","args":["bF%EF%BB%BF%9F"],"ok":{"bF﻿�":""}}
+{"fn":"parseQueryString","args":["fF;__proto__F2"],"ok":{"fF;__proto__F2":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%80"],"ok":{"﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#&%9Fb﻿b%"],"ok":{"#":"","�b�b%":""}}
+{"fn":"parseQueryString","args":["%ED%EF%BB%BF&=b%E2fconstructor"],"ok":{"�﻿":"","":"b�fconstructor"}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__ %ED;é;%9Fconstructor"],"ok":{"__proto__ �;�;�constructor":""}}
+{"fn":"parseQueryString","args":["+#+2%ED%C3+2"],"ok":{" # 2�� 2":""}}
+{"fn":"parseQueryString","args":["?%EF%BB%BF"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["%😀"],"ok":{"%😀":""}}
+{"fn":"parseQueryString","args":["F%A0%E2#%AC%%80&&%9F"],"ok":{"F��#�%�":"","�":""}}
+{"fn":"parseQueryString","args":["+é F"],"ok":{" é F":""}}
+{"fn":"parseQueryString","args":["éb😀2"],"ok":{"éb😀2":""}}
+{"fn":"parseQueryString","args":[" "],"ok":{" ":""}}
+{"fn":"parseQueryString","args":["%ED a"],"ok":{"� a":""}}
+{"fn":"parseQueryString","args":["constructor%9F2%9F %9F%F0﻿%%9F"],"ok":{"constructor�2� ���%�":""}}
+{"fn":"parseQueryString","args":["%A0;﻿"],"ok":{"�;�":""}}
+{"fn":"parseQueryString","args":["+0%800%EDb%9F"],"ok":{" 0�0�b�":""}}
+{"fn":"parseQueryString","args":["constructor%%EF%BB%BF﻿&"],"ok":{"constructor%﻿�":""}}
+{"fn":"parseQueryString","args":["﻿%C3é%E2=%C3😀"],"ok":{"����":"�=\u0000"}}
+{"fn":"parseQueryString","args":["+%80%80﻿ "],"ok":{" ��� ":""}}
+{"fn":"parseQueryString","args":["a%A0__proto__constructor+%AC%A0"],"ok":{"a�__proto__constructor ��":""}}
+{"fn":"parseQueryString","args":["%80a"],"ok":{"�a":""}}
+{"fn":"parseQueryString","args":["constructor%A0é%EF%BB%BF%ED%EF%BB%BF%A0%ED?"],"ok":{"constructor��﻿�﻿��?":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__%9FconstructorFf"],"ok":{"__proto__�constructorFf":""}}
+{"fn":"parseQueryString","args":["F&#é%F0%EF%BB%BF0é"],"ok":{"F":"","#��﻿0�":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["﻿"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["é%80;+%E2%A0constructor"],"ok":{"�; �constructor":""}}
+{"fn":"parseQueryString","args":[";a;b%EDb%ED"],"ok":{";a;b�b�":""}}
+{"fn":"parseQueryString","args":["😀0%ED0f%AC0%E2#%A0"],"ok":{"=\u00000�0f�0�#�":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF #;#%82a__proto__2"],"ok":{"﻿ #;#�a__proto__2":""}}
+{"fn":"parseQueryString","args":["0%EF%BB%BF%E2"],"ok":{"0﻿�":""}}
+{"fn":"parseQueryString","args":["%__proto__? __proto__﻿?"],"ok":{"%__proto__? __proto__﻿?":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["b%😀0fF%A0"],"ok":{"b%=\u00000fF�":""}}
+{"fn":"parseQueryString","args":["a+=f%80?%%F0#"],"ok":{"a ":"f�?%�#"}}
+{"fn":"parseQueryString","args":["##%C3😀%ED"],"ok":{"##�=\u0000�":""}}
+{"fn":"parseQueryString","args":["%%E2"],"ok":{"%�":""}}
+{"fn":"parseQueryString","args":["%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["2%82#;%F00;%A0%80#"],"ok":{"2�#;�0;��#":""}}
+{"fn":"parseQueryString","args":["é"],"ok":{"é":""}}
+{"fn":"parseQueryString","args":["#b;ab%constructor "],"ok":{"#b;ab%constructor ":""}}
+{"fn":"parseQueryString","args":["%AC&a"],"ok":{"�":"","a":""}}
+{"fn":"parseQueryString","args":["=﻿"],"ok":{"":"﻿"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#%AC"],"ok":{"#�":""}}
+{"fn":"parseQueryString","args":["0__proto__é2?%C3%A0﻿%A0%80"],"ok":{"0__proto__�2?à���":""}}
+{"fn":"parseQueryString","args":["%9F?&;"],"ok":{"�?":"",";":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["2%ACFFa%C3%9F%"],"ok":{"2�FFaß%":""}}
+{"fn":"parseQueryString","args":["F; %E2b ?%80f"],"ok":{"F; �b ?�f":""}}
+{"fn":"parseQueryString","args":["=%9Ff"],"ok":{"":"�f"}}
+{"fn":"parseQueryString","args":["#+😀%C32"],"ok":{"# =\u0000�2":""}}
+{"fn":"parseQueryString","args":["a%82=é%C3%E2&&=%AC"],"ok":{"a�":"���","":"�"}}
+{"fn":"parseQueryString","args":["+%9F %E2%F0%AC%82?"],"ok":{" � ��?":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%A0&%f%EF%BB%BF%F0%;é2"],"ok":{"�":"","%f﻿�%;�2":""}}
+{"fn":"parseQueryString","args":["%ED😀%9F%AC2constructor#"],"ok":{"�=\u0000��2constructor#":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%C3%E2%AC"],"ok":{"﻿��":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF F="],"ok":{"﻿ F":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["0%AC%%82&;?é?%"],"ok":{"0�%�":"",";?é?%":""}}
+{"fn":"parseQueryString","args":["%F0;%F0=%ACb+%C3"],"ok":{"�;�":"�b �"}}
+{"fn":"parseQueryString","args":["%A0%82;"],"ok":{"��;":""}}
+{"fn":"parseQueryString","args":["0?%a__proto__b%AC😀F%A0"],"ok":{"0?%a__proto__b�=\u0000F�":""}}
+{"fn":"parseQueryString","args":["f%0😀%AC="],"ok":{"f%0=\u0000�":""}}
+{"fn":"parseQueryString","args":["0%E2%??%AC"],"ok":{"0�%??�":""}}
+{"fn":"parseQueryString","args":["﻿f%80f%A0b"],"ok":{"�f�f�b":""}}
+{"fn":"parseQueryString","args":["%0%F0constructora%C3__proto__😀;"],"ok":{"%0�constructora�__proto__=\u0000;":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["a"],"ok":{"a":""}}
+{"fn":"parseQueryString","args":["%F0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%E2%EF%BB%BF%C3a%ED+%9F& constructor"],"ok":{"�﻿�a� �":""," constructor":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BFé%F00+f%ED"],"ok":{"﻿��0 f�":""}}
+{"fn":"parseQueryString","args":["%82%80a#"],"ok":{"��a#":""}}
+{"fn":"parseQueryString","args":["😀a__proto__%820F%ED;%82#"],"ok":{"=\u0000a__proto__�0F�;�#":""}}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":["a0;#😀&a%"],"ok":{"a0;#😀":"","a%":""}}
+{"fn":"parseQueryString","args":[" éaf%EF%BB%BF%%9F%EF%BB%BF+"],"ok":{" �af﻿%�﻿ ":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["ab;f%80&;b 😀"],"ok":{"ab;f�":"",";b 😀":""}}
+{"fn":"parseQueryString","args":["&2=%E2%82%F0%F0%F0"],"ok":{"2":"����"}}
+{"fn":"parseQueryString","args":["%E2﻿;2%82__proto__%F0﻿%80😀"],"ok":{"��;2�__proto__���=\u0000":""}}
+{"fn":"parseQueryString","args":["é?"],"ok":{"é?":""}}
+{"fn":"parseQueryString","args":["b;2﻿😀%9F%%2"],"ok":{"b;2�=\u0000�%%2":""}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["%C3%80=F;;="],"ok":{"À":"F;;="}}
+{"fn":"parseQueryString","args":["😀"],"ok":{"😀":""}}
+{"fn":"parseQueryString","args":["﻿%F0"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["%E2constructora%82__proto__%82  __proto__"],"ok":{"�constructora�__proto__�  __proto__":""}}
+{"fn":"parseQueryString","args":[";+;﻿bF"],"ok":{"; ;﻿bF":""}}
+{"fn":"parseQueryString","args":["f%82;+%F0"],"ok":{"f�; �":""}}
+{"fn":"parseQueryString","args":["b%9F%2#"],"ok":{"b�%2#":""}}
+{"fn":"parseQueryString","args":["﻿0"],"ok":{"﻿0":""}}
+{"fn":"parseQueryString","args":["+%EDf"],"ok":{" �f":""}}
+{"fn":"parseQueryString","args":["%F0%ED%82"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["0%%9F=;??"],"ok":{"0%�":";??"}}
+{"fn":"parseQueryString","args":["%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["😀__proto__"],"ok":{"😀__proto__":""}}
+{"fn":"parseQueryString","args":["%E22constructor%E2﻿é"],"ok":{"�2constructor���":""}}
+{"fn":"parseQueryString","args":[" F"],"ok":{" F":""}}
+{"fn":"parseQueryString","args":["?__proto__😀﻿F%A0%EF%BB%BF"],"ok":{"__proto__=\u0000�F�﻿":""}}
+{"fn":"parseQueryString","args":["b0%ED%C3"],"ok":{"b0��":""}}
+{"fn":"parseQueryString","args":["%80%b?2?%80%A00"],"ok":{"�%b?2?��0":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%AC%ED﻿#%822b+%F0"],"ok":{"���#�2b �":""}}
+{"fn":"parseQueryString","args":["?%C3 b"],"ok":{"� b":""}}
+{"fn":"parseQueryString","args":["%Fconstructoréé%AC ﻿%82"],"ok":{"�onstructor�� ��":""}}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":["é%82%AC%9F﻿ %F0%A02"],"ok":{"邬�� �2":""}}
+{"fn":"parseQueryString","args":["bb%80%__proto__%9F __proto__&"],"ok":{"bb�%__proto__� __proto__":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF %ED#😀﻿=2"],"ok":{"﻿ �#=\u0000�":"2"}}
+{"fn":"parseQueryString","args":["b###"],"ok":{"b###":""}}
+{"fn":"parseQueryString","args":["f"],"ok":{"f":""}}
+{"fn":"parseQueryString","args":["=__proto__%F0%80"],"ok":{"":"__proto__��"}}
+{"fn":"parseQueryString","args":["fconstructorF%F0"],"ok":{"fconstructorF�":""}}
+{"fn":"parseQueryString","args":["ffa%E2%80constructor%ED?😀"],"ok":{"ffa�constructor�?=\u0000":""}}
+{"fn":"parseQueryString","args":["%9F😀😀 %C3"],"ok":{"�=\u0000=\u0000 �":""}}
+{"fn":"parseQueryString","args":[" "],"ok":{" ":""}}
+{"fn":"parseQueryString","args":["F😀b😀?+%A0  b"],"ok":{"F=\u0000b=\u0000? �  b":""}}
+{"fn":"parseQueryString","args":["b%80constructoréF="],"ok":{"b�constructor�F":""}}
+{"fn":"parseQueryString","args":["="],"ok":{"":""}}
+{"fn":"parseQueryString","args":["F%F0%C3😀%ED"],"ok":{"F��=\u0000�":""}}
+{"fn":"parseQueryString","args":["%82éa ;2"],"ok":{"��a ;2":""}}
+{"fn":"parseQueryString","args":["constructor"],"error":"query must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["%F0;+%%ED😀__proto__féconstructor"],"ok":{"�; %�=\u0000__proto__f�constructor":""}}
+{"fn":"parseQueryString","args":["%F0# %80&"],"ok":{"�# �":""}}
+{"fn":"parseQueryString","args":["%82%EF%BB%BF%EF%BB%BF%9F%ED%E2%9FF"],"ok":{"�﻿﻿���F":""}}
+{"fn":"parseQueryString","args":["F;#"],"ok":{"F;#":""}}
+{"fn":"parseQueryString","args":["%__proto__%E2"],"ok":{"%__proto__�":""}}
+{"fn":"parseQueryString","args":["%F0%E2#é%C3%802%="],"ok":{"��#�À2%":""}}
+{"fn":"parseQueryString","args":["a"],"ok":{"a":""}}
+{"fn":"parseQueryString","args":["?%EF%BB%BF2%F0%A0;éb﻿"],"ok":{"﻿2�;�b�":""}}
+{"fn":"parseQueryString","args":["%ED+%E2%F0+%F0%EF%BB%BF;F+"],"ok":{"� �� �﻿;F ":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#f"],"ok":{"#f":""}}
+{"fn":"parseQueryString","args":["%A0&## #F"],"ok":{"�":"","## #F":""}}
+{"fn":"parseQueryString","args":["&"],"ok":{}}
+{"fn":"parseQueryString","args":["constructor%AC&%9F%80"],"ok":{"constructor�":"","��":""}}
+{"fn":"parseQueryString","args":["é%9Fa"],"ok":{"�a":""}}
+{"fn":"parseQueryString","args":["%a"],"ok":{"%a":""}}
+{"fn":"parseQueryString","args":["%A0﻿?;%A0+F%F00"],"ok":{"��?;� F�0":""}}
+{"fn":"parseQueryString","args":["aF%F0 +%82%ED"],"ok":{"aF�  ��":""}}
+{"fn":"parseQueryString","args":["%AC%AC&constructorconstructorF﻿a%"],"ok":{"��":"","constructorconstructorF﻿a%":""}}
+{"fn":"parseQueryString","args":["#Fb;=%82%F0﻿"],"ok":{"#Fb;":"���"}}
+{"fn":"parseQueryString","args":["F%E2?😀%EF%BB%BFF"],"ok":{"F�?=\u0000﻿F":""}}
+{"fn":"parseQueryString","args":["+﻿é%A0%9F%9F+;"],"ok":{" �頟� ;":""}}
+{"fn":"parseQueryString","args":["#%80 &"],"ok":{"#� ":""}}
+{"fn":"parseQueryString","args":[";a"],"ok":{";a":""}}
+{"fn":"parseQueryString","args":["%C3f%F0 😀%"],"ok":{"�f� =\u0000%":""}}
+{"fn":"parseQueryString","args":["%82+b%C3"],"ok":{"� b�":""}}
+{"fn":"parseQueryString","args":["0a% +%EDconstructor"],"ok":{"0a%  �constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["2fb+%EF%BB%BF"],"ok":{"2fb ﻿":""}}
+{"fn":"parseQueryString","args":["__proto__F﻿=%ED%9F"],"ok":{"__proto__F﻿":"�"}}
+{"fn":"parseQueryString","args":[";%82f%9F%C3"],"ok":{";�f��":""}}
+{"fn":"parseQueryString","args":["b%f0+0"],"ok":{"b� 0":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["fé%F0%A0F+"],"ok":{"f��F ":""}}
+{"fn":"parseQueryString","args":["😀F%C3%C3"],"ok":{"=\u0000F��":""}}
+{"fn":"parseQueryString","args":["fF﻿2%E2a%EF%BB%BF﻿0"],"ok":{"fF�2�a﻿�0":""}}
+{"fn":"parseQueryString","args":["%%9F 0"],"ok":{"%� 0":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BFa?﻿2a"],"ok":{"﻿a?﻿2a":""}}
+{"fn":"parseQueryString","args":["﻿f😀%C3__proto__+%%+"],"ok":{"�f=\u0000�__proto__ %% ":""}}
+{"fn":"parseQueryString","args":["%80é%E2?b+#"],"ok":{"���?b #":""}}
+{"fn":"parseQueryString","args":[";=%EF%BB%BF%9F=%"],"ok":{";":"﻿�=%"}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%EF%BB%BF&0?"],"ok":{"﻿﻿":"","0?":""}}
+{"fn":"parseQueryString","args":["&0fa0f%82%82"],"ok":{"0fa0f��":""}}
+{"fn":"parseQueryString","args":["+&#%C30éconstructoré__proto__é"],"ok":{" ":"","#�0�constructor�__proto__�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["﻿=%EF%BB%BF"],"ok":{"﻿":"﻿"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__#"],"ok":{"__proto__#":""}}
+{"fn":"parseQueryString","args":["&%F0b%%82constructor%ED?"],"ok":{"�b%�constructor�?":""}}
+{"fn":"parseQueryString","args":["%"],"ok":{"%":""}}
+{"fn":"parseQueryString","args":["f;?;;+fb%EF%BB%BF2"],"ok":{"f;?;; fb﻿2":""}}
+{"fn":"parseQueryString","args":["F﻿%F0%EF%BB%BF%EF%BB%BFF "],"ok":{"F��﻿﻿F ":""}}
+{"fn":"parseQueryString","args":["%C3?%82"],"ok":{"�?�":""}}
+{"fn":"parseQueryString","args":["&%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["é__proto__%EF%BB%BF%A00#%80%80__proto__"],"ok":{"�__proto__﻿�0#��__proto__":""}}
+{"fn":"parseQueryString","args":["=2﻿é__proto__=b?"],"ok":{"":"2﻿é__proto__=b?"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%EF%BB%BF;2#"],"ok":{"﻿;2#":""}}
+{"fn":"parseQueryString","args":["&%C3﻿&"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["+%82%9F2"],"ok":{" ��2":""}}
+{"fn":"parseQueryString","args":["F%C3%9F%82& %E2"],"ok":{"Fß�":""," �":""}}
+{"fn":"parseQueryString","args":["=?%80%EF%BB%BF&bf__proto__"],"ok":{"":"?�﻿","bf__proto__":""}}
+{"fn":"parseQueryString","args":["%a"],"ok":{"%a":""}}
+{"fn":"parseQueryString","args":["%82%F0%A0%F02%A0%C3"],"ok":{"���2��":""}}
+{"fn":"parseQueryString","args":["0constructor%EDé&%82%AC%EF%BB%BF2"],"ok":{"0constructor��":"","��﻿2":""}}
+{"fn":"parseQueryString","args":["aé%E2😀%A0﻿2"],"ok":{"a��=\u0000��2":""}}
+{"fn":"parseQueryString","args":["FéaF=#%F0%E2"],"ok":{"FéaF":"#��"}}
+{"fn":"parseQueryString","args":["😀a"],"ok":{"😀a":""}}
+{"fn":"parseQueryString","args":["😀?+"],"ok":{"😀? ":""}}
+{"fn":"parseQueryString","args":["?%F0%AC﻿%82++constructor"],"ok":{"���  constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED&"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%E2﻿F2%E2"],"ok":{"��F2�":""}}
+{"fn":"parseQueryString","args":["%b😀%EDaf😀F=2"],"ok":{"%b=\u0000�af=\u0000F":"2"}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["é%AC%E2;%?%ED"],"ok":{"��;%?�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?;;%ED"],"ok":{";;�":""}}
+{"fn":"parseQueryString","args":["F%F002b=;b"],"ok":{"F�02b":";b"}}
+{"fn":"parseQueryString","args":["&# "],"ok":{"# ":""}}
+{"fn":"parseQueryString","args":["F#%80aba😀"],"ok":{"F#�aba=\u0000":""}}
+{"fn":"parseQueryString","args":["constructor?"],"ok":{"constructor?":""}}
+{"fn":"parseQueryString","args":["%F0%9F%C30﻿%0"],"ok":{"��0�%0":""}}
+{"fn":"parseQueryString","args":["%A0b&"],"ok":{"�b":""}}
+{"fn":"parseQueryString","args":["a%ACbb__proto__"],"ok":{"a�bb__proto__":""}}
+{"fn":"parseQueryString","args":["+%E2;%A0%AC;"],"ok":{" �;��;":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["b+="],"ok":{"b ":""}}
+{"fn":"parseQueryString","args":["__proto__constructor%F#%ED"],"ok":{"__proto__constructor%F#�":""}}
+{"fn":"parseQueryString","args":["%F0%9F%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["a&"],"ok":{"a":""}}
+{"fn":"parseQueryString","args":["%AC202constructor__proto__%82"],"ok":{"�202constructor__proto__�":""}}
+{"fn":"parseQueryString","args":["﻿2f﻿?%EDf😀"],"ok":{"�2f�?�f=\u0000":""}}
+{"fn":"parseQueryString","args":["﻿éF%A0a"],"ok":{"��F�a":""}}
+{"fn":"parseQueryString","args":["2%E2__proto__ +%EF%BB%BF%E2%E2a"],"ok":{"2�__proto__  ﻿��a":""}}
+{"fn":"parseQueryString","args":["&%__proto__%820"],"ok":{"%__proto__�0":""}}
+{"fn":"parseQueryString","args":["%802%9F%80%F0%%EF%BB%BF"],"ok":{"�2���%﻿":""}}
+{"fn":"parseQueryString","args":["%ED%AC﻿a"],"ok":{"���a":""}}
+{"fn":"parseQueryString","args":["f%82;%A0+2"],"ok":{"f�;� 2":""}}
+{"fn":"parseQueryString","args":["%82FFb%EF%BB%BF%EF%BB%BF"],"ok":{"�FFb﻿﻿":""}}
+{"fn":"parseQueryString","args":["😀%9F%F0f#%ED0%A0"],"ok":{"=\u0000��f#�0�":""}}
+{"fn":"parseQueryString","args":["%80f22"],"ok":{"�f22":""}}
+{"fn":"parseQueryString","args":["%ED%AC%ED0%9F"],"ok":{"���0�":""}}
+{"fn":"parseQueryString","args":["%C3%ED😀%ED%9F2%a%ED%A0"],"ok":{"��=\u0000�2%a��":""}}
+{"fn":"parseQueryString","args":["Fa%82%ACf"],"ok":{"Fa��f":""}}
+{"fn":"parseQueryString","args":["%A0%EF%BB%BFconstructor__proto__%AC&%80%C3#"],"ok":{"�﻿constructor__proto__�":"","��#":""}}
+{"fn":"parseQueryString","args":["%82%&"],"ok":{"�%":""}}
+{"fn":"parseQueryString","args":["?&%82+%F0a%ACaa%AC"],"ok":{"� �a�aa�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["=b%E2"],"ok":{"":"b�"}}
+{"fn":"parseQueryString","args":[";%AC%AC%EDé=%ACF&%F0"],"ok":{";����":"�F","�":""}}
+{"fn":"parseQueryString","args":["😀==%ED﻿😀#"],"ok":{"😀":"=��=\u0000#"}}
+{"fn":"parseQueryString","args":["+é%ED%F002"],"ok":{" ���02":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["😀%ED%A0%C3%82 constructor%"],"ok":{"=\u0000��Â constructor%":""}}
+{"fn":"parseQueryString","args":["constructor%F0F"],"ok":{"constructor�F":""}}
+{"fn":"parseQueryString","args":["? #"],"ok":{" #":""}}
+{"fn":"parseQueryString","args":["😀%ED%%9F"],"ok":{"=\u0000�%�":""}}
+{"fn":"parseQueryString","args":["%E2%800+%ED&"],"ok":{"�0 �":""}}
+{"fn":"parseQueryString","args":["%ED+__proto__aa__proto__%F0%C3é"],"ok":{"� __proto__aa__proto__���":""}}
+{"fn":"parseQueryString","args":[";0%EF%BB%BF0%"],"ok":{";0﻿0%":""}}
+{"fn":"parseQueryString","args":["é"],"ok":{"é":""}}
+{"fn":"parseQueryString","args":["#"],"ok":{"#":""}}
+{"fn":"parseQueryString","args":["0"],"ok":{"0":""}}
+{"fn":"parseQueryString","args":["a%82%A0%9F%ED;%AC%F0"],"ok":{"a����;��":""}}
+{"fn":"parseQueryString","args":["__proto__&%9F__proto__0%﻿?😀%82"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["__proto__+%82%9F?%A0constructor%9F"],"ok":{"__proto__ ��?�constructor�":""}}
+{"fn":"parseQueryString","args":["%F0__proto__F%EF%BB%BFconstructor%80%E2%E2%A0%9F"],"ok":{"�__proto__F﻿constructor��⠟":""}}
+{"fn":"parseQueryString","args":["%A0%EF%BB%BFconstructor%A0 %ED?"],"ok":{"�﻿constructor� �?":""}}
+{"fn":"parseQueryString","args":["😀%ED%9F2a#%F0constructoré"],"ok":{"=\u0000�2a#�constructor�":""}}
+{"fn":"parseQueryString","args":["%ED ?=%80%EF%BB%BF2"],"ok":{"� ?":"�﻿2"}}
+{"fn":"parseQueryString","args":["__proto__+aconstructor%ED"],"ok":{"__proto__ aconstructor�":""}}
+{"fn":"parseQueryString","args":[" "],"ok":{" ":""}}
+{"fn":"parseQueryString","args":["+;é%9F"],"ok":{" ;�":""}}
+{"fn":"parseQueryString","args":["%82ééFé%F0#%A0f"],"ok":{"���F��#�f":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?%0%82f&"],"ok":{"%0�f":""}}
+{"fn":"parseQueryString","args":["%F0?2%ACb ?%A0"],"ok":{"�?2�b ?�":""}}
+{"fn":"parseQueryString","args":["&?==ééa%"],"ok":{"?":"=ééa%"}}
+{"fn":"parseQueryString","args":["%9F﻿%9F2__proto____proto__2%%80%AC"],"ok":{"���2__proto____proto__2%��":""}}
+{"fn":"parseQueryString","args":["b%82%F0%C3& %80﻿"],"ok":{"b���":""," ��":""}}
+{"fn":"parseQueryString","args":["aconstructor0"],"ok":{"aconstructor0":""}}
+{"fn":"parseQueryString","args":["%E20%EF%BB%BF0%  %ACb"],"ok":{"�0﻿0%  �b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["+%2%AC&f%9Ff__proto__#"],"ok":{" %2�":"","f�f__proto__#":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%9F %constructor%F00+F"],"ok":{"� %constructor�0 F":""}}
+{"fn":"parseQueryString","args":["2%&﻿%E2"],"ok":{"2%":"","��":""}}
+{"fn":"parseQueryString","args":["é😀  =%A0?%A0"],"ok":{"é😀  ":"�?�"}}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":["%"],"ok":{"%":""}}
+{"fn":"parseQueryString","args":["😀%C3f%F0%AC%ED constructor;;"],"ok":{"=\u0000�f�� constructor;;":""}}
+{"fn":"parseQueryString","args":["b😀+ "],"ok":{"b😀  ":""}}
+{"fn":"parseQueryString","args":["%A0=%ED%%EF%BB%BF%80constructor&"],"ok":{"�":"�%﻿�constructor"}}
+{"fn":"parseQueryString","args":["%%E2﻿%A0"],"ok":{"%���":""}}
+{"fn":"parseQueryString","args":["%AC0%"],"ok":{"�0%":""}}
+{"fn":"parseQueryString","args":["constructor%9Fb=# &%A0%C3"],"ok":{"constructor�b":"# ","��":""}}
+{"fn":"parseQueryString","args":["?%A0%A0%EF%BB%BF%80%A0=;"],"ok":{"��﻿��":";"}}
+{"fn":"parseQueryString","args":["﻿+%A0b%F0"],"ok":{"� �b�":""}}
+{"fn":"parseQueryString","args":["#FaF%9Ff%F0%EF%BB%BF"],"ok":{"#FaF�f�﻿":""}}
+{"fn":"parseQueryString","args":["constructor;%AC__proto__%F0%AC="],"ok":{"constructor;�__proto__�":""}}
+{"fn":"parseQueryString","args":["?﻿&😀20"],"ok":{"﻿":"","😀20":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%EF%BB%BFé%ED%EF%BB%BF%A0%F0%C32%80%80"],"ok":{"﻿��﻿���2��":""}}
+{"fn":"parseQueryString","args":["constructorb"],"ok":{"constructorb":""}}
+{"fn":"parseQueryString","args":[";2b"],"ok":{";2b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F0?%EF%BB%BF%EF%BB%BFconstructor%ED😀+b"],"ok":{"�?﻿﻿constructor�=\u0000 b":""}}
+{"fn":"parseQueryString","args":["%C3%A0;=%82constructor%A0"],"ok":{"à;":"�constructor�"}}
+{"fn":"parseQueryString","args":["%EF%BB%BFF2+2é%9F"],"ok":{"﻿F2 2�":""}}
+{"fn":"parseQueryString","args":["%80=+"],"ok":{"�":" "}}
+{"fn":"parseQueryString","args":["%C3?%A0"],"ok":{"�?�":""}}
+{"fn":"parseQueryString","args":["%AC #%9F%9F__proto__%82"],"ok":{"� #��__proto__�":""}}
+{"fn":"parseQueryString","args":["%C3;"],"ok":{"�;":""}}
+{"fn":"parseQueryString","args":["#&0a%E2"],"ok":{"#":"","0a�":""}}
+{"fn":"parseQueryString","args":["0%820F"],"ok":{"0�0F":""}}
+{"fn":"parseQueryString","args":["%EDé%EF%BB%BF%C3"],"ok":{"��﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED#%82b%C3"],"ok":{"�#�b�":""}}
+{"fn":"parseQueryString","args":["constructor?%A0a%F0%E2&%C3"],"ok":{"constructor?�a��":"","�":""}}
+{"fn":"parseQueryString","args":["#%ACconstructor%F0"],"ok":{"#�constructor�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#&;?Fconstructor%AC#"],"ok":{"#":"",";?Fconstructor�#":""}}
+{"fn":"parseQueryString","args":["F0"],"ok":{"F0":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%9F%F0&"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["?%A0%82F%%AC%E20%AC"],"ok":{"��F%��0�":""}}
+{"fn":"parseQueryString","args":[";%80%F0=%C3%ACconstructor"],"ok":{";��":"ìconstructor"}}
+{"fn":"parseQueryString","args":["aconstructor"],"ok":{"aconstructor":""}}
+{"fn":"parseQueryString","args":["%80%A0&%a%82"],"ok":{"��":"","%a�":""}}
+{"fn":"parseQueryString","args":["&&b"],"ok":{"b":""}}
+{"fn":"parseQueryString","args":["%82 ?%9F"],"ok":{"� ?�":""}}
+{"fn":"parseQueryString","args":["b;F#%AC2"],"ok":{"b;F#�2":""}}
+{"fn":"parseQueryString","args":[";%AC"],"ok":{";�":""}}
+{"fn":"parseQueryString","args":["%%EF%BB%BF%E2?"],"ok":{"%﻿�?":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["?é%82%AC 😀"],"ok":{"邬 =\u0000":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["F;%ED%AC"],"ok":{"F;��":""}}
+{"fn":"parseQueryString","args":["😀%A0%AC%AC﻿? constructor"],"ok":{"=\u0000����? constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F0%E2%80%A0f__proto__= constructor%9F"],"ok":{"�†f__proto__":" constructor�"}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["+%82%F0﻿?"],"ok":{" ���?":""}}
+{"fn":"parseQueryString","args":["__proto__&"],"error":"query must not contain the unsafe key \"__proto__\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":[";%EF%BB%BF+constructor%ED2f%C3"],"ok":{";﻿ constructor�2f�":""}}
+{"fn":"parseQueryString","args":["F%A0Fconstructor"],"ok":{"F�Fconstructor":""}}
+{"fn":"parseQueryString","args":["é&%EF%BB%BF%82%AC"],"ok":{"é":"","﻿��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["a%%AC%E2%__proto__;%E2%constructor"],"ok":{"a%��%__proto__;�%constructor":""}}
+{"fn":"parseQueryString","args":["%ED%C3﻿+%F0%C3"],"ok":{"��� ��":""}}
+{"fn":"parseQueryString","args":["%F0b﻿%80 %80"],"ok":{"�b�� �":""}}
+{"fn":"parseQueryString","args":["%80b##"],"ok":{"�b##":""}}
+{"fn":"parseQueryString","args":["%E2 %EF%BB%BFconstructor😀&=%F0&="],"ok":{"� ﻿constructor=\u0000":"","":["�",""]}}
+{"fn":"parseQueryString","args":["%82f;f%A0constructor?f"],"ok":{"�f;f�constructor?f":""}}
+{"fn":"parseQueryString","args":[";"],"ok":{";":""}}
+{"fn":"parseQueryString","args":["😀"],"ok":{"😀":""}}
+{"fn":"parseQueryString","args":["﻿%9F#f"],"ok":{"��#f":""}}
+{"fn":"parseQueryString","args":["%AC%F0ab"],"ok":{"��ab":""}}
+{"fn":"parseQueryString","args":["é%E2+2﻿%80﻿%AC😀 "],"ok":{"�� 2����=\u0000 ":""}}
+{"fn":"parseQueryString","args":["%82+002%EF%BB%BF;Fa2"],"ok":{"� 002﻿;Fa2":""}}
+{"fn":"parseQueryString","args":["a%F0f2%EDéé"],"ok":{"a�f2���":""}}
+{"fn":"parseQueryString","args":["0a0+"],"ok":{"0a0 ":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF+&%C3constructor%EF%BB%BFF0a"],"ok":{"﻿ ":"","�constructor﻿F0a":""}}
+{"fn":"parseQueryString","args":["😀%E2é__proto__#"],"ok":{"=\u0000��__proto__#":""}}
+{"fn":"parseQueryString","args":["%E2"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["2constructor%AC%ED#%EF%BB%BF=%%A0%9F"],"ok":{"2constructor��#﻿":"%��"}}
+{"fn":"parseQueryString","args":["é02é"],"ok":{"é02é":""}}
+{"fn":"parseQueryString","args":["é%A0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["2%ED😀+%9F%ACb"],"ok":{"2�=\u0000 ��b":""}}
+{"fn":"parseQueryString","args":["f#2+?"],"ok":{"f#2 ?":""}}
+{"fn":"parseQueryString","args":["?😀"],"ok":{"😀":""}}
+{"fn":"parseQueryString","args":["%ED2%80﻿?%E2__proto__"],"ok":{"�2��?�__proto__":""}}
+{"fn":"parseQueryString","args":[" +%AC+"],"ok":{"  � ":""}}
+{"fn":"parseQueryString","args":["😀&%9F%80%E2=%9F2"],"ok":{"😀":"","���":"�2"}}
+{"fn":"parseQueryString","args":["&constructor#😀"],"ok":{"constructor#😀":""}}
+{"fn":"parseQueryString","args":["%AC%E20%F0%ACa%ED"],"ok":{"��0�a�":""}}
+{"fn":"parseQueryString","args":["2%C3"],"ok":{"2�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%C3%9F%EF%BB%BF__proto__﻿__proto__;%"],"ok":{"ß﻿__proto__�__proto__;%":""}}
+{"fn":"parseQueryString","args":["2F%A00#%9F"],"ok":{"2F�0#�":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%82+%EF%BB%BF%82%AC%82f"],"ok":{"﻿� ﻿���f":""}}
+{"fn":"parseQueryString","args":["%822b"],"ok":{"�2b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["﻿=;F?é%9F;"],"ok":{"﻿":";F?�;"}}
+{"fn":"parseQueryString","args":["a%9F?%80b&+ "],"ok":{"a�?�b":"","  ":""}}
+{"fn":"parseQueryString","args":["%80%%9F"],"ok":{"�%�":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF;%9F"],"ok":{"﻿;�":""}}
+{"fn":"parseQueryString","args":["0%F0"],"ok":{"0�":""}}
+{"fn":"parseQueryString","args":["%A0%AC"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["😀"],"ok":{"😀":""}}
+{"fn":"parseQueryString","args":["%%E2F%AC;%C3%%C3%EF%BB%BF"],"ok":{"%�F�;�%�﻿":""}}
+{"fn":"parseQueryString","args":["+#++😀﻿"],"ok":{" #  😀﻿":""}}
+{"fn":"parseQueryString","args":["&"],"ok":{}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["a%%80%9F+﻿é %F0%80"],"ok":{"a%�� �� ��":""}}
+{"fn":"parseQueryString","args":["%ED%ED&é&%82%82%82﻿"],"ok":{"��":"","é":"","����":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["constructor﻿2%A0%C3=F"],"ok":{"constructor�2��":"F"}}
+{"fn":"parseQueryString","args":["f=#﻿?constructorF😀"],"ok":{"f":"#﻿?constructorF😀"}}
+{"fn":"parseQueryString","args":["%AC%F0%f"],"ok":{"��%f":""}}
+{"fn":"parseQueryString","args":["﻿%82f%EF%BB%BF%F0constructor+😀%EDé"],"ok":{"��f﻿�constructor =\u0000��":""}}
+{"fn":"parseQueryString","args":["0 %AC0%82"],"ok":{"0 �0�":""}}
+{"fn":"parseQueryString","args":["constructor%a%E2&0"],"ok":{"0":"","constructor%a�":""}}
+{"fn":"parseQueryString","args":[";%AC"],"ok":{";�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%82b﻿%80%F02%😀%F0"],"ok":{"�b���2%=\u0000�":""}}
+{"fn":"parseQueryString","args":["=#%EF%BB%BFb2%E2%F02"],"ok":{"":"#﻿b2��2"}}
+{"fn":"parseQueryString","args":["%9F%E2=Ff%AC%ED%9F "],"ok":{"��":"Ff�� "}}
+{"fn":"parseQueryString","args":["%ED0%80%AC"],"ok":{"�0��":""}}
+{"fn":"parseQueryString","args":["Fb"],"ok":{"Fb":""}}
+{"fn":"parseQueryString","args":["&%F2%E2F2"],"ok":{"��F2":""}}
+{"fn":"parseQueryString","args":[" %A0%A0__proto__0#constructor;"],"ok":{" ��__proto__0#constructor;":""}}
+{"fn":"parseQueryString","args":["2%EF%BB%BF"],"ok":{"2﻿":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%F0__proto__"],"ok":{"�__proto__":""}}
+{"fn":"parseQueryString","args":["%9F;#%F0%__proto__"],"ok":{"�;#�%__proto__":""}}
+{"fn":"parseQueryString","args":["%A0?é=#%82__proto__=😀"],"ok":{"�?�":"#�__proto__==\u0000"}}
+{"fn":"parseQueryString","args":["&2%ED%ED"],"ok":{"2��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":[" %A0__proto____proto__"],"ok":{" �__proto____proto__":""}}
+{"fn":"parseQueryString","args":["__proto__;  "],"ok":{"__proto__;  ":""}}
+{"fn":"parseQueryString","args":["0%EF%BB%BFconstructor;&%C3%😀"],"ok":{"0﻿constructor;":"","�%=\u0000":""}}
+{"fn":"parseQueryString","args":["a?%ACéf%EF%BB%BFconstructor&="],"ok":{"a?��f﻿constructor":"","":""}}
+{"fn":"parseQueryString","args":["é;%AC%ED__proto__%9Fconstructor+"],"ok":{"�;��__proto__�constructor ":""}}
+{"fn":"parseQueryString","args":["2F=%A02&f%A0#%C3"],"ok":{"2F":"�2","f�#�":""}}
+{"fn":"parseQueryString","args":["+%EF%BB%BF"],"ok":{" ﻿":""}}
+{"fn":"parseQueryString","args":["%EDf2%82%80%AC"],"ok":{"�f2���":""}}
+{"fn":"parseQueryString","args":["%82%AC"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["?+b__proto__+"],"ok":{" b__proto__ ":""}}
+{"fn":"parseQueryString","args":["%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["??"],"ok":{}}
+{"fn":"parseQueryString","args":["%AC é"],"ok":{"� �":""}}
+{"fn":"parseQueryString","args":["😀%E2%80;2%ED%9F😀"],"ok":{"=\u0000�;2�=\u0000":""}}
+{"fn":"parseQueryString","args":[";﻿;&"],"ok":{";﻿;":""}}
+{"fn":"parseQueryString","args":["%%82%82é"],"ok":{"%���":""}}
+{"fn":"parseQueryString","args":["%AC﻿?#F"],"ok":{"��?#F":""}}
+{"fn":"parseQueryString","args":["%80%EF%BB%BFb%ED0﻿%9F&a%AC"],"ok":{"�﻿b�0��":"","a�":""}}
+{"fn":"parseQueryString","args":["%ACa %82="],"ok":{"�a �":""}}
+{"fn":"parseQueryString","args":["f%A0%A0%F0"],"ok":{"f���":""}}
+{"fn":"parseQueryString","args":["%9F%C3%82"],"ok":{"�Â":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["__proto__+f=﻿#%ED%80%9F"],"ok":{"__proto__ f":"﻿#퀟"}}
+{"fn":"parseQueryString","args":["constructor?"],"ok":{"constructor?":""}}
+{"fn":"parseQueryString","args":["%9F%EF%BB%BF;%80"],"ok":{"�﻿;�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["#Fconstructor%A0"],"ok":{"#Fconstructor�":""}}
+{"fn":"parseQueryString","args":["+ "],"ok":{"  ":""}}
+{"fn":"parseQueryString","args":["__proto__%F0#%F0%E2;?%A02%82"],"ok":{"__proto__�#��;?�2�":""}}
+{"fn":"parseQueryString","args":["&&"],"ok":{}}
+{"fn":"parseQueryString","args":["#%80"],"ok":{"#�":""}}
+{"fn":"parseQueryString","args":["﻿+#"],"ok":{"﻿ #":""}}
+{"fn":"parseQueryString","args":["Ff%ED%C3"],"ok":{"Ff��":""}}
+{"fn":"parseQueryString","args":["%82constructor%82Fconstructor%%F0%A0?%ED"],"ok":{"�constructor�Fconstructor%�?�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED#__proto__"],"ok":{"�#__proto__":""}}
+{"fn":"parseQueryString","args":["  &%ED F;constructor%C3%80"],"ok":{"  ":"","� F;constructorÀ":""}}
+{"fn":"parseQueryString","args":["%AC﻿%__proto__%A0"],"ok":{"��%__proto__�":""}}
+{"fn":"parseQueryString","args":["%ED#😀="],"ok":{"�#=\u0000":""}}
+{"fn":"parseQueryString","args":["2😀%F0﻿%AC%AC%E2#"],"ok":{"2=\u0000�����#":""}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["é%9Fa=b%C3#%82=é"],"ok":{"�a":"b�#�=�"}}
+{"fn":"parseQueryString","args":["%F0%EDF"],"ok":{"��F":""}}
+{"fn":"parseQueryString","args":["%F0 ﻿%82😀"],"ok":{"� ��=\u0000":""}}
+{"fn":"parseQueryString","args":["__proto__ é"],"ok":{"__proto__ é":""}}
+{"fn":"parseQueryString","args":["😀%AC__proto__=%EF%BB%BF+2%C3="],"ok":{"=\u0000�__proto__":"﻿ 2�="}}
+{"fn":"parseQueryString","args":["﻿__proto__﻿%F0constructorb%E2__proto__"],"ok":{"�__proto__��constructorb�__proto__":""}}
+{"fn":"parseQueryString","args":["é"],"ok":{"é":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["__proto__constructora? #b"],"ok":{"__proto__constructora? #b":""}}
+{"fn":"parseQueryString","args":["aFF=%A0%EDa%A0%AC__proto__"],"ok":{"aFF":"��a��__proto__"}}
+{"fn":"parseQueryString","args":["f%9Ff﻿%EF%BB%BF%82+__proto__constructor"],"ok":{"f�f�﻿� __proto__constructor":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["??__proto__%C3?# ?"],"ok":{"__proto__�?# ?":""}}
+{"fn":"parseQueryString","args":["%E2%80"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%ACb"],"ok":{"�b":""}}
+{"fn":"parseQueryString","args":[";%ACF 😀%C3%A0a"],"ok":{";�F =\u0000àa":""}}
+{"fn":"parseQueryString","args":["0é😀%C3%82"],"ok":{"0é😀Â":""}}
+{"fn":"parseQueryString","args":["﻿=%ED__proto__;f%F0%E2=__proto__"],"ok":{"﻿":"�__proto__;f��=__proto__"}}
+{"fn":"parseQueryString","args":["é%80=;%AC%ED#%E2%9F="],"ok":{"�":";��#�="}}
+{"fn":"parseQueryString","args":["constructor&"],"error":"query must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["é;%80a2ébF%80"],"ok":{"�;�a2�bF�":""}}
+{"fn":"parseQueryString","args":["😀%E2%9F0"],"ok":{"=\u0000�0":""}}
+{"fn":"parseQueryString","args":["0é#"],"ok":{"0é#":""}}
+{"fn":"parseQueryString","args":["F😀😀%EF%BB%BF%9Ff%F00%F0"],"ok":{"F=\u0000=\u0000﻿�f�0�":""}}
+{"fn":"parseQueryString","args":["é#%constructor%"],"ok":{"é#%constructor%":""}}
+{"fn":"parseQueryString","args":["=F&%9F%A0%ED%ACfé#"],"ok":{"":"F","����f�#":""}}
+{"fn":"parseQueryString","args":["%80%f__proto__constructor%9Féconstructor#"],"ok":{"�%f__proto__constructor��constructor#":""}}
+{"fn":"parseQueryString","args":["%82%A0﻿"],"ok":{"���":""}}
+{"fn":"parseQueryString","args":["%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%F0﻿#aaFa%E2﻿"],"ok":{"��#aaFa��":""}}
+{"fn":"parseQueryString","args":["&f"],"ok":{"f":""}}
+{"fn":"parseQueryString","args":["%822😀﻿constructor=%82%A0%9F2"],"ok":{"�2=\u0000�constructor":"���2"}}
+{"fn":"parseQueryString","args":["?%AC%80%E2b%AC%EF%BB%BFF"],"ok":{"���b�﻿F":""}}
+{"fn":"parseQueryString","args":["%A02#?"],"ok":{"�2#?":""}}
+{"fn":"parseQueryString","args":["Ffé?%80%80%ED%AC%EF%BB%BF%A0"],"ok":{"Ff�?����﻿�":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%F0﻿%80%F02é﻿;%AC"],"ok":{"����2��;�":""}}
+{"fn":"parseQueryString","args":["constructor"],"error":"query must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["%E20%AC%F0é;"],"ok":{"�0���;":""}}
+{"fn":"parseQueryString","args":["%9F%9F"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["a%AC%A0%E2%EF%BB%BF+?%C3 "],"ok":{"a���﻿ ?� ":""}}
+{"fn":"parseQueryString","args":["__proto__+%E2%AC%EF%BB%BF"],"ok":{"__proto__ �﻿":""}}
+{"fn":"parseQueryString","args":["constructor"],"error":"query must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["+%C3%EF%BB%BF%C3&%EF%BB%BF"],"ok":{" �﻿�":"","﻿":""}}
+{"fn":"parseQueryString","args":["éa%F0"],"ok":{"�a�":""}}
+{"fn":"parseQueryString","args":["%F0f0%f0?="],"ok":{"�f0�?":""}}
+{"fn":"parseQueryString","args":["0"],"ok":{"0":""}}
+{"fn":"parseQueryString","args":["2%C3Fé%9F%ED"],"ok":{"2�F��":""}}
+{"fn":"parseQueryString","args":["%9F=😀﻿"],"ok":{"�":"😀﻿"}}
+{"fn":"parseQueryString","args":["&%%A0%__proto__%C3%EF%BB%BF+﻿+"],"ok":{"%�%__proto__�﻿ � ":""}}
+{"fn":"parseQueryString","args":["constructorfaa😀%E2%C3%80%E2"],"ok":{"constructorfaa=\u0000�À�":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF"],"ok":{"﻿":""}}
+{"fn":"parseQueryString","args":["??%0constructoré+"],"ok":{"\fonstructoré ":""}}
+{"fn":"parseQueryString","args":["__proto__f0%C3=&=%E2﻿%EF%BB%BF"],"ok":{"__proto__f0�":"","":"��﻿"}}
+{"fn":"parseQueryString","args":["%ED%E2"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["?%F0%C3=%ED"],"ok":{"��":"�"}}
+{"fn":"parseQueryString","args":["fconstructorbFF%AC;"],"ok":{"fconstructorbFF�;":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["f﻿%ED%9F%ED%80;constructor%EF%BB%BF"],"ok":{"f���;constructor﻿":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED%ACF%A0"],"ok":{"��F�":""}}
+{"fn":"parseQueryString","args":["bé;😀﻿"],"ok":{"bé;😀﻿":""}}
+{"fn":"parseQueryString","args":["%80F﻿+%AC%EF%BB%BF%82F"],"ok":{"�F� �﻿�F":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["a%AC=;"],"ok":{"a�":";"}}
+{"fn":"parseQueryString","args":["%9F😀%9F"],"ok":{"�=\u0000�":""}}
+{"fn":"parseQueryString","args":["#=😀?__proto__%ED#"],"ok":{"#":"=\u0000?__proto__�#"}}
+{"fn":"parseQueryString","args":["ba2#%AC;é%"],"ok":{"ba2#�;�%":""}}
+{"fn":"parseQueryString","args":["%9F__proto__%C3+%EF%BB%BF%AC%80%EF%BB%BF"],"ok":{"�__proto__� ﻿��﻿":""}}
+{"fn":"parseQueryString","args":["ba%A0%ED%82é"],"ok":{"ba���":""}}
+{"fn":"parseQueryString","args":["%F0"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["0&%F0%%9Fb?"],"ok":{"0":"","�%�b?":""}}
+{"fn":"parseQueryString","args":["+b?constructor"],"ok":{" b?constructor":""}}
+{"fn":"parseQueryString","args":["%F0﻿é%"],"ok":{"���%":""}}
+{"fn":"parseQueryString","args":["%80?%AC%9F%F0%E22%C3"],"ok":{"�?����2�":""}}
+{"fn":"parseQueryString","args":[" ++%ED;%C3﻿%80"],"ok":{"   �;���":""}}
+{"fn":"parseQueryString","args":["%ED__proto__%F0"],"ok":{"�__proto__�":""}}
+{"fn":"parseQueryString","args":[";+%AC%EF%BB%BFb﻿%F0"],"ok":{"; �﻿b��":""}}
+{"fn":"parseQueryString","args":["=é;f+&😀?"],"ok":{"":"é;f ","😀?":""}}
+{"fn":"parseQueryString","args":["constructor😀F%E2__proto__%9F#%A00"],"ok":{"constructor=\u0000F�__proto__�#�0":""}}
+{"fn":"parseQueryString","args":["=&%80%A0"],"ok":{"":"","��":""}}
+{"fn":"parseQueryString","args":["=%82é﻿b%A0😀%E2"],"ok":{"":"���b�=\u0000�"}}
+{"fn":"parseQueryString","args":["é%#"],"ok":{"é%#":""}}
+{"fn":"parseQueryString","args":["b2"],"ok":{"b2":""}}
+{"fn":"parseQueryString","args":["%AC&%80==%EF%BB%BF"],"ok":{"�":["","=﻿"]}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%ED"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":[";%E2%A00"],"ok":{";�0":""}}
+{"fn":"parseQueryString","args":["%F0%E2%E2__proto__😀%C30__proto__%A0&"],"ok":{"���__proto__=\u0000�0__proto__�":""}}
+{"fn":"parseQueryString","args":["%AC"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%82constructorconstructor%AC%EF%BB%BFba%C3%822"],"ok":{"�constructorconstructor�﻿baÂ2":""}}
+{"fn":"parseQueryString","args":["=%%AC ﻿2constructor"],"ok":{"":"%� �2constructor"}}
+{"fn":"parseQueryString","args":["﻿ é+%82F?"],"ok":{"� � �F?":""}}
+{"fn":"parseQueryString","args":["%%AC%EF%BB%BF%A0%A0 "],"ok":{"%�﻿�� ":""}}
+{"fn":"parseQueryString","args":["=é%82constructor&%AC#=%EF%BB%BF2"],"ok":{"":"�constructor","�#":"﻿2"}}
+{"fn":"parseQueryString","args":["?"],"ok":{}}
+{"fn":"parseQueryString","args":["%9F+%F0?%82"],"ok":{"� �?�":""}}
+{"fn":"parseQueryString","args":["& %;__proto__%EDa"],"ok":{" %;__proto__�a":""}}
+{"fn":"parseQueryString","args":["a0%C3aé;b%9F%AC&"],"ok":{"a0�a�;b��":""}}
+{"fn":"parseQueryString","args":["%F0﻿%AC%F02%E2%EF%BB%BF%ACé"],"ok":{"����2�﻿��":""}}
+{"fn":"parseQueryString","args":["é0+aé%E2😀?%%ED"],"ok":{"�0 a��=\u0000?%�":""}}
+{"fn":"parseQueryString","args":["%;"],"ok":{"%;":""}}
+{"fn":"parseQueryString","args":["%82 %82%C3%EDF?"],"ok":{"� ���F?":""}}
+{"fn":"parseQueryString","args":[";%82&%82%%C3%EDfF"],"ok":{";�":"","�%��fF":""}}
+{"fn":"parseQueryString","args":["2%82%C3%9Féff"],"ok":{"2�ß�ff":""}}
+{"fn":"parseQueryString","args":["%+é%F0%ED%F02%9Fé+"],"ok":{"% ����2�� ":""}}
+{"fn":"parseQueryString","args":["%EDfb"],"ok":{"�fb":""}}
+{"fn":"parseQueryString","args":["b"],"ok":{"b":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%C32%E2#a%C3%80%A0f;"],"ok":{"�2�#aÀ�f;":""}}
+{"fn":"parseQueryString","args":["%A0é++😀é&;%E2;"],"ok":{"��  =\u0000�":"",";�;":""}}
+{"fn":"parseQueryString","args":["0__proto__%82%80%C3"],"ok":{"0__proto__���":""}}
+{"fn":"parseQueryString","args":["0constructor+%82%+?Fa"],"ok":{"0constructor �% ?Fa":""}}
+{"fn":"parseQueryString","args":["%E2%9F"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["&%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["b"],"ok":{"b":""}}
+{"fn":"parseQueryString","args":["%E2=02__proto__b+"],"ok":{"�":"02__proto__b "}}
+{"fn":"parseQueryString","args":["#%%80%82%E2b"],"ok":{"#%���b":""}}
+{"fn":"parseQueryString","args":["%E2f?"],"ok":{"�f?":""}}
+{"fn":"parseQueryString","args":["%A00f%C3=?%ED%F0__proto__f"],"ok":{"�0f�":"?��__proto__f"}}
+{"fn":"parseQueryString","args":["2%82#é2__proto__%ED&%C3constructor"],"ok":{"2�#�2__proto__�":"","�constructor":""}}
+{"fn":"parseQueryString","args":["%82😀?"],"ok":{"�=\u0000?":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF;%F"],"ok":{"﻿;%F":""}}
+{"fn":"parseQueryString","args":["ff😀"],"ok":{"ff😀":""}}
+{"fn":"parseQueryString","args":["%ED%E2"],"ok":{"��":""}}
+{"fn":"parseQueryString","args":["0__proto__b%82%constructor"],"ok":{"0__proto__b�%constructor":""}}
+{"fn":"parseQueryString","args":[" 0+#%EDconstructorF"],"ok":{" 0 #�constructorF":""}}
+{"fn":"parseQueryString","args":["2?%C3+F"],"ok":{"2?� F":""}}
+{"fn":"parseQueryString","args":["%E2%82"],"ok":{"�":""}}
+{"fn":"parseQueryString","args":["%E2F=#%A0a%C3"],"ok":{"�F":"#�a�"}}
+{"fn":"parseQueryString","args":["F2f%A0a%80+constructor0"],"ok":{"F2f�a� constructor0":""}}
+{"fn":"parseQueryString","args":["&%%82"],"ok":{"%�":""}}
+{"fn":"parseQueryString","args":["%9F%C3__proto__"],"ok":{"��__proto__":""}}
+{"fn":"parseQueryString","args":["%ED=0=__proto__f%80%C3f"],"ok":{"�":"0=__proto__f��f"}}
+{"fn":"parseQueryString","args":["😀& %A0"],"ok":{"😀":""," �":""}}
+{"fn":"parseQueryString","args":["%C3%EF%BB%BFF%9F__proto__"],"ok":{"�﻿F�__proto__":""}}
+{"fn":"parseQueryString","args":["%AC0&%EF%BB%BF﻿%ED"],"ok":{"�0":"","﻿��":""}}
+{"fn":"parseQueryString","args":["%A0f%ED0%E2﻿__proto__=é%A0"],"ok":{"�f�0��__proto__":"�"}}
+{"fn":"parseQueryString","args":["f0b%EF%BB%BF__proto__#😀"],"ok":{"f0b﻿__proto__#😀":""}}
+{"fn":"parseQueryString","args":["&&constructor=%82=%A0"],"error":"query must not contain the unsafe key \"constructor\"","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"parseQueryString","args":["2"],"ok":{"2":""}}
+{"fn":"parseQueryString","args":["%82😀%C3F%F0%A0%E2__proto__%EDb"],"ok":{"�=\u0000�F��__proto__�b":""}}
+{"fn":"parseQueryString","args":["%F0constructor;😀"],"ok":{"�constructor;=\u0000":""}}
+{"fn":"parseQueryString","args":["ff%EF%BB%BFé?F"],"ok":{"ff﻿é?F":""}}
+{"fn":"parseQueryString","args":[""],"ok":{}}
+{"fn":"parseQueryString","args":["%82#%82F"],"ok":{"�#�F":""}}
+{"fn":"parseQueryString","args":["0%AC%82%EF%BB%BF?é"],"ok":{"0��﻿?�":""}}
+{"fn":"parseQueryString","args":["%9F%E2a%EF%BB%BF %E2"],"ok":{"��a﻿ �":""}}
+{"fn":"parseQueryString","args":["%EF%BB%BF%AC a;😀%"],"ok":{"﻿� a;=\u0000%":""}}
+{"fn":"parseQueryString","args":["a2?+%AC"],"ok":{"a2? �":""}}
