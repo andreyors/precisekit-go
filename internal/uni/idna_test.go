@@ -28,7 +28,7 @@ func TestIDNAProperties(t *testing.T) {
 	t.Run("given a code point, when asked for its direction and joining, then the database answers", func(t *testing.T) {
 		for r, want := range map[rune]BidiClass{
 			'a': BidiL, 0x5D0: BidiR, 0x627: BidiAL, 0x660: BidiAN, '1': BidiEN, '+': BidiES, ',': BidiCS,
-			'#': BidiET, '!': BidiON, 0: BidiBN, 0x300: BidiNSM, ' ': BidiOther, 0x10FFFF: BidiOther,
+			'#': BidiET, '!': BidiON, 0: BidiBN, 0x300: BidiNSM, ' ': BidiOther, 0x378: BidiOther,
 		} {
 			if got := Bidi(r); got != want {
 				t.Errorf("Bidi(%U) = %d, want %d", r, got, want)

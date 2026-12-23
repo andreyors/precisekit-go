@@ -36,6 +36,7 @@ func main() {
 	normalisation(&b)
 	properties(&b)
 	caseMappings(&b)
+	idna(&b)
 
 	src, err := format.Source(b.Bytes())
 	if err != nil {
@@ -260,4 +261,44 @@ func caseMappings(b *bytes.Buffer) {
 	})
 	stringMap(b, "specialLower", "is the full lower case where it differs from the code point.", lower)
 	stringMap(b, "specialUpper", "is the full upper case where it differs from the code point.", upper)
+}
+
+// idna writes what UTS #46 processing needs.
+func idna(b *bytes.Buffer) {
+	status := make([]byte, codePoints)
+	mapping := map[rune]string{}
+	statuses := []string{"disallowed", "ignored", "mapped"}
+	read("IdnaMappingTable.txt", func(f []string) {
+		if f[1] == "valid" || f[1] == "deviation" {
+			return
+		}
+		i := slices.Index(statuses, f[1])
+		if i < 0 {
+			log.Fatalf("unknown IDNA status %q", f[1])
+		}
+		each(f[0], func(r rune) {
+			status[r] = byte(i + 1)
+			if f[1] == "mapped" {
+				mapping[r] = string(hexes(f[2]))
+			}
+		})
+	})
+	ranges(b, "idnaTable", "holds the IDNA status where it is not valid.", status)
+	stringMap(b, "idnaMapping", "is the IDNA mapping.", mapping)
+
+	bidi := make([]byte, codePoints)
+	// The order of BidiClass; every other class stays 0.
+	names := []string{"L", "R", "AL", "AN", "EN", "ES", "CS", "ET", "ON", "BN", "NSM"}
+	read("DerivedBidiClass.txt", func(f []string) {
+		if i := slices.Index(names, f[1]); i >= 0 {
+			each(f[0], func(r rune) { bidi[r] = byte(i + 1) })
+		}
+	})
+	ranges(b, "bidiTable", "is the Bidi_Class the IDNA Bidi rule needs.", bidi)
+
+	joining := make([]byte, codePoints)
+	read("DerivedJoiningType.txt", func(f []string) {
+		each(f[0], func(r rune) { joining[r] = f[1][0] })
+	})
+	ranges(b, "joiningTable", "is Joining_Type, as its letter.", joining)
 }
