@@ -222,7 +222,9 @@ const groups = {
     times(200, () => record("keyBy", (a) => pk.keyBy(a, (x) => String(x).slice(0, 1)), mixed()));
     times(200, () => record("groupBy", (a) => pk.groupBy(a, (x) => String(x).slice(0, 1)), mixed()));
     times(200, () => record("zip", pk.zip, list(5), strings(5)));
-    times(200, () => record("flattenDeep", pk.flattenDeep, value(5, SAFE_KEYS), ...[some(int(4) - 1)].filter((d) => d !== undefined)));
+    const nested = (depth) => times(int(5), () => (depth > 0 && rand() < 0.5 ? nested(depth - 1) : leaf()));
+    times(200, () => record("flattenDeep", pk.flattenDeep, nested(5), ...[some(int(4) - 1)].filter((d) => d !== undefined)));
+    times(20, () => record("flattenDeep", pk.flattenDeep, leaf()));
     record("flattenDeep", pk.flattenDeep, [1, [2, [3, [4]]]]);
 
     const range = (...args) => record("range", pk.range, ...args);

@@ -79,21 +79,24 @@ func TestParity(t *testing.T) {
 		}
 		return got, nil
 	})
-	run(t, "flattenDeep", 201, func(a []json.RawMessage) (any, error) {
-		v, err := paritytest.Decode(a[0])
-		if err != nil {
-			t.Fatal(err)
-		}
-		items, ok := v.([]any)
-		if !ok {
-			return nil, errs.ErrInvalidArgType // Go types the argument
-		}
-		var depth []int
-		if len(a) > 1 {
-			d, _ := paritytest.IntArg(a[1])
-			depth = []int{d}
-		}
-		return FlattenDeep(items, depth...)
+	t.Run("flattenDeep", func(t *testing.T) {
+		paritytest.Run(t, recording, "flattenDeep", 201, func(a []json.RawMessage) (any, error, bool) {
+			v, err := paritytest.Decode(a[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			items, ok := v.([]any)
+			if !ok {
+				return nil, nil, false // Go types the argument
+			}
+			var depth []int
+			if len(a) > 1 {
+				d, _ := paritytest.IntArg(a[1])
+				depth = []int{d}
+			}
+			got, err := FlattenDeep(items, depth...)
+			return got, err, true
+		})
 	})
 	run(t, "range", 876, func(a []json.RawMessage) (any, error) {
 		var n []float64
