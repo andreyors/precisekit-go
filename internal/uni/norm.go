@@ -136,8 +136,6 @@ func composite(a, b rune) (rune, bool) {
 		return sBase + ((a-lBase)*vCount+b-vBase)*tCount, true
 	case a >= sBase && a < sBase+sCount && (a-sBase)%tCount == 0 && b > tBase && b < tBase+tCount:
 		return a + b - tBase, true
-	case a < 0 || b < 0:
-		return 0, false
 	}
 	key := uint64(a)<<24 | uint64(b)
 	i := record(compositionTable, 9, 6, key)

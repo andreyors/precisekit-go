@@ -101,7 +101,7 @@ func (u *URL) parseAuthority(rest string) bool {
 		}
 	}
 	host, port, hasPort := cutPort(authority)
-	if host == "" && (isSpecial(u.Scheme) || hasPort || u.Username != "" || u.Password != "") {
+	if host == "" && (isSpecial(u.Scheme) || hasPort) {
 		return false
 	}
 	u.hasHost = true
@@ -200,10 +200,8 @@ func (u *URL) setPath(path string) {
 			segments = append(segments, encode(part, inPathSet))
 		}
 	}
-	u.Path = ""
-	if len(segments) > 0 {
-		u.Path = "/" + strings.Join(segments, "/")
-	}
+	// The last part always leaves a segment.
+	u.Path = "/" + strings.Join(segments, "/")
 }
 
 // The percent-encode sets of the URL Standard.

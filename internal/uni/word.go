@@ -121,8 +121,6 @@ func wordBreak(previous, last, raw, class byte, r rune, rest string, regional in
 	switch {
 	case raw == wbCR && class == wbLF: // WB3
 		return false
-	case isBreak(raw) || isBreak(class): // WB3a, WB3b
-		return true
 	case raw == wbHangul && class == wbHangul,
 		raw == wbZWJ && property(graphemeTable, r)&pictographic != 0, // WB3c
 		raw == wbSpace && class == wbSpace:                           // WB3d

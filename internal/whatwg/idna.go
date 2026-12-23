@@ -61,7 +61,7 @@ func isASCII(s string) bool {
 
 // validLabel applies the validity criteria of UTS #46 to a mapped or decoded label.
 func validLabel(label string) bool {
-	if strings.HasPrefix(label, "xn--") || strings.Contains(label, ".") || uni.IDNANFC(label) != label {
+	if strings.HasPrefix(label, "xn--") || uni.IDNANFC(label) != label {
 		return false
 	}
 	var previous []rune

@@ -129,7 +129,7 @@ func punyDecode(s string) (string, bool) {
 		bias = adapt(i-old, len(out)+1, old == 0)
 		n += i / (len(out) + 1)
 		i %= len(out) + 1
-		if !utf8.ValidRune(rune(n)) || n > utf8.MaxRune {
+		if !utf8.ValidRune(rune(n)) {
 			return "", false
 		}
 		out = slices.Insert(out, i, rune(n))
