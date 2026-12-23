@@ -48,7 +48,7 @@ func (r *Rate) Do(ctx context.Context, fn func() error) error {
 	}
 	r.mu.Lock()
 	now := jstimer.Now()
-	r.prune()
+	r.prune(now)
 	if len(r.queue) == 0 && len(r.starts) < r.options.Limit {
 		r.starts = append(r.starts, now)
 		r.mu.Unlock()
@@ -69,9 +69,9 @@ func (r *Rate) Do(ctx context.Context, fn func() error) error {
 }
 
 // prune forgets the starts that have left the window.
-func (r *Rate) prune() {
+func (r *Rate) prune(now time.Time) {
 	old := 0
-	for old < len(r.starts) && jstimer.Since(r.starts[old]) >= r.options.Window {
+	for old < len(r.starts) && jstimer.Between(r.starts[old], now) >= r.options.Window {
 		old++
 	}
 	r.starts = r.starts[old:]
@@ -80,7 +80,7 @@ func (r *Rate) prune() {
 // schedule starts the waiters there is room for and sets the timer for the next one.
 func (r *Rate) schedule() {
 	now := jstimer.Now()
-	r.prune()
+	r.prune(now)
 	for len(r.queue) > 0 && len(r.starts) < r.options.Limit {
 		if !r.queue.rejected() {
 			r.starts = append(r.starts, now)
@@ -90,7 +90,7 @@ func (r *Rate) schedule() {
 	if len(r.queue) == 0 {
 		r.stopIfIdle()
 	} else if r.timer == nil {
-		r.timer = time.AfterFunc(jstimer.Delay(r.options.Window-jstimer.Since(r.starts[0])), func() {
+		r.timer = time.AfterFunc(jstimer.Delay(r.options.Window-jstimer.Between(r.starts[0], now)), func() {
 			r.mu.Lock()
 			defer r.mu.Unlock()
 			r.timer = nil
@@ -117,7 +117,7 @@ func (r *Rate) Pending() int {
 func (r *Rate) Remaining() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.prune()
+	r.prune(jstimer.Now())
 	return max(0, r.options.Limit-len(r.starts))
 }
 
