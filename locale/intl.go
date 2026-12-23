@@ -92,11 +92,31 @@ func offsetName(offset int, long bool) string {
 	return text
 }
 
+// sampled returns the instant of the sampled range whose names unix repeats: after 2128 the
+// rules recur, so a year reads as the year of 2101 to 2128 that has the same calendar. The
+// table holds what follows the year 9999 separately.
+func sampled(unix int64) int64 {
+	const after, beyond = 5_017_593_600, 253_402_300_800 // 2129-01-01 and 10000-01-01
+	if unix < after || unix >= beyond {
+		return unix
+	}
+	newYear := func(year int) time.Time { return time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC) }
+	year := time.Unix(unix, 0).UTC().Year()
+	start := newYear(year)
+	length := newYear(year + 1).Sub(start)
+	like := 2101
+	for newYear(like).Weekday() != start.Weekday() || newYear(like+1).Sub(newYear(like)) != length {
+		like++
+	}
+	return newYear(like).Unix() + unix - start.Unix()
+}
+
 // zoneName is the name a zone shows at an instant in a column of zoneStyles.
 func zoneName(locale, zone string, unix int64, offset, style int) string {
 	long := style%2 == 1
 	if i, ok := data.Zones[strings.ToLower(zone)]; ok && style < 4 {
 		periods := data.ZonePeriods[i]
+		unix = sampled(unix)
 		// The first period reaches back without bound.
 		at := 0
 		for at+1 < len(periods) && periods[at+1].From <= unix {

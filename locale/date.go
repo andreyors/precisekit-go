@@ -440,7 +440,10 @@ func (r renderer) render(token string) string {
 	case 's':
 		return numeric(r.seconds)
 	case 'S':
-		return pad(math.Trunc(float64(r.msec)*math.Pow(10, float64(length-3))), length)
+		// math.Pow is not correctly rounded; parsing is, as JavaScript's power of ten is.
+		// Past the float64 range it gives +Inf.
+		power, _ := strconv.ParseFloat("1e"+strconv.Itoa(length-3), 64)
+		return pad(math.Trunc(float64(r.msec)*power), length)
 	case 'X', 'x':
 		if letter == 'X' && r.offset == 0 {
 			return "Z"

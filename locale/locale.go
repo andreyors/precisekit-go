@@ -18,7 +18,8 @@ func Supported() []string { return []string{"en-US", "vi-VN", "th-TH"} }
 // resolve returns the canonical spelling of a supported locale tag.
 func resolve(tag string) (string, error) {
 	locales := Supported()
-	i := slices.IndexFunc(locales, func(l string) bool { return strings.EqualFold(l, tag) })
+	// A tag folds ASCII letters only: Unicode folding would also take U+017F for "s".
+	i := slices.IndexFunc(locales, func(l string) bool { return len(l) == len(tag) && strings.EqualFold(l, tag) })
 	if i < 0 {
 		return "", fmt.Errorf("locale: unsupported locale %.40q: %w", tag, errs.ErrInvalidArgValue)
 	}

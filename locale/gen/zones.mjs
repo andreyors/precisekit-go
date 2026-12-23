@@ -1,7 +1,8 @@
 // Writes ../internal/data/zones.go: the time zone names that Intl shows. Run from this
 // directory, after gen.mjs: node zones.mjs
 //
-// Every zone is sampled from 1900 to 2038. A period lasts for as long as one UTC offset keeps
+// Every zone is sampled from 1840 to the end of 2128. Rules repeat by then, so zoneName reads a
+// later year as the year of 2101 to 2128 with the same calendar. A period lasts for as long as one UTC offset keeps
 // showing the same names; its bounds are found by bisection, to the second. A last period holds
 // the names after the year 9999.
 import { execFileSync } from "node:child_process";
@@ -12,8 +13,8 @@ const LOCALES = ["en-US", "vi-VN", "th-TH"];
 const STYLES = ["short", "long", "shortGeneric", "longGeneric"];
 const q = (s) => JSON.stringify(s);
 const DAY = 86_400_000;
-const FIRST = Date.UTC(1900, 0, 1);
-const LAST = Date.UTC(2038, 0, 1);
+const FIRST = Date.UTC(1840, 0, 1);
+const LAST = Date.UTC(2129, 0, 1);
 const BEYOND = Date.UTC(10000, 0, 1);
 const STEP = 15 * DAY;
 

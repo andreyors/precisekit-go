@@ -1,12 +1,17 @@
 package locale
 
 import (
+	"bufio"
 	"encoding/json"
+	"errors"
 	"math"
 	"math/big"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
@@ -101,6 +106,54 @@ type parityCall struct {
 
 func replay(t *testing.T, calls []parityCall) {
 	for _, c := range calls {
-		t.Run(c.fn, func(t *testing.T) { paritytest.Run(t, recording, c.fn, c.want, c.call) })
+		t.Run(c.fn, func(t *testing.T) {
+			paritytest.Run(t, recording, c.fn, c.want, c.call)
+			uncodedKinds(t, c)
+		})
+	}
+}
+
+// uncodedKinds checks the kind of the errors Intl threw: they carry no precisekit code, so
+// paritytest only sees that the port failed too.
+func uncodedKinds(t *testing.T, c parityCall) {
+	f, err := os.Open(recording)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	lines := bufio.NewScanner(f)
+	lines.Buffer(nil, 1<<24)
+	for lines.Scan() {
+		var r struct {
+			Fn        string            `json:"fn"`
+			Args      []json.RawMessage `json:"args"`
+			Error     string            `json:"error"`
+			ErrorType string            `json:"error_type"`
+			Code      string            `json:"code"`
+		}
+		if err := json.Unmarshal(lines.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.Fn != c.fn || r.ErrorType == "" || r.Code != "" {
+			continue
+		}
+		var sentinel error
+		switch {
+		case r.ErrorType == "TypeError":
+			sentinel = errs.ErrInvalidArgType
+		case strings.Contains(r.Error, "Digits value is out of range"), strings.HasPrefix(r.Error, "roundingIncrement value"):
+			sentinel = errs.ErrOutOfRange
+		case strings.HasPrefix(r.Error, "Value "), strings.HasPrefix(r.Error, "Invalid unit argument"):
+			sentinel = errs.ErrInvalidArgValue
+		default:
+			t.Fatalf("%s: no sentinel is expected for %q", c.fn, r.Error)
+		}
+		// Some recorded values are not numbers to a Decimal, so the call stops before the options.
+		if _, err, applies := c.call(r.Args); applies && !errors.Is(err, sentinel) && !errors.Is(err, errs.ErrInvalidNumber) {
+			t.Fatalf("%s(%.200s): original threw %q, want %v, got %v", c.fn, r.Args, r.Error, sentinel, err)
+		}
+	}
+	if err := lines.Err(); err != nil {
+		t.Fatal(err)
 	}
 }

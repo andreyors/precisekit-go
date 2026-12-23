@@ -103,13 +103,28 @@ For you to decide.
   an empty `DateOptions.TimeZone` means the Location of the time (upstream rejects `""`).
 - `FormatDuration` takes `maxUnits` 0 as "every unit"; upstream rejects 0.
 - The names and symbols are those of the recorded ICU and CLDR, not of the host.
+- Near the ends of the JavaScript date range (±8.64e15 ms) upstream `formatDate` prints `NaN`
+  fields, such as the week of `-8640000000000000` or every field of `8640000000000000` in
+  Asia/Bangkok. `FormatDate` prints the number, or returns `errs.ErrOutOfRange`.
+- `ParseBytes` and `ParseBytesBig` refuse a number longer than a `Decimal` reads (above about
+  600,000 characters) with `errs.ErrOverflow`, even when it is only leading zeros. Upstream
+  reads it.
+- `ParseDuration` takes time linear in the length of the text. The result is upstream's; the
+  cost is not.
 
 ## What parity and fuzzing did not cover
 
 - 292 recorded calls are outside the Go API (the input types above, and `maxUnits: 0`).
 - Recordings sample the option space; they do not hold every combination of options, currency,
   unit and locale.
-- Zone names come from Node's tz 2026e data, sampled every 15 days from 1900 to 2038, so a
-  name that lasted less than that can be missed. Offsets come from Go's database.
+- Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later
+  year reads as the year of 2101 to 2128 with the same calendar. A name that lasted less than
+  15 days can be missed: 2 of 120,000 random comparisons with Node differed this way
+  (Asia/Damascus in September 1991, America/Tijuana in November 2079). Offsets come from Go's
+  database.
+- Where Intl threw an error without a precisekit code, the test expects a sentinel chosen from
+  the message: a `TypeError` is `ErrInvalidArgType`, a number out of range `ErrOutOfRange`, a
+  value not in a list `ErrInvalidArgValue`. A call with several wrong arguments is only
+  checked for the combinations recorded.
 - The fuzz targets check properties (round trips, bounds, wrapped errors). They do not compare
   with Node, which only the recordings do.

@@ -7,6 +7,7 @@ import (
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
 // CurrencyInput says how the money text given to ParseCurrency was written.
@@ -33,7 +34,11 @@ func ParsePercent(text, locale string) (decimal.Decimal, error) {
 
 // ParseCurrency reads money text written for a known currency; it never guesses one.
 func ParseCurrency(text, locale string, input CurrencyInput) (decimal.Decimal, error) {
-	code := strings.ToUpper(input.Currency)
+	// The text is checked first, as upstream does.
+	if err := checkText(text, locale); err != nil {
+		return decimal.Decimal{}, err
+	}
+	code := uni.ToUpper(input.Currency)
 	if !IsSupportedCurrency(code) {
 		if !input.AllowCustom {
 			return decimal.Decimal{}, outOfRange("unsupported currency %.40q", input.Currency)
@@ -84,12 +89,20 @@ func malformed(what string) (decimal.Decimal, error) {
 	return decimal.Decimal{}, outOfRange("%s", what)
 }
 
-func parse(text, locale string, options Options) (decimal.Decimal, error) {
+// checkText rejects a missing locale and text too long to read.
+func checkText(text, locale string) error {
 	if locale == "" {
-		return decimal.Decimal{}, fmt.Errorf("locale: locale must not be empty: %w", errs.ErrInvalidArgType)
+		return fmt.Errorf("locale: locale must not be empty: %w", errs.ErrInvalidArgType)
 	}
 	if len(text) > maxInput && len(utf16.Encode([]rune(text))) > maxInput {
-		return malformed("localized input is too long")
+		return outOfRange("localized input is too long")
+	}
+	return nil
+}
+
+func parse(text, locale string, options Options) (decimal.Decimal, error) {
+	if err := checkText(text, locale); err != nil {
+		return decimal.Decimal{}, err
 	}
 	f, err := newNumberFormat(locale, options)
 	if err != nil {

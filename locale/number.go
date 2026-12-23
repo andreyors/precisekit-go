@@ -77,34 +77,12 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, option := range []struct {
-		name    string
-		value   *string
-		allowed []string
-	}{
-		{"style", &o.Style, []string{"decimal", "percent", "currency", "unit"}},
-		{"currencyDisplay", &o.CurrencyDisplay, []string{"symbol", "narrowSymbol", "code", "name"}},
-		{"currencySign", &o.CurrencySign, []string{"standard", "accounting"}},
-		{"unitDisplay", &o.UnitDisplay, unitDisplays},
-		{"notation", &o.Notation, []string{"standard", "scientific", "engineering", "compact"}},
-		{"compactDisplay", &o.CompactDisplay, compactDisplays},
-		{"signDisplay", &o.SignDisplay, []string{"auto", "never", "always", "exceptZero", "negative"}},
-		{"roundingMode", &o.RoundingMode, roundingModes},
-		{"roundingPriority", &o.RoundingPriority, []string{"auto", "morePrecision", "lessPrecision"}},
-		{"trailingZeroDisplay", &o.TrailingZeroDisplay, []string{"auto", "stripIfInteger"}},
-	} {
-		if err := pick(option.name, option.value, option.allowed...); err != nil {
-			return nil, err
-		}
-	}
-	grouping := "auto"
-	if o.Notation == "compact" {
-		grouping = "min2"
-	}
-	if o.UseGrouping == "" {
-		o.UseGrouping = grouping
-	}
-	if err := pick("useGrouping", &o.UseGrouping, "auto", "always", "min2", "false"); err != nil {
+	// Options are checked in the order Intl reads them, so that the first error is the same.
+	if err := pickAll(
+		option{"style", &o.Style, []string{"decimal", "percent", "currency", "unit"}},
+		option{"currencyDisplay", &o.CurrencyDisplay, []string{"symbol", "narrowSymbol", "code", "name"}},
+		option{"currencySign", &o.CurrencySign, []string{"standard", "accounting"}},
+	); err != nil {
 		return nil, err
 	}
 	if o.Currency != "" {
@@ -114,6 +92,9 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	} else if o.Style == "currency" {
 		return nil, fmt.Errorf("locale: the currency style needs a currency: %w", errs.ErrInvalidArgType)
 	}
+	if err := pickAll(option{"unitDisplay", &o.UnitDisplay, unitDisplays}); err != nil {
+		return nil, err
+	}
 	if o.Unit != "" {
 		if !isUnit(o.Unit) {
 			return nil, badOption("unit", o.Unit)
@@ -121,11 +102,44 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	} else if o.Style == "unit" {
 		return nil, fmt.Errorf("locale: the unit style needs a unit: %w", errs.ErrInvalidArgType)
 	}
-	rules, err := newDigitRules(o)
+	if err := pickAll(option{"notation", &o.Notation, []string{"standard", "scientific", "engineering", "compact"}}); err != nil {
+		return nil, err
+	}
+	rules, err := newDigitRules(&o)
 	if err != nil {
 		return nil, err
 	}
+	if o.UseGrouping == "" {
+		o.UseGrouping = "auto"
+	}
+	if err := pickAll(
+		option{"compactDisplay", &o.CompactDisplay, compactDisplays},
+		option{"useGrouping", &o.UseGrouping, []string{"auto", "always", "min2", "false"}},
+		option{"signDisplay", &o.SignDisplay, []string{"auto", "never", "always", "exceptZero", "negative"}},
+	); err != nil {
+		return nil, err
+	}
+	// Compact notation reads "auto" as "min2".
+	if o.Notation == "compact" && o.UseGrouping == "auto" {
+		o.UseGrouping = "min2"
+	}
 	return &numberFormat{locale: locale, Options: o, digits: rules}, nil
+}
+
+// option is a string option and the values it may take, the default first.
+type option struct {
+	name    string
+	value   *string
+	allowed []string
+}
+
+func pickAll(options ...option) error {
+	for _, o := range options {
+		if err := pick(o.name, o.value, o.allowed...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // isUnit reports whether unit is a sanctioned unit or two of them joined by "-per-".
@@ -182,6 +196,10 @@ func FormatCurrency(value decimal.Decimal, currency, locale string, options Opti
 
 // FormatUnit formats a value with a unit such as "kilometer-per-hour".
 func FormatUnit(value decimal.Decimal, unit, locale string, options Options) (string, error) {
+	// An empty unit is a unit that does not exist, not a missing one.
+	if unit == "" {
+		return "", badOption("unit", unit)
+	}
 	options.Style, options.Unit = "unit", unit
 	return FormatNumber(value, locale, options)
 }

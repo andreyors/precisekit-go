@@ -1,11 +1,9 @@
 package locale
 
 import (
-	"errors"
 	"fmt"
 	"math/big"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -68,6 +66,67 @@ const space = `[\t\n\v\f\r\x{2028}\x{2029}\x{feff}\p{Zs}]*`
 
 var durationPart = regexp.MustCompile(`^` + space + `(?:,|\b[aA][nN][dD]\b)?` + space + `([0-9]*\.?[0-9]+)` + space + `([a-zA-Z]*)`)
 
+// durationSum adds parts digit by digit, so that the work stays linear in the text however
+// long its numbers are. Both slices hold column sums, carried once at the end; whole[0]
+// counts units and fraction[0] tenths.
+type durationSum struct {
+	whole, fraction []uint64
+}
+
+// add adds amount × size, where amount is digits with at most one point.
+func (s *durationSum) add(amount string, size uint64) {
+	whole, fraction, _ := strings.Cut(amount, ".")
+	whole = strings.TrimLeft(whole, "0")
+	// An amount below the smallest Decimal is zero, as upstream reads it.
+	if whole == "" && len(fraction)-len(strings.TrimLeft(fraction, "0")) >= decimal.MaxExponent {
+		return
+	}
+	for len(s.whole) < len(whole) {
+		s.whole = append(s.whole, 0)
+	}
+	for i := range len(whole) {
+		s.whole[len(whole)-1-i] += uint64(whole[i]-'0') * size
+	}
+	for len(s.fraction) < len(fraction) {
+		s.fraction = append(s.fraction, 0)
+	}
+	for i := range len(fraction) {
+		s.fraction[i] += uint64(fraction[i]-'0') * size
+	}
+}
+
+// round returns the sum rounded half-up, and false when it exceeds 2^53-1.
+func (s *durationSum) round() (int64, bool) {
+	var carry, tenths uint64
+	for i := len(s.fraction) - 1; i >= 0; i-- {
+		column := s.fraction[i] + carry
+		tenths, carry = column%10, column/10
+	}
+	total, scale := uint64(0), uint64(1)
+	for i := 0; i < len(s.whole) || carry > 0; i++ {
+		column := carry
+		if i < len(s.whole) {
+			column += s.whole[i]
+		}
+		digit := column % 10
+		carry = column / 10
+		if digit != 0 {
+			// 10^16 is already above the limit.
+			if i >= 16 {
+				return 0, false
+			}
+			total += digit * scale
+		}
+		if i < 16 {
+			scale *= 10
+		}
+	}
+	if tenths >= 5 {
+		total++
+	}
+	return int64(total), total <= maxSafeInteger
+}
+
 // ParseDuration is the inverse of FormatDuration: "1.5h", "2 days, 4 hours" or "500ms" to
 // whole milliseconds, rounded half-up. A bare number is milliseconds.
 func ParseDuration(text string) (int64, error) {
@@ -79,7 +138,7 @@ func ParseDuration(text string) (int64, error) {
 	if source == "" {
 		return invalid()
 	}
-	var total decimal.Decimal
+	var total durationSum
 	for position, parts := 0, 0; position < len(source); parts++ {
 		match := durationPart.FindStringSubmatch(source[position:])
 		if match == nil {
@@ -91,26 +150,10 @@ func ParseDuration(text string) (int64, error) {
 		if !ok || match[2] == "" && (parts > 0 || position < len(source)) {
 			return invalid()
 		}
-		amount, err := decimal.Parse(match[1])
-		if errors.Is(err, errs.ErrUnderflow) {
-			continue
-		}
-		if err != nil {
-			return 0, overflow
-		}
-		if amount, err = amount.Mul(decimal.FromInt(size)); err != nil {
-			return 0, overflow
-		}
-		if total, err = total.Add(amount); err != nil {
-			return 0, overflow
-		}
+		total.add(match[1], uint64(size))
 	}
-	whole, err := total.Round(0, decimal.HalfUp)
-	if err != nil {
-		return 0, err
-	}
-	ms, err := strconv.ParseInt(whole.String(), 10, 64)
-	if err != nil || ms > maxSafeInteger {
+	ms, ok := total.round()
+	if !ok {
 		return 0, overflow
 	}
 	return ms, nil

@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"fmt"
 	"errors"
 	"math/big"
 	"slices"
@@ -35,11 +36,23 @@ func bounded(name string, value *int, low, high, fallback int) (int, error) {
 	return *value, nil
 }
 
-func newDigitRules(o Options) (digitRules, error) {
-	r := digitRules{increment: max(o.RoundingIncrement, 1), mode: o.RoundingMode, stripIntegerZeroes: o.TrailingZeroDisplay == "stripIfInteger"}
+func newDigitRules(o *Options) (digitRules, error) {
+	r := digitRules{increment: max(o.RoundingIncrement, 1)}
+	var err error
+	if r.minInt, err = bounded("minimumIntegerDigits", o.MinimumIntegerDigits, 1, 21, 1); err != nil {
+		return r, err
+	}
 	if o.RoundingIncrement != 0 && !slices.Contains(increments, o.RoundingIncrement) {
 		return r, outOfRange("invalid roundingIncrement %d", o.RoundingIncrement)
 	}
+	if err := pickAll(
+		option{"roundingMode", &o.RoundingMode, roundingModes},
+		option{"roundingPriority", &o.RoundingPriority, []string{"auto", "morePrecision", "lessPrecision"}},
+		option{"trailingZeroDisplay", &o.TrailingZeroDisplay, []string{"auto", "stripIfInteger"}},
+	); err != nil {
+		return r, err
+	}
+	r.mode, r.stripIntegerZeroes = o.RoundingMode, o.TrailingZeroDisplay == "stripIfInteger"
 	minDefault, maxDefault := 0, 3
 	switch {
 	case o.Style == "currency" && o.Notation == "standard":
@@ -47,10 +60,6 @@ func newDigitRules(o Options) (digitRules, error) {
 		maxDefault = minDefault
 	case o.Style == "percent":
 		maxDefault = 0
-	}
-	var err error
-	if r.minInt, err = bounded("minimumIntegerDigits", o.MinimumIntegerDigits, 1, 21, 1); err != nil {
-		return r, err
 	}
 	significant := o.MinimumSignificantDigits != nil || o.MaximumSignificantDigits != nil
 	fraction := o.MinimumFractionDigits != nil || o.MaximumFractionDigits != nil
@@ -98,7 +107,10 @@ func newDigitRules(o Options) (digitRules, error) {
 	default:
 		r.priority = "fraction"
 	}
-	if r.increment != 1 && (r.priority != "fraction" || r.minFrac != r.maxFrac) {
+	if r.increment != 1 && r.priority != "fraction" {
+		return r, fmt.Errorf("locale: roundingIncrement cannot be used with significant digits: %w", errs.ErrInvalidArgType)
+	}
+	if r.increment != 1 && r.minFrac != r.maxFrac {
 		return r, outOfRange("roundingIncrement needs equal fraction digit limits")
 	}
 	return r, nil
@@ -299,9 +311,31 @@ func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	}
 	n.zero = r.isZero()
 	n.text = f.write(r) + suffix
-	n.single = strings.TrimLeft(r.whole, "0") == "1" && r.fraction == "" && suffix == ""
+	n.single = strings.TrimLeft(r.whole, "0") == "1" && r.fraction == "" && (suffix == "" || suffix == "E0")
 	n.abbreviated = f.Notation == "compact" && suffix != ""
 	return n, nil
+}
+
+// scaled reads rounded digits back as a magnitude.
+func (r rounded) scaled() scaled {
+	coef, _ := new(big.Int).SetString(r.whole+r.fraction, 10)
+	return scaled{coef, len(r.fraction)}
+}
+
+// scale divides s by 10^exponent and rounds it, choosing the exponent as ICU does: when the
+// rounded value gains a digit, the exponent becomes that of the next power of ten above s,
+// however far the value went, and the rounded value is rounded once more.
+func (d digitRules) scale(s scaled, neg bool, exponentOf func(int) int) (rounded, int) {
+	magnitude := s.magnitude()
+	exponent := exponentOf(magnitude)
+	r := d.apply(s.shift(exponent), neg)
+	if !r.isZero() && r.magnitude() > magnitude-exponent {
+		if next := exponentOf(magnitude + 1); next != exponent {
+			r = d.apply(r.scaled().shift(next-exponent), neg)
+			exponent = next
+		}
+	}
+	return r, exponent
 }
 
 // exponential rounds the mantissa and returns the exponent as the suffix.
@@ -310,13 +344,9 @@ func (f *numberFormat) exponential(s scaled, neg bool) (rounded, string) {
 	if f.Notation == "engineering" {
 		step = 3
 	}
-	below := func(magnitude int) int { return magnitude - ((magnitude%step)+step)%step }
-	exponent := below(s.magnitude())
-	r := f.digits.apply(s.shift(exponent), neg)
-	// Rounding can carry into the next exponent, as 9.9999 does.
-	if next := below(exponent + r.magnitude()); !r.isZero() && next > exponent {
-		exponent, r = next, f.digits.apply(s.shift(next), neg)
-	}
+	r, exponent := f.digits.scale(s, neg, func(magnitude int) int {
+		return magnitude - ((magnitude%step)+step)%step
+	})
 	return r, "E" + strconv.Itoa(exponent)
 }
 
@@ -327,18 +357,17 @@ func (f *numberFormat) compact(s scaled, neg bool) (rounded, string) {
 	if f.Style == "currency" && f.CurrencyDisplay != "name" {
 		patterns = data.CompactPatterns[f.locale][0]
 	}
-	magnitude := s.magnitude()
-	for {
-		var row data.Compact
-		if magnitude >= 3 {
-			row = patterns[min(magnitude, len(patterns)+2)-3]
+	row := func(magnitude int) data.Compact {
+		if magnitude < 3 {
+			return data.Compact{}
 		}
-		r := f.digits.apply(s.shift(row.Exponent), neg)
-		// Rounding can carry into the next unit, as 999.96 thousand does.
-		carried := row.Exponent + r.magnitude()
-		if r.isZero() || carried <= magnitude || carried < 3 {
-			return r, row.Suffix
-		}
-		magnitude = carried
+		return patterns[min(magnitude, len(patterns)+2)-3]
 	}
+	r, exponent := f.digits.scale(s, neg, func(magnitude int) int { return row(magnitude).Exponent })
+	// The unit is named after the rounded value, which may be beyond the one that divided it.
+	magnitude := exponent
+	if !r.isZero() {
+		magnitude += r.magnitude()
+	}
+	return r, row(magnitude).Suffix
 }
