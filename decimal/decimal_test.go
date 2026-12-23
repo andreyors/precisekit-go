@@ -317,3 +317,30 @@ func TestPow(t *testing.T) {
 		}
 	})
 }
+
+func TestGCDAndLCM(t *testing.T) {
+	t.Run("given fractions of any sign, when asked, then the results are non-negative", func(t *testing.T) {
+		for _, c := range [][4]string{
+			{"0.5", "0.25", "0.25", "0.5"}, {"-1.5", "2.5", "0.5", "7.5"}, {"0", "-0.5", "0.5", "0"}, {"0", "0", "0", "0"}, {"12", "18", "6", "36"}, {"1e-1000", "1", "1e-1000", "1"},
+		} {
+			a, b := dec(t, c[0]), dec(t, c[1])
+			gcd, errGCD := decimal.GCD(a, b)
+			lcm, errLCM := decimal.LCM(a, b)
+			if errGCD != nil || errLCM != nil || gcd.Cmp(dec(t, c[2])) != 0 || lcm.Cmp(dec(t, c[3])) != 0 || gcd.Signbit() || lcm.Signbit() {
+				t.Errorf("GCD, LCM(%s, %s) = %.20s, %.20s (%v, %v)", c[0], c[1], gcd, lcm, errGCD, errLCM)
+			}
+		}
+	})
+	t.Run("given too many places or too large a value, when asked, then it is an error", func(t *testing.T) {
+		for _, fn := range []func(a, b decimal.Decimal) (decimal.Decimal, error){decimal.GCD, decimal.LCM} {
+			if _, err := fn(dec(t, "1e-1001"), dec(t, "1")); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("1001 places: error = %v", err)
+			}
+			for _, args := range [][2]string{{"1e300000", "0.5"}, {"0.5", "1e300000"}} {
+				if _, err := fn(dec(t, args[0]), dec(t, args[1])); !errors.Is(err, errs.ErrInvalidArgValue) {
+					t.Errorf("%v: error = %v", args, err)
+				}
+			}
+		}
+	})
+}
