@@ -3,6 +3,7 @@ package collection
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"reflect"
 	"slices"
@@ -248,6 +249,125 @@ func TestDepth(t *testing.T) {
 		got, err := FlattenDeep([]any{[]any{[]any{[]any{1}}}}, 2)
 		if want := []any{[]any{1}}; err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("FlattenDeep = %v, %v", got, err)
+		}
+	})
+}
+
+// noPanic reports a panic as a failed assertion.
+func noPanic(t *testing.T, f func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("the call did not return: %v", r)
+		}
+	}()
+	f()
+}
+
+func TestReferences(t *testing.T) {
+	list, object := []any{1}, map[string]any{}
+	t.Run("given maps and lists as values, then they compare by reference", func(t *testing.T) {
+		noPanic(t, func() {
+			got := Unique([]any{list, object, list, []any{1}, object, map[string]any{}, list[:0]})
+			if len(got) != 5 {
+				t.Errorf("Unique = %v", got)
+			}
+			if got := Difference([]any{1, list, object}, []any{list, map[string]any{}}); !reflect.DeepEqual(got, []any{1, object}) {
+				t.Errorf("Difference = %v", got)
+			}
+			if got := Intersection([]any{list, list, []any{1}}, []any{list}); len(got) != 1 {
+				t.Errorf("Intersection = %v", got)
+			}
+			if got := Union([]any{object}, []any{object, list}); len(got) != 2 {
+				t.Errorf("Union = %v", got)
+			}
+		})
+	})
+	t.Run("given two views of one array with different lengths, then they differ", func(t *testing.T) {
+		noPanic(t, func() {
+			two := []any{1, 2}
+			if got := Unique([]any{two, two[:1], two}); len(got) != 2 {
+				t.Errorf("Unique = %v", got)
+			}
+		})
+	})
+	t.Run("given separate empty lists, then each is its own value", func(t *testing.T) {
+		noPanic(t, func() {
+			if got := Unique([]any{[]any{}, []any{}}); len(got) != 2 {
+				t.Errorf("Unique = %v", got)
+			}
+		})
+	})
+	t.Run("given values without a reference that cannot be compared, then never equal", func(t *testing.T) {
+		noPanic(t, func() {
+			held := struct{ s []int }{[]int{1}}
+			if got := Unique([]any{held, held}); len(got) != 2 {
+				t.Errorf("Unique = %v", got)
+			}
+		})
+	})
+	t.Run("given a key function returning lists, then each new list is a new key", func(t *testing.T) {
+		noPanic(t, func() {
+			if got := UniqueBy([]int{1, 1, 1}, func(n int) any { return []int{n} }); len(got) != 3 {
+				t.Errorf("UniqueBy = %v", got)
+			}
+		})
+	})
+}
+
+type celsius float64
+
+func TestNumberKeys(t *testing.T) {
+	nan, negative := math.NaN(), math.Copysign(0, -1)
+	self := func(f float64) float64 { return f }
+	only := func(t *testing.T, keys []float64) {
+		t.Helper()
+		if len(keys) != 2 {
+			t.Fatalf("keys = %v", keys)
+		}
+		for _, k := range keys {
+			if math.Signbit(k) && k == 0 {
+				t.Errorf("-0 is a key of %v", keys)
+			}
+		}
+	}
+	in := []float64{nan, negative, nan}
+	t.Run("given NaN twice and -0, then CountBy counts one NaN key and 0", func(t *testing.T) {
+		got := CountBy(in, self)
+		only(t, slices.Collect(maps.Keys(got)))
+		for k, n := range got {
+			if math.IsNaN(k) && n != 2 || k == 0 && n != 1 {
+				t.Errorf("CountBy = %v", got)
+			}
+		}
+	})
+	t.Run("given NaN twice and -0, then KeyBy keeps one NaN key with its last item", func(t *testing.T) {
+		got := KeyBy([]int{1, 2, 3}, func(i int) float64 { return in[i-1] })
+		only(t, slices.Collect(maps.Keys(got)))
+		for k, item := range got {
+			if math.IsNaN(k) && item != 3 || k == 0 && item != 2 {
+				t.Errorf("KeyBy = %v", got)
+			}
+		}
+	})
+	t.Run("given NaN twice and -0, then GroupBy keeps one NaN group", func(t *testing.T) {
+		got := GroupBy([]int{1, 2, 3}, func(i int) float64 { return in[i-1] })
+		only(t, slices.Collect(maps.Keys(got)))
+		for k, group := range got {
+			if math.IsNaN(k) && !slices.Equal(group, []int{1, 3}) {
+				t.Errorf("GroupBy = %v", got)
+			}
+		}
+	})
+	t.Run("given named and 32-bit float types, then NaN and -0 follow the same rule", func(t *testing.T) {
+		if got := Unique([]celsius{celsius(nan), celsius(nan)}); len(got) != 1 {
+			t.Errorf("Unique = %v", got)
+		}
+		if got := Unique([]float32{float32(negative)}); math.Signbit(float64(got[0])) {
+			t.Errorf("Unique = %v", got)
+		}
+		if got := Unique([]any{celsius(negative)}); math.Signbit(float64(got[0].(celsius))) {
+			t.Errorf("Unique = %v", got)
 		}
 	})
 }
