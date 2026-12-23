@@ -170,9 +170,9 @@ func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 	}
 	if times*float64(base.coef.BitLen()-1) > maxExactBits || math.Abs(times*float64(base.exp)) > 4*MaxExponent {
 		switch size := times * base.log10(); {
-		case size < -MaxExponent:
+		case size < -MaxExponent-sizeMargin:
 			return Decimal{neg: neg}, nil
-		case size >= MaxExponent+1:
+		case size >= MaxExponent+1+sizeMargin:
 			return Decimal{}, tooLarge()
 		}
 		return Decimal{}, fmt.Errorf("%w: an exact power may not need more than %d coefficient bits or %d decimal places; pass a precision", errs.ErrOverflow, maxExactBits, 4*MaxExponent)
@@ -181,8 +181,22 @@ func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 	return settle(neg, new(big.Int).Exp(base.coef, big.NewInt(n), nil), base.exp*int(n))
 }
 
+// sizeMargin is far above the float64 error of a size estimate near the magnitude limits, so
+// that an estimate alone never turns a power inside them into zero or "too large".
+const sizeMargin = 1e-6
+
 // log10 approximates the base-10 logarithm of |d|, for d != 0.
 func (d Decimal) log10() float64 {
+	// Next to 1 the two terms below cancel to rounding noise; take the logarithm of the
+	// exact difference from 1 instead.
+	if lead := d.Exponent(); lead == 0 || lead == -1 {
+		// The difference of two values this small cannot overflow, and one below the
+		// smallest float64 counts as zero.
+		difference, _ := d.Abs().Sub(FromInt(1))
+		if x, _ := difference.Float64(); math.Abs(x) < 0.5 {
+			return math.Log1p(x) / math.Ln10
+		}
+	}
 	digits := d.coef.String()
 	lead := digits[:min(len(digits), 17)]
 	n, _ := strconv.ParseFloat(lead, 64) // only digits
