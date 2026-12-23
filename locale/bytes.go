@@ -93,11 +93,15 @@ func FormatBytes(value decimal.Decimal, options BytesOptions) (string, error) {
 		index++
 		amount = in(index)
 	}
-	text := "∞"
-	if digits := split(amount.coef, -amount.places, 0); len(digits.whole) <= 308 {
-		text = f.write(digits)
+	rounded, err := decimal.New(amount.coef, -amount.places)
+	if err != nil {
+		return "", err
 	}
-	return text + " " + units[index], nil
+	n, err := f.number(rounded)
+	if err != nil {
+		return "", err
+	}
+	return n.text + " " + units[index], nil
 }
 
 // splitSize separates the number of a size from its unit.
