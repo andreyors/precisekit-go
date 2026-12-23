@@ -2,8 +2,11 @@ package memo
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 // flight is one call of a load function, which any number of callers wait for.
@@ -17,15 +20,25 @@ type flight[V any] struct {
 // context of load keeps the values of ctx but is never cancelled, since the result is
 // shared.
 func fly[V any](ctx context.Context, load func(context.Context) (V, error), settled func(*flight[V])) *flight[V] {
-	r0_ := new(flight[V])
-	return r0_
+	f := &flight[V]{done: make(chan struct{})}
+	ctx = context.WithoutCancel(ctx)
+	go func() {
+		defer close(f.done)
+		f.value, f.err = load(ctx)
+		settled(f)
+	}()
+	return f
 }
 
 // wait returns the result of the call, or the cause when ctx is cancelled first.
 func (f *flight[V]) wait(ctx context.Context) (V, error) {
-	var r0_ V
-	var r1_ error
-	return r0_, r1_
+	select {
+	case <-f.done:
+		return f.value, f.err
+	case <-ctx.Done():
+		var zero V
+		return zero, context.Cause(ctx)
+	}
 }
 
 // Group makes callers who ask for the same key at the same time share one call. The zero
@@ -38,19 +51,45 @@ type Group[K comparable, V any] struct {
 // Do returns the result of the call in flight for key, starting load if there is none.
 // Cancelling ctx stops the wait, not the call.
 func (g *Group[K, V]) Do(ctx context.Context, key K, load func(context.Context) (V, error)) (V, error) {
-	var r0_ V
-	var r1_ error
-	return r0_, r1_
+	if ctx.Err() != nil {
+		var zero V
+		return zero, context.Cause(ctx)
+	}
+	if err := checkKey(key); err != nil {
+		var zero V
+		return zero, err
+	}
+	g.mu.Lock()
+	f := g.flights[key]
+	if f == nil {
+		if g.flights == nil {
+			g.flights = map[K]*flight[V]{}
+		}
+		f = fly(ctx, load, func(landed *flight[V]) {
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			if g.flights[key] == landed {
+				delete(g.flights, key)
+			}
+		})
+		g.flights[key] = f
+	}
+	g.mu.Unlock()
+	return f.wait(ctx)
 }
 
 // InFlight returns the number of keys with a call in flight.
 func (g *Group[K, V]) InFlight() int {
-	var r0_ int
-	return r0_
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return len(g.flights)
 }
 
 // Clear forgets the calls in flight, which carry on for those already waiting.
 func (g *Group[K, V]) Clear() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	clear(g.flights)
 }
 
 // AsyncCache remembers results for a time and, when full, forgets the one used longest ago.
@@ -71,36 +110,71 @@ type timed[V any] struct {
 // NewAsyncCache returns a cache of at most maxSize results, each kept for ttl. Use
 // Unbounded and Forever for no limit.
 func NewAsyncCache[K comparable, V any](maxSize int, ttl time.Duration) (*AsyncCache[K, V], error) {
-	r0_ := new(AsyncCache[K, V])
-	var r1_ error
-	return r0_, r1_
+	if err := size(maxSize); err != nil {
+		return nil, err
+	}
+	if ttl <= 0 {
+		return nil, fmt.Errorf("%w: ttl must be positive, received %v", errs.ErrOutOfRange, ttl)
+	}
+	return &AsyncCache[K, V]{maxSize: maxSize, ttl: ttl, store: newStore[K, timed[V]]()}, nil
 }
 
 // Get returns the result for key, starting load if there is none or it is too old.
 // Cancelling ctx stops the wait, not the call.
 func (c *AsyncCache[K, V]) Get(ctx context.Context, key K, load func(context.Context) (V, error)) (V, error) {
-	var r0_ V
-	var r1_ error
-	return r0_, r1_
+	if ctx.Err() != nil {
+		var zero V
+		return zero, context.Cause(ctx)
+	}
+	if err := checkKey(key); err != nil {
+		var zero V
+		return zero, err
+	}
+	return c.flight(ctx, key, load).wait(ctx)
 }
 
 func (c *AsyncCache[K, V]) flight(ctx context.Context, key K, load func(context.Context) (V, error)) *flight[V] {
-	r0_ := new(flight[V])
-	return r0_
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if held, element := c.store.get(key); element != nil {
+		if now.Sub(held.started) < c.ttl {
+			c.store.order.MoveToBack(element)
+			return held.flight
+		}
+		c.store.remove(key)
+	}
+	f := fly(ctx, load, func(landed *flight[V]) {
+		if landed.err == nil {
+			return
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if held, element := c.store.get(key); element != nil && held.flight == landed {
+			c.store.remove(key)
+		}
+	})
+	c.store.set(key, timed[V]{f, now}, c.maxSize)
+	return f
 }
 
 // Delete forgets key and reports whether it was there.
 func (c *AsyncCache[K, V]) Delete(key K) bool {
-	var r0_ bool
-	return r0_
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.store.remove(key)
 }
 
 // Len returns the number of results held, those in flight included.
 func (c *AsyncCache[K, V]) Len() int {
-	var r0_ int
-	return r0_
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.store.entries)
 }
 
 // Clear forgets everything.
 func (c *AsyncCache[K, V]) Clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.store.clear()
 }
