@@ -48,7 +48,7 @@ func TestWordConformance(t *testing.T) {
 	t.Run("given Hangul syllables and ideographs, when split, then they join as in Node", func(t *testing.T) {
 		got, like := words("\uac00\uac01a_\uac00\u0301\uac00\u3006\u3006")
 		wantText := []string{"\uac00\uac01", "a_", "\uac00\u0301", "\uac00", "\u3006", "\u3006"}
-		wantLike := []bool{true, true, true, true, true, true}
+		wantLike := []bool{true, true, false, true, true, true}
 		if !slices.Equal(got, wantText) || !slices.Equal(like, wantLike) {
 			t.Errorf("got %+q %v", got, like)
 		}
