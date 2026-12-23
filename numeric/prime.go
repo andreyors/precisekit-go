@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 const (
@@ -31,7 +33,7 @@ func IsPrime(n *big.Int) (bool, error) {
 	case n.Sign() <= 0:
 		return false, nil
 	case n.BitLen() > MaxPrimeBits:
-		return false, fmt.Errorf("%w: a primality test takes at most %d bits", ErrOutOfRange, MaxPrimeBits)
+		return false, fmt.Errorf("%w: a primality test takes at most %d bits", errs.ErrOutOfRange, MaxPrimeBits)
 	case n.IsInt64() && n.Int64() < trialDivisionLimit:
 		return trialDivision(n.Int64()), nil
 	}

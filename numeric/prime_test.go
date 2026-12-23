@@ -6,6 +6,9 @@ import (
 	"math"
 	"math/big"
 	"testing"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 func bigText(t *testing.T, s string) *big.Int {
@@ -44,8 +47,8 @@ func TestIsPrime(t *testing.T) {
 	})
 	t.Run("given more than 2048 bits, when tested, then it is out of range", func(t *testing.T) {
 		tooBig := new(big.Int).Lsh(big.NewInt(1), 2048)
-		if _, err := IsPrime(tooBig); !errors.Is(err, ErrOutOfRange) {
-			t.Errorf("error = %v, want ErrOutOfRange", err)
+		if _, err := IsPrime(tooBig); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("error = %v, want errs.ErrOutOfRange", err)
 		}
 		if got, err := IsPrime(new(big.Int).Sub(tooBig, big.NewInt(1))); err != nil || got {
 			t.Errorf("IsPrime(2^2048-1) = %v, %v", got, err)
@@ -76,12 +79,12 @@ func TestIsPrimeFloat(t *testing.T) {
 }
 
 func TestIsPrimeParity(t *testing.T) {
-	checkParity(t, "isPrime", 1404, func(args []json.RawMessage) (any, error, bool) {
-		if n, ok := bigArg(args[0]); ok {
+	paritytest.Run(t, recording, "isPrime", 1404, func(args []json.RawMessage) (any, error, bool) {
+		if n, ok := paritytest.BigArg(args[0]); ok {
 			got, err := IsPrime(n)
 			return got, err, true
 		}
-		if n, ok := numberArg(args[0]); ok {
+		if n, ok := paritytest.NumberArg(args[0]); ok {
 			return IsPrimeFloat(n), nil, true
 		}
 		return nil, nil, false

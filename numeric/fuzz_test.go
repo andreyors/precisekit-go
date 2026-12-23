@@ -5,28 +5,13 @@ package numeric
 
 import (
 	"errors"
-	"flag"
 	"math"
 	"math/big"
 	"testing"
-)
 
-// requireKinds returns a function that records a kind of input. A plain test run, which
-// replays the seed corpus, fails when one of the kinds never occurred.
-func requireKinds(f *testing.F, kinds ...string) (reached func(kind string)) {
-	seen := map[string]bool{}
-	f.Cleanup(func() {
-		if flag.Lookup("test.fuzz").Value.String() != "" {
-			return
-		}
-		for _, kind := range kinds {
-			if !seen[kind] {
-				f.Errorf("the seed corpus never reached %q", kind)
-			}
-		}
-	})
-	return func(kind string) { seen[kind] = true }
-}
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/fuzztest"
+)
 
 // integer builds a signed integer from bytes.
 func integer(magnitude []byte, negative bool) *big.Int {
@@ -46,13 +31,13 @@ func FuzzFactorial(f *testing.F) {
 	for _, n := range []int{-1, 0, 1, 20, MaxFactorial, MaxFactorial + 1, 3000} {
 		f.Add(n)
 	}
-	reached := requireKinds(f, "negative", "float64", "big only")
+	reached := fuzztest.RequireKinds(f, "negative", "float64", "big only")
 	f.Fuzz(func(t *testing.T, n int) {
 		if n < 0 {
 			reached("negative")
 			_, errFloat := Factorial(n)
 			_, errBig := FactorialBig(big.NewInt(int64(n)))
-			if !errors.Is(errFloat, ErrOutOfRange) || !errors.Is(errBig, ErrOutOfRange) {
+			if !errors.Is(errFloat, errs.ErrOutOfRange) || !errors.Is(errBig, errs.ErrOutOfRange) {
 				t.Fatalf("n=%d: errors %v, %v", n, errFloat, errBig)
 			}
 			return
@@ -71,7 +56,7 @@ func FuzzFactorial(f *testing.F) {
 		float, err := Factorial(n)
 		if n > MaxFactorial {
 			reached("big only")
-			if !errors.Is(err, ErrOutOfRange) {
+			if !errors.Is(err, errs.ErrOutOfRange) {
 				t.Fatalf("Factorial(%d) error = %v", n, err)
 			}
 			return
@@ -87,13 +72,13 @@ func FuzzFibonacci(f *testing.F) {
 	for _, n := range []int{-1, 0, 1, 2, 78, MaxFibonacci, MaxFibonacci + 1, 40000} {
 		f.Add(n)
 	}
-	reached := requireKinds(f, "negative", "float64", "big only")
+	reached := fuzztest.RequireKinds(f, "negative", "float64", "big only")
 	f.Fuzz(func(t *testing.T, n int) {
 		if n < 0 {
 			reached("negative")
 			_, errFloat := Fibonacci(n)
 			_, errBig := FibonacciBig(big.NewInt(int64(n)))
-			if !errors.Is(errFloat, ErrOutOfRange) || !errors.Is(errBig, ErrOutOfRange) {
+			if !errors.Is(errFloat, errs.ErrOutOfRange) || !errors.Is(errBig, errs.ErrOutOfRange) {
 				t.Fatalf("n=%d: errors %v, %v", n, errFloat, errBig)
 			}
 			return
@@ -113,7 +98,7 @@ func FuzzFibonacci(f *testing.F) {
 		float, err := Fibonacci(n)
 		if n > MaxFibonacci {
 			reached("big only")
-			if !errors.Is(err, ErrOutOfRange) {
+			if !errors.Is(err, errs.ErrOutOfRange) {
 				t.Fatalf("Fibonacci(%d) error = %v", n, err)
 			}
 			return
@@ -130,7 +115,7 @@ func FuzzGCDAndLCM(f *testing.F) {
 	f.Add([]byte{}, []byte{1}, []byte{5}, false, false)
 	f.Add([]byte{1}, []byte{}, []byte{}, true, false)
 	f.Add([]byte{255, 255, 255, 255, 255, 255, 255, 255, 255}, []byte{1, 0, 0, 0, 0, 0, 0, 0, 0}, []byte{3}, true, true)
-	reached := requireKinds(f, "zero", "negative", "above 64 bits", "shared factor")
+	reached := fuzztest.RequireKinds(f, "zero", "negative", "above 64 bits", "shared factor")
 	f.Fuzz(func(t *testing.T, factor, x, y []byte, negA, negB bool) {
 		// A shared factor makes the divisor interesting; random pairs are mostly coprime.
 		shared := integer(factor, false)
@@ -184,7 +169,7 @@ func FuzzIsPrime(f *testing.F) {
 	f.Add([]byte{0x0f, 0x42, 0x43}, []byte{7})                   // 1000003
 	f.Add([]byte{0x1f, 0xff, 0xff, 0xff}, []byte{0x7f, 0xff})    // large factors
 	f.Add([]byte{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}, []byte{5}) // above 2^64
-	reached := requireKinds(f, "prime", "composite", "below the division limit", "Miller-Rabin", "float64")
+	reached := fuzztest.RequireKinds(f, "prime", "composite", "below the division limit", "Miller-Rabin", "float64")
 	f.Fuzz(func(t *testing.T, x, y []byte) {
 		if len(x) > 32 || len(y) > 32 {
 			return // larger values only make each run slower
@@ -228,7 +213,7 @@ func FuzzIsPrimeFloat(f *testing.F) {
 	for _, n := range []float64{math.NaN(), math.Inf(1), -3, 2.5, 7, 1e6 + 3, 1 << 60} {
 		f.Add(n)
 	}
-	reached := requireKinds(f, "not an integer", "unsafe", "safe integer")
+	reached := fuzztest.RequireKinds(f, "not an integer", "unsafe", "safe integer")
 	f.Fuzz(func(t *testing.T, n float64) {
 		got := IsPrimeFloat(n)
 		switch {

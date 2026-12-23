@@ -6,6 +6,9 @@ import (
 	"math"
 	"math/big"
 	"testing"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 // pow10 is 10^n.
@@ -26,8 +29,8 @@ func TestFactorial(t *testing.T) {
 	})
 	t.Run("given n outside 0..170, when asked, then it is out of range", func(t *testing.T) {
 		for _, n := range []int{-1, 171, math.MinInt, math.MaxInt} {
-			if _, err := Factorial(n); !errors.Is(err, ErrOutOfRange) {
-				t.Errorf("Factorial(%d) error = %v, want ErrOutOfRange", n, err)
+			if _, err := Factorial(n); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("Factorial(%d) error = %v, want errs.ErrOutOfRange", n, err)
 			}
 		}
 	})
@@ -48,20 +51,20 @@ func TestFactorialBig(t *testing.T) {
 	})
 	t.Run("given n outside 0..65000, when asked, then it is out of range", func(t *testing.T) {
 		for _, n := range []*big.Int{big.NewInt(-1), big.NewInt(MaxFactorialBig + 1), new(big.Int).Lsh(big.NewInt(1), 64)} {
-			if _, err := FactorialBig(n); !errors.Is(err, ErrOutOfRange) {
-				t.Errorf("FactorialBig(%v) error = %v, want ErrOutOfRange", n, err)
+			if _, err := FactorialBig(n); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("FactorialBig(%v) error = %v, want errs.ErrOutOfRange", n, err)
 			}
 		}
 	})
 	t.Run("given a magnitude of 10^300000, when asked, then it overflows before the range check", func(t *testing.T) {
 		limit := pow10(300_000)
 		for _, n := range []*big.Int{limit, new(big.Int).Neg(limit)} {
-			if _, err := FactorialBig(n); !errors.Is(err, ErrOverflow) {
-				t.Errorf("FactorialBig(±10^300000) error = %v, want ErrOverflow", err)
+			if _, err := FactorialBig(n); !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("FactorialBig(±10^300000) error = %v, want errs.ErrOverflow", err)
 			}
 		}
-		if _, err := FactorialBig(new(big.Int).Sub(limit, big.NewInt(1))); !errors.Is(err, ErrOutOfRange) {
-			t.Errorf("FactorialBig(10^300000-1) error = %v, want ErrOutOfRange", err)
+		if _, err := FactorialBig(new(big.Int).Sub(limit, big.NewInt(1))); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("FactorialBig(10^300000-1) error = %v, want errs.ErrOutOfRange", err)
 		}
 	})
 	t.Run("given an argument, when computing, then it is left unchanged", func(t *testing.T) {
@@ -73,12 +76,12 @@ func TestFactorialBig(t *testing.T) {
 }
 
 func TestFactorialParity(t *testing.T) {
-	checkParity(t, "factorial", 144, func(args []json.RawMessage) (any, error, bool) {
-		if n, ok := bigArg(args[0]); ok {
+	paritytest.Run(t, recording, "factorial", 144, func(args []json.RawMessage) (any, error, bool) {
+		if n, ok := paritytest.BigArg(args[0]); ok {
 			got, err := FactorialBig(n)
 			return got, err, true
 		}
-		if n, ok := intArg(args[0]); ok {
+		if n, ok := paritytest.IntArg(args[0]); ok {
 			got, err := Factorial(n)
 			return got, err, true
 		}

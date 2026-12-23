@@ -6,6 +6,9 @@ import (
 	"math"
 	"math/big"
 	"testing"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 func TestFibonacci(t *testing.T) {
@@ -23,8 +26,8 @@ func TestFibonacci(t *testing.T) {
 	})
 	t.Run("given n outside 0..1476, when asked, then it is out of range", func(t *testing.T) {
 		for _, n := range []int{-1, 1477, math.MinInt, math.MaxInt} {
-			if _, err := Fibonacci(n); !errors.Is(err, ErrOutOfRange) {
-				t.Errorf("Fibonacci(%d) error = %v, want ErrOutOfRange", n, err)
+			if _, err := Fibonacci(n); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("Fibonacci(%d) error = %v, want errs.ErrOutOfRange", n, err)
 			}
 		}
 	})
@@ -45,25 +48,25 @@ func TestFibonacciBig(t *testing.T) {
 	})
 	t.Run("given n outside 0..1000000, when asked, then it is out of range", func(t *testing.T) {
 		for _, n := range []*big.Int{big.NewInt(-1), big.NewInt(MaxFibonacciBig + 1), new(big.Int).Lsh(big.NewInt(1), 64)} {
-			if _, err := FibonacciBig(n); !errors.Is(err, ErrOutOfRange) {
-				t.Errorf("FibonacciBig(%v) error = %v, want ErrOutOfRange", n, err)
+			if _, err := FibonacciBig(n); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("FibonacciBig(%v) error = %v, want errs.ErrOutOfRange", n, err)
 			}
 		}
 	})
 	t.Run("given a magnitude of 10^300000, when asked, then it overflows", func(t *testing.T) {
-		if _, err := FibonacciBig(pow10(300_000)); !errors.Is(err, ErrOverflow) {
-			t.Errorf("error = %v, want ErrOverflow", err)
+		if _, err := FibonacciBig(pow10(300_000)); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("error = %v, want errs.ErrOverflow", err)
 		}
 	})
 }
 
 func TestFibonacciParity(t *testing.T) {
-	checkParity(t, "fibonacci", 144, func(args []json.RawMessage) (any, error, bool) {
-		if n, ok := bigArg(args[0]); ok {
+	paritytest.Run(t, recording, "fibonacci", 144, func(args []json.RawMessage) (any, error, bool) {
+		if n, ok := paritytest.BigArg(args[0]); ok {
 			got, err := FibonacciBig(n)
 			return got, err, true
 		}
-		if n, ok := intArg(args[0]); ok {
+		if n, ok := paritytest.IntArg(args[0]); ok {
 			got, err := Fibonacci(n)
 			return got, err, true
 		}

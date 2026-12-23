@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math/big"
 	"sync"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 const (
@@ -28,7 +30,7 @@ var factorials = sync.OnceValue(func() *[MaxFactorial + 1]float64 {
 // Factorial returns n! rounded to the nearest float64, for n from 0 to MaxFactorial.
 func Factorial(n int) (float64, error) {
 	if n < 0 || n > MaxFactorial {
-		return 0, fmt.Errorf("%w: factorial of %d; a float64 holds n from 0 to %d", ErrOutOfRange, n, MaxFactorial)
+		return 0, fmt.Errorf("%w: factorial of %d; a float64 holds n from 0 to %d", errs.ErrOutOfRange, n, MaxFactorial)
 	}
 	return factorials()[n], nil
 }
@@ -48,7 +50,7 @@ func index(n *big.Int, fn string, limit int64) (int64, error) {
 		return 0, err
 	}
 	if n.Sign() < 0 || !n.IsInt64() || n.Int64() > limit {
-		return 0, fmt.Errorf("%w: %s needs n from 0 to %d", ErrOutOfRange, fn, limit)
+		return 0, fmt.Errorf("%w: %s needs n from 0 to %d", errs.ErrOutOfRange, fn, limit)
 	}
 	return n.Int64(), nil
 }

@@ -5,6 +5,8 @@ import (
 	"math/big"
 	"math/bits"
 	"sync"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 const (
@@ -27,7 +29,7 @@ var fibonaccis = sync.OnceValue(func() *[MaxFibonacci + 1]float64 {
 // Fibonacci returns F(n) rounded to the nearest float64, with F(0) = 0.
 func Fibonacci(n int) (float64, error) {
 	if n < 0 || n > MaxFibonacci {
-		return 0, fmt.Errorf("%w: fibonacci of %d; a float64 holds n from 0 to %d", ErrOutOfRange, n, MaxFibonacci)
+		return 0, fmt.Errorf("%w: fibonacci of %d; a float64 holds n from 0 to %d", errs.ErrOutOfRange, n, MaxFibonacci)
 	}
 	return fibonaccis()[n], nil
 }

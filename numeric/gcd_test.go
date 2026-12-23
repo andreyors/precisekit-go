@@ -5,6 +5,9 @@ import (
 	"errors"
 	"math/big"
 	"testing"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 func ints(a, b int64) (*big.Int, *big.Int) { return big.NewInt(a), big.NewInt(b) }
@@ -25,8 +28,8 @@ func TestGCD(t *testing.T) {
 	t.Run("given an argument of 10^300000, when asked, then it overflows", func(t *testing.T) {
 		limit, one := pow10(300_000), big.NewInt(1)
 		for _, args := range [][2]*big.Int{{limit, one}, {one, new(big.Int).Neg(limit)}} {
-			if _, err := GCD(args[0], args[1]); !errors.Is(err, ErrOverflow) {
-				t.Errorf("GCD error = %v, want ErrOverflow", err)
+			if _, err := GCD(args[0], args[1]); !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("GCD error = %v, want errs.ErrOverflow", err)
 			}
 		}
 		if got, err := GCD(new(big.Int).Sub(limit, one), one); err != nil || got.Cmp(one) != 0 {
@@ -53,21 +56,21 @@ func TestLCM(t *testing.T) {
 		big1 := pow10(150_000)
 		big2 := new(big.Int).Add(big1, one)
 		for _, args := range [][2]*big.Int{{limit, one}, {one, limit}, {limit, new(big.Int)}, {big1, big2}} {
-			if _, err := LCM(args[0], args[1]); !errors.Is(err, ErrOverflow) {
-				t.Errorf("LCM error = %v, want ErrOverflow", err)
+			if _, err := LCM(args[0], args[1]); !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("LCM error = %v, want errs.ErrOverflow", err)
 			}
 		}
 	})
 }
 
-func TestGCDParity(t *testing.T) { checkParity(t, "gcd", 608, bothBig(GCD)) }
+func TestGCDParity(t *testing.T) { paritytest.Run(t, recording, "gcd", 608, bothBig(GCD)) }
 
-func TestLCMParity(t *testing.T) { checkParity(t, "lcm", 602, bothBig(LCM)) }
+func TestLCMParity(t *testing.T) { paritytest.Run(t, recording, "lcm", 602, bothBig(LCM)) }
 
 func bothBig(fn func(a, b *big.Int) (*big.Int, error)) func([]json.RawMessage) (any, error, bool) {
 	return func(args []json.RawMessage) (any, error, bool) {
-		a, okA := bigArg(args[0])
-		b, okB := bigArg(args[1])
+		a, okA := paritytest.BigArg(args[0])
+		b, okB := paritytest.BigArg(args[1])
 		if !okA || !okB {
 			return nil, nil, false
 		}
@@ -75,3 +78,7 @@ func bothBig(fn func(a, b *big.Int) (*big.Int, error)) func([]json.RawMessage) (
 		return got, err, true
 	}
 }
+
+// recording holds what the original returned for the integer functions, recorded with
+// go-anything v0.5.1.
+const recording = "testdata/parity/integer.jsonl"
