@@ -32,7 +32,23 @@ func TestWordConformance(t *testing.T) {
 	t.Run("given words, spaces, marks and stray bytes, when split, then only letters and numbers make words", func(t *testing.T) {
 		got, like := words("\u0301can't 3.14 __ a_1 \xff!")
 		wantText := []string{"\u0301", "can't", " ", "3.14", " ", "__", " ", "a_1", " ", "\xff", "!"}
-		wantLike := []bool{false, true, false, true, false, false, false, true, false, false, false}
+		wantLike := []bool{false, true, false, true, false, true, false, true, false, false, false}
+		if !slices.Equal(got, wantText) || !slices.Equal(like, wantLike) {
+			t.Errorf("got %+q %v", got, like)
+		}
+	})
+	t.Run("given a lone joiner or letters that only a dictionary could split, when split, then words are as in Node", func(t *testing.T) {
+		got, like := words("_ \u1950.\u1951\u1980 \u19da")
+		wantText := []string{"_", " ", "\u1950.\u1951\u1980", " ", "\u19da"}
+		wantLike := []bool{false, false, true, false, true}
+		if !slices.Equal(got, wantText) || !slices.Equal(like, wantLike) {
+			t.Errorf("got %+q %v", got, like)
+		}
+	})
+	t.Run("given Hangul syllables and ideographs, when split, then they join as in Node", func(t *testing.T) {
+		got, like := words("\uac00\uac01a_\uac00\u0301\uac00\u3006\u3006")
+		wantText := []string{"\uac00\uac01", "a_", "\uac00\u0301", "\uac00", "\u3006", "\u3006"}
+		wantLike := []bool{true, true, true, true, true, true}
 		if !slices.Equal(got, wantText) || !slices.Equal(like, wantLike) {
 			t.Errorf("got %+q %v", got, like)
 		}
