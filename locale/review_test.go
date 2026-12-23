@@ -78,12 +78,14 @@ func TestLongFractionalSeconds(t *testing.T) {
 func TestDurationCost(t *testing.T) {
 	t.Run("Given a long fraction and many parts, When read, Then memory stays linear in the text", func(t *testing.T) {
 		text := "0." + strings.Repeat("1", 20000) + "ms" + strings.Repeat("1ms", 2000)
+		// The race detector makes regexp drop its pooled buffers, so the bound is loose: the
+		// quadratic sum this guards against took 3800 bytes for each byte of text.
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
 		got, err := ParseDuration(text)
 		runtime.ReadMemStats(&after)
 		want(t, got, err, 2000)
-		if used := after.TotalAlloc - before.TotalAlloc; used > 100*uint64(len(text)) {
+		if used := after.TotalAlloc - before.TotalAlloc; used > 1500*uint64(len(text)) {
 			t.Fatalf("allocated %d bytes for %d bytes of text", used, len(text))
 		}
 	})
