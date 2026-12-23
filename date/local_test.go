@@ -9,12 +9,19 @@ import (
 	"github.com/andreyors/precisekit-go/errs"
 )
 
+// zones keeps loaded zones, because the recordings name the same ones thousands of times.
+var zones = map[string]*time.Location{}
+
 func zone(t *testing.T, name string) *time.Location {
 	t.Helper()
+	if loc, ok := zones[name]; ok {
+		return loc
+	}
 	loc, err := time.LoadLocation(name)
 	if err != nil {
 		t.Fatal(err)
 	}
+	zones[name] = loc
 	return loc
 }
 
