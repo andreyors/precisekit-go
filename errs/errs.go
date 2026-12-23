@@ -22,6 +22,10 @@ var (
 	ErrCircuitOpen     = errors.New("precisekit: circuit open")
 )
 
+// ErrNoResult is the failure of a callback or source that ended its goroutine instead of
+// returning, as runtime.Goexit and t.FailNow do. precisekit has no code for it.
+var ErrNoResult = errors.New("precisekit: ended without returning")
+
 var byCode = map[string]error{
 	"ERR_INVALID_NUMBER":    ErrInvalidNumber,
 	"ERR_NOT_INTEGER":       ErrNotInteger,
