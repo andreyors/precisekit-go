@@ -1,12 +1,14 @@
 package locale
 
 import (
+	"errors"
 	"math/big"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
 
@@ -274,7 +276,7 @@ func (f *numberFormat) write(r rounded) string {
 func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	n := number{neg: value.Signbit()}
 	// Intl reads its input as a double first, so what rounds to infinity shows as infinity.
-	if _, err := value.Float64(); err != nil && value.Exponent() > 0 {
+	if _, err := value.Float64(); errors.Is(err, errs.ErrOverflow) {
 		n.text = "∞"
 		return n, nil
 	}
