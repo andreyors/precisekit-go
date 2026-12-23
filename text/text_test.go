@@ -107,3 +107,21 @@ func TestLimits(t *testing.T) {
 		}
 	})
 }
+
+func TestDiacriticRanges(t *testing.T) {
+	t.Run("given the ends of each block of accents, when removed, then only its marks go", func(t *testing.T) {
+		for _, mark := range []rune{
+			0x0300, 0x0301, 0x036f, 0x1ab0, 0x1ab1, 0x1aff, 0x1dc0, 0x1dc1, 0x1dff,
+			0x20d0, 0x20d1, 0x20ff, 0xfe20, 0xfe21, 0xfe2f,
+		} {
+			if got := RemoveDiacritics("x" + string(mark)); got != "x" {
+				t.Errorf("mark %U is kept: %+q", mark, got)
+			}
+		}
+		for _, next := range []rune{0x0370, 0x1b00, 0x2100, 0xfe30} {
+			if got := RemoveDiacritics("x" + string(next)); got != "x"+string(next) {
+				t.Errorf("%U is not kept: %+q", next, got)
+			}
+		}
+	})
+}

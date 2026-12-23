@@ -229,3 +229,12 @@ func TestScenarios(t *testing.T) {
 		}
 	})
 }
+
+func TestErrorMessage(t *testing.T) {
+	t.Run("given nested and pathless issues, when printed, then paths are dotted", func(t *testing.T) {
+		err := &Error{Issues: []Issue{{Path: []any{"a", 0, "b"}, Code: "X"}, {Code: "Y"}}}
+		if got, want := err.Error(), "normalize: a.0.b X; Y"; got != want {
+			t.Errorf("Error() = %q, want %q", got, want)
+		}
+	})
+}

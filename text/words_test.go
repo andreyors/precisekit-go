@@ -33,8 +33,8 @@ func TestCountWords(t *testing.T) {
 		})
 	})
 	t.Run("given a script that needs a dictionary, when counted, then an error is returned", func(t *testing.T) {
-		for _, text := range []string{"ภาษาไทย", "ລາວ", "ខ្មែរ", "မြန်မာ", "中文", "かな", "カタカナ", "a ー", "ｱｲｳ"} {
-			if n, err := CountWords(text); !errors.Is(err, errs.ErrInvalidArgValue) {
+		for _, text := range []string{"ภาษาไทย", "ລາວ", "ខ្មែរ", "မြန်မာ", "中文", "かな", "カタカナ", "a ー", "ｱｲｳ", "\uff70", "\uff9e", "\uff9f"} {
+			if n, err := CountWords(text); n != 0 || !errors.Is(err, errs.ErrInvalidArgValue) {
 				t.Errorf("CountWords(%q) = %d, %v", text, n, err)
 			}
 		}
