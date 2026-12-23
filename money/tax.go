@@ -79,10 +79,6 @@ func ApplyDiscount(amount decimal.Decimal, discount Discount, o Options) (Discou
 	if err != nil {
 		return DiscountResult{}, err
 	}
-	// Rounding can lift a discount that is not above the amount over its minor units.
-	if reduction.Cmp(units) > 0 {
-		return DiscountResult{}, outOfRange("discount exceeds the original amount")
-	}
 	text, err := renderAll(digits, units, reduction, new(big.Int).Sub(units, reduction))
 	if err != nil {
 		return DiscountResult{}, err
