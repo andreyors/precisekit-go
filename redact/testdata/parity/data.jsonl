@@ -1,0 +1,911 @@
+{"fn":"$meta","node":"26.15.1","icu":"78.3","tz":"2026e","unicode":"17.0"}
+{"fn":"redactSensitiveFields","args":[{"password":"secret","user":{"PASSWORD":"x","name":"n"}},{"keys":["password"]}],"ok":{"password":"[REDACTED]","user":{"PASSWORD":"[REDACTED]","name":"n"}}}
+{"fn":"redactSensitiveFields","args":[{"password":"secret","PASSWORD":"x"},{"keys":["password"],"caseSensitive":true}],"ok":{"password":"[REDACTED]","PASSWORD":"x"}}
+{"fn":"redactSensitiveFields","args":[[1,2,3],{"keys":["1"]}],"ok":[1,"[REDACTED]",3]}
+{"fn":"redactSensitiveFields","args":[[1,2,3],{"keys":["length"]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[1],{"keys":["length"],"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"length":1},{"keys":["length"]}],"ok":{"length":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[1,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":[]}],"ok":1}
+{"fn":"redactSensitiveFields","args":["s",{"patterns":[]}],"ok":"s"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["token","σ"],"patterns":[["^pass",""],["a","g"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"σ":{"0":[{"a":{"$bigint":"1"},"b":{"$num":"NaN"},"Σ":""}],"Password":{"$num":"-0"}}},{"keys":["__proto__"],"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["b","y"],["th$",""]],"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["0"],"patterns":[["^pass",""]],"replacement":"x"}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[{}],{"keys":[],"patterns":[["th$",""]],"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"0":[{"1":{"$bigint":"1"},"token":-1},{"$num":"NaN"},1],"a":{"$bigint":"1"},"token":{}},1.5],{"patterns":[["b","y"]],"caseSensitive":false,"replacement":"x"}],"ok":[{"0":[{"1":{"$bigint":"1"},"token":-1},{"$num":"NaN"},1],"a":{"$bigint":"1"},"token":{}},1.5]}
+{"fn":"redactSensitiveFields","args":["",{"keys":["length"],"patterns":[["TOK","i"],["th$",""]]}],"ok":""}
+{"fn":"redactSensitiveFields","args":["x",{"keys":[],"patterns":[["a","g"]]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["İ","οδοσ"],"caseSensitive":true,"replacement":""}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["0","TOKEN"],"patterns":[["th$",""]],"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["1"],"replacement":"x","mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["0"],"patterns":[["th$",""]],"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"length":{}},{"keys":["οδοσ","0"],"patterns":[["^\\d+$",""]]}],"ok":{"length":{}}}
+{"fn":"redactSensitiveFields","args":["",{"keys":["Password"],"patterns":[["^pass",""],["b","y"]],"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδοσ","Σ"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["οδοσ"],"patterns":[["th$",""],["TOK","i"]],"caseSensitive":false,"mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"σ":{"$num":"NaN"}},{"keys":[],"replacement":""}],"ok":{"σ":{"$num":"NaN"}}}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["^\\d+$",""],["TOK","i"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":["x",{"keys":[],"caseSensitive":true}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["İ","token"],"patterns":[["th$",""],["^pass",""]],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"1":{"$bigint":"1180591620717411303424"},"__proto__":{"Σ":[],"οδοσ":{}}},{"keys":["1"],"patterns":[["TOK","i"],["TOK","i"]],"replacement":""}],"ok":{"1":"","__proto__":{"Σ":[],"οδοσ":{}}}}
+{"fn":"redactSensitiveFields","args":[1.5,{"patterns":[["a","g"]],"mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"replacement":"*"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["b","y"],["^\\d+$",""]],"mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"password":false,"İ":{"a":"x","token":{}}},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":{"$bigint":"1180591620717411303424"}},{"keys":["0","0"],"patterns":[["a","g"]],"caseSensitive":true,"replacement":"x","mask":true}],"ok":{"Password":"Password:***"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["οδος","password"],"patterns":[["TOK","i"]],"caseSensitive":false,"mask":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["σ","Σ"],"caseSensitive":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["İ"],"caseSensitive":false,"mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[[],{"length":{"1":null,"Password":{"$num":"-0"},"οδοσ":{"ΟΔΟΣ":1,"οδοσ":false}},"token":{"a":""}},{"$num":"-0"}],{"patterns":[["th$",""]],"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Password","Password"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[[""],{"keys":[],"patterns":[["^pass",""],["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":[]},{"keys":["password"],"replacement":"x"}],"ok":{"Password":"x"}}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"patterns":[["TOK","i"],["b","y"]]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"length":{"$bigint":"1180591620717411303424"},"password":0},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[["x"],{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[[{"$num":"NaN"}],"abc"],{"keys":[]}],"ok":[[{"$num":"NaN"}],"abc"]}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["οδοσ","İ"],"replacement":""}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["1","password"],"patterns":[["a","g"]]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[["",[[],[[1.5,1.5,-1],{}]]],{"keys":["Σ","__proto__"],"caseSensitive":false}],"ok":["",[[],[[1.5,1.5,-1],{}]]]}
+{"fn":"redactSensitiveFields","args":[{"password":{"1":{"İ":1,"ΟΔΟΣ":{"$bigint":"1"}},"Password":-1,"__proto__":{"οδος":{},"οδοσ":1}},"ΟΔΟΣ":{}},{"patterns":[["^pass",""],["^\\d+$",""]]}],"ok":{"password":"[REDACTED]","ΟΔΟΣ":{}}}
+{"fn":"redactSensitiveFields","args":[{"1":{"$num":"NaN"}},{"keys":["ΟΔΟΣ","İ"],"replacement":""}],"ok":{"1":{"$num":"NaN"}}}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["^\\d+$",""]],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[{"a":1.5},{"__proto__":{"Password":-1,"b":{"TOKEN":{"$num":"NaN"}},"οδοσ":{"0":{"$bigint":"1"},"b":{"$num":"-0"},"Σ":{"$num":"NaN"}}},"Σ":[{"TOKEN":false,"σ":{"$num":"NaN"}},{"a":"abc","password":null,"Σ":0}],"οδος":{"ΟΔΟΣ":"x","Σ":{"1":1,"__proto__":null,"b":1.5}}}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["0"]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["b"],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"length":{"length":{"b":0,"token":{},"ΟΔΟΣ":{}},"İ":""},"password":1.5},{"keys":["password","σ"],"replacement":""}],"ok":{"length":{"length":{"b":0,"token":{},"ΟΔΟΣ":{}},"İ":""},"password":""}}
+{"fn":"redactSensitiveFields","args":[{"password":{"$num":"NaN"},"ΟΔΟΣ":{"$num":"-0"}},{"keys":["οδος","a"],"patterns":[["th$",""]]}],"ok":{"password":{"$num":"NaN"},"ΟΔΟΣ":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[[],{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["1","Σ"],"patterns":[["b","y"],["th$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":{"a":false,"İ":"","οδοσ":{"1":"","Password":0}},"ΟΔΟΣ":[],"Σ":{"__proto__":1.5}},{"keys":[]}],"ok":{"Password":{"a":false,"İ":"","οδοσ":{"1":"","Password":0}},"ΟΔΟΣ":[],"Σ":{"__proto__":1.5}}}
+{"fn":"redactSensitiveFields","args":[{"1":{}},{"keys":["οδοσ","a"],"replacement":"x","mask":true}],"ok":{"1":{}}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["οδοσ","οδος"],"replacement":"*"}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":["abc"],"σ":{"password":{"b":[""],"İ":{"$bigint":"1"}},"ΟΔΟΣ":"x"}},{"keys":["İ","Σ"],"caseSensitive":false,"replacement":"*"}],"ok":{"οδοσ":["abc"],"σ":"*"}}
+{"fn":"redactSensitiveFields","args":[[[{"İ":[true,1.5,1.5],"σ":1.5},{"$num":"NaN"}],[{"a":{"οδοσ":""},"length":{"$bigint":"1180591620717411303424"}},{"a":{"$num":"-0"},"length":{"$num":"-0"}}]],{"caseSensitive":false,"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"b":"abc","length":{"$num":"-0"},"password":"abc"},{"keys":["Σ"]}],"ok":{"b":"abc","length":{"$num":"-0"},"password":"abc"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["__proto__"],"caseSensitive":false,"replacement":"x"}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{"$bigint":"1"},"οδος":[[[""],null,""],{"$num":"-0"},true]},{"keys":[],"caseSensitive":true}],"ok":{"__proto__":{"$bigint":"1"},"οδος":[[[""],null,""],{"$num":"-0"},true]}}
+{"fn":"redactSensitiveFields","args":[[[],{"length":false},false],{"patterns":[["^\\d+$",""],["^pass",""]],"replacement":""}],"ok":["","",""]}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["οδος","0"],"patterns":[["a","g"],["th$",""]],"replacement":""}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"password":{},"İ":1,"οδοσ":{"password":{},"token":{"$num":"NaN"},"ΟΔΟΣ":null}},{"patterns":[["^\\d+$",""]]}],"ok":{"password":{},"İ":1,"οδοσ":{"password":{},"token":{"$num":"NaN"},"ΟΔΟΣ":null}}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{},"οδοσ":1},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["Σ"],"patterns":[["^\\d+$",""]]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[null,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[[{"ΟΔΟΣ":{"0":1.5,"__proto__":{"$num":"-0"}},"σ":[-1]}]],{"keys":["οδοσ"]}],"ok":[[{"ΟΔΟΣ":{"0":1.5,"__proto__":{"$num":"-0"}},"σ":[-1]}]]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"token":[null,{"__proto__":{"$num":"-0"},"b":false,"οδος":[]}],"Σ":{"0":{"ΟΔΟΣ":true,"οδος":[]},"İ":{"Password":"","TOKEN":{"Password":1,"token":-1,"İ":1.5},"οδοσ":[{"$bigint":"1"},{"$num":"NaN"},-1]}}},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["Σ","σ"],"replacement":""}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{"οδος":[]},{"keys":["ΟΔΟΣ","οδος"],"patterns":[["TOK","i"],["^\\d+$",""]]}],"ok":{"οδος":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[[],{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{"$bigint":"1"}},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"length":{"$bigint":"1"},"οδοσ":1,"σ":-1},{"keys":["token","a"],"caseSensitive":true}],"ok":{"length":{"$bigint":"1"},"οδοσ":1,"σ":-1}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["οδος","Password"],"patterns":[["a","g"],["b","y"]],"mask":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[{"a":{"a":[{"$num":"-0"}],"οδοσ":["x"]},"ΟΔΟΣ":1.5},"abc",true],{"keys":["οδοσ"]}],"ok":[{"a":{"a":[{"$num":"-0"}],"οδοσ":"[REDACTED]"},"ΟΔΟΣ":1.5},"abc",true]}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["length","Password"]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["b"],"patterns":[["^pass",""],["TOK","i"]]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["b"]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["Σ","token"],"patterns":[["^pass",""]]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[true,{},true],{"keys":["b","ΟΔΟΣ"],"patterns":[["TOK","i"]]}],"ok":[true,{},true]}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["TOKEN"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"replacement":"*","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":1.5},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"patterns":[["b","y"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"patterns":[["^pass",""]],"caseSensitive":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[["x",{"Password":{"token":{}},"a":[{"0":{"$bigint":"1180591620717411303424"},"Password":{"$num":"-0"},"length":1}],"length":1.5},null],{"keys":["0","Σ"],"patterns":[["a","g"]],"mask":true}],"ok":["0:***",{"Password":"Password:***","a":"a:***","length":1.5},null]}
+{"fn":"redactSensitiveFields","args":[[null,[{}]],{"keys":[],"caseSensitive":false}],"ok":[null,[{}]]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδος"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":1.5,"σ":["abc",{"Σ":[]},{"$bigint":"1"}]},{"keys":["σ","token"],"caseSensitive":true,"replacement":"","mask":true}],"ok":{"__proto__":1.5,"σ":"σ:***"}}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["^pass",""],["^\\d+$",""]],"mask":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[[{"b":{"length":0}},{"1":null,"token":{"length":{"Σ":null}},"σ":"abc"},{"Password":false,"password":true}],{"keys":["οδος","σ"]}],"ok":[{"b":{"length":0}},{"1":null,"token":{"length":{"Σ":"[REDACTED]"}},"σ":"[REDACTED]"},{"Password":false,"password":true}]}
+{"fn":"redactSensitiveFields","args":[1.5,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["ΟΔΟΣ"],"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["σ","Password"],"patterns":[["th$",""]],"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":["",{"keys":[]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[{"__proto__":[{"a":true},1.5],"token":{"TOKEN":{"$bigint":"1"}},"σ":{}},{"σ":{"Σ":{"$num":"NaN"}}},[{"__proto__":["",null,{"$num":"NaN"}],"b":{"b":true,"token":0,"İ":null},"οδος":[]},"abc"]],{"keys":["password"],"patterns":[["^\\d+$",""]],"replacement":""}],"ok":["","",""]}
+{"fn":"redactSensitiveFields","args":[true,{"caseSensitive":true,"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"$bigint":"1"},"ΟΔΟΣ":{"$num":"NaN"},"οδοσ":{"Σ":null,"οδος":{"length":[1.5,"abc",{"$num":"NaN"}]}}},{"keys":["Password","οδος"],"caseSensitive":false,"mask":true}],"ok":{"TOKEN":{"$bigint":"1"},"ΟΔΟΣ":"ΟΔΟΣ:***","οδοσ":{"Σ":null,"οδος":"οδος:***"}}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["οδοσ","0"],"patterns":[["^\\d+$",""],["^pass",""]],"caseSensitive":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["ΟΔΟΣ"],"patterns":[["TOK","i"]],"caseSensitive":true}],"ok":0}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"replacement":"x","mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{},{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"İ":[[false],[{"0":1.5,"οδος":null},-1,[]]]},{"keys":[],"mask":true}],"ok":{"İ":[[false],[{"0":1.5,"οδος":null},-1,[]]]}}
+{"fn":"redactSensitiveFields","args":[[[],{"$bigint":"1"}],{"keys":[],"patterns":[["b","y"],["^pass",""]],"replacement":"x","mask":true}],"ok":[[],{"$bigint":"1"}]}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["th$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["password"],"replacement":"*"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[["abc",1],{"keys":[],"caseSensitive":true}],"ok":["abc",1]}
+{"fn":"redactSensitiveFields","args":["x",{"patterns":[["th$",""]],"mask":true}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[[{"TOKEN":false,"__proto__":{"$num":"-0"},"a":"abc"},"abc",{"Password":"","password":true,"οδος":{}}],{"keys":["οδος"],"mask":true}],"ok":[{"TOKEN":false,"__proto__":{"$num":"-0"},"a":"abc"},"abc",{"Password":"","password":true,"οδος":"οδος:***"}]}
+{"fn":"redactSensitiveFields","args":["",{"keys":["b","İ"],"replacement":"x"}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"οδος":{"$num":"-0"}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"patterns":[["^pass",""],["a","g"]]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["οδος"],"patterns":[["b","y"],["^\\d+$",""]],"replacement":"*"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"σ":1},{"keys":["İ"],"caseSensitive":true}],"ok":{"σ":1}}
+{"fn":"redactSensitiveFields","args":[{"1":"abc","length":{"$bigint":"1180591620717411303424"}},{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["TOKEN","b"]}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{"password":{},"οδος":{"1":[]}},{"keys":["b"]}],"ok":{"password":{},"οδος":{"1":[]}}}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"patterns":[["^\\d+$",""],["^\\d+$",""]],"caseSensitive":false}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["Password","οδος"],"caseSensitive":false}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"patterns":[["TOK","i"],["th$",""]],"replacement":""}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[[{"TOKEN":{"1":[{"$bigint":"1"},true],"Σ":{"__proto__":null,"οδοσ":null,"σ":null}},"token":[[{"$bigint":"1"},{"$num":"-0"},0],{"1":0,"TOKEN":{"$num":"-0"},"__proto__":{"$num":"-0"}},[0]],"σ":1}],{"keys":["οδοσ"]}],"ok":[{"TOKEN":{"1":[{"$bigint":"1"},true],"Σ":{"__proto__":null,"οδοσ":"[REDACTED]","σ":null}},"token":[[{"$bigint":"1"},{"$num":"-0"},0],{"1":0,"TOKEN":{"$num":"-0"},"__proto__":{"$num":"-0"}},[0]],"σ":1}]}
+{"fn":"redactSensitiveFields","args":[{"password":[-1,{"ΟΔΟΣ":null,"Σ":{},"οδοσ":{"$bigint":"1"}},{}],"οδος":0,"οδοσ":{"$bigint":"1"}},{"keys":["token"],"replacement":"*","mask":true}],"ok":{"password":[-1,{"ΟΔΟΣ":null,"Σ":{},"οδοσ":{"$bigint":"1"}},{}],"οδος":0,"οδοσ":{"$bigint":"1"}}}
+{"fn":"redactSensitiveFields","args":[{"Password":{"σ":null}},{"keys":[]}],"ok":{"Password":{"σ":null}}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[],"caseSensitive":true,"mask":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"token":false},{"keys":["0"]}],"ok":{"token":false}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["__proto__"],"caseSensitive":true,"replacement":""}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[{"0":[]}],{"keys":[],"caseSensitive":false}],"ok":[{"0":[]}]}
+{"fn":"redactSensitiveFields","args":[[{"Password":[["abc",{"$num":"-0"}],{"0":"abc","password":{"$num":"-0"}}],"length":{"$bigint":"1"}},{"$bigint":"1"}],{"keys":[],"replacement":"x"}],"ok":[{"Password":[["abc",{"$num":"-0"}],{"0":"abc","password":{"$num":"-0"}}],"length":{"$bigint":"1"}},{"$bigint":"1"}]}
+{"fn":"redactSensitiveFields","args":[{"0":[{"$bigint":"1180591620717411303424"}],"ΟΔΟΣ":true,"σ":false},{"keys":["ΟΔΟΣ","οδοσ"],"patterns":[["b","y"],["^pass",""]]}],"ok":{"0":[{"$bigint":"1180591620717411303424"}],"ΟΔΟΣ":"[REDACTED]","σ":false}}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":false,"__proto__":{"0":-1},"length":null},{"keys":["0"],"patterns":[["TOK","i"],["b","y"]],"caseSensitive":false,"replacement":"*"}],"ok":{"TOKEN":"*","__proto__":{"0":"*"},"length":null}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["b","y"]],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"length":{"b":[]},"οδος":{"ΟΔΟΣ":[[],null,{}],"οδοσ":false,"σ":{"$bigint":"1180591620717411303424"}},"οδοσ":[[{"σ":"x"}],[[{"$num":"NaN"},-1]]]},{"keys":[],"patterns":[["a","g"],["th$",""]],"replacement":""}],"ok":{"length":"","οδος":{"ΟΔΟΣ":[],"οδοσ":false,"σ":{"$bigint":"1180591620717411303424"}},"οδοσ":[]}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"patterns":[["a","g"],["a","g"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["b"]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["0"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[{"$bigint":"1180591620717411303424"}],{"keys":["0"]}],"ok":["[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[{"b":[["x",true,{"a":{"$num":"-0"},"σ":1}],[[]],null],"Σ":{"b":-1}},{"keys":[],"patterns":[["a","g"]],"replacement":"x"}],"ok":{"b":[["x",true,{"a":"x","σ":1}],[[]],null],"Σ":{"b":-1}}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["σ"],"caseSensitive":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[0,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["length","TOKEN"],"patterns":[["th$",""],["^\\d+$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["TOK","i"],["a","g"]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{},{"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":0,"ΟΔΟΣ":true},{"patterns":[["^pass",""]],"caseSensitive":false}],"ok":{"TOKEN":0,"ΟΔΟΣ":true}}
+{"fn":"redactSensitiveFields","args":[{"1":null,"password":""},{"keys":["Σ","σ"],"caseSensitive":true,"replacement":"x"}],"ok":{"1":null,"password":""}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["token","ΟΔΟΣ"],"patterns":[["th$",""]],"caseSensitive":false}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"0":{"length":[]},"TOKEN":1.5},"token":[{"$bigint":"1"},[{"$bigint":"1180591620717411303424"},null]]},{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":["a"],"patterns":[["b","y"]],"caseSensitive":false,"replacement":"*"}],"ok":""}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[],"caseSensitive":false}],"ok":null}
+{"fn":"redactSensitiveFields","args":[1,{"keys":[],"mask":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":["",{"patterns":[["a","g"]],"replacement":""}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"Password":{"TOKEN":null,"ΟΔΟΣ":{},"σ":{"$bigint":"1180591620717411303424"}},"İ":{"Password":{},"token":{"$bigint":"1180591620717411303424"},"İ":[{},{"token":1,"σ":0},{"TOKEN":1}]},"Σ":{"$num":"-0"}},{"keys":["length"],"caseSensitive":true,"replacement":"x","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"length":{"$bigint":"1"},"σ":{"b":null,"password":null,"İ":0}},{"keys":["οδος"],"patterns":[["TOK","i"],["^\\d+$",""]]}],"ok":{"length":{"$bigint":"1"},"σ":{"b":null,"password":null,"İ":0}}}
+{"fn":"redactSensitiveFields","args":[{"1":{"1":{},"__proto__":-1},"οδοσ":{"$num":"-0"},"σ":[]},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["password","password"],"patterns":[["^\\d+$",""],["b","y"]],"replacement":"x"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["οδος","οδοσ"],"caseSensitive":false,"replacement":"x"}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"İ":["x",{"1":"abc","length":"abc"}]},{"keys":["Σ","password"],"patterns":[["^pass",""]],"replacement":""}],"ok":{"İ":["x",{"1":"abc","length":"abc"}]}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["ΟΔΟΣ"],"patterns":[["a","g"],["TOK","i"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["Σ"],"patterns":[["TOK","i"],["a","g"]],"replacement":""}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["^pass",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["0","1"],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"0":[false]},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"patterns":[["b","y"],["a","g"]],"replacement":""}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["TOK","i"]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"a":{"$num":"NaN"},"length":{"$num":"NaN"},"οδοσ":null},{"keys":["İ","a"],"patterns":[["b","y"],["b","y"]],"replacement":""}],"ok":{"a":"","length":{"$num":"NaN"},"οδοσ":null}}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"},{"$bigint":"1"},{"$num":"-0"}],{"keys":[],"replacement":"x"}],"ok":[{"$num":"NaN"},{"$bigint":"1"},{"$num":"-0"}]}
+{"fn":"redactSensitiveFields","args":[1.5,{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["οδος"],"caseSensitive":false}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"__proto__":"","b":"x","Σ":{"__proto__":{},"token":[{"$bigint":"1180591620717411303424"},{}],"σ":[false,{},{}]}},{"keys":[]}],"ok":{"__proto__":"","b":"x","Σ":{"__proto__":{},"token":[{"$bigint":"1180591620717411303424"},{}],"σ":[false,{},{}]}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"caseSensitive":false}],"ok":false}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["Password","password"],"replacement":""}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["password"],"caseSensitive":false}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":[]}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":["",{"keys":["b","b"],"patterns":[["th$",""]],"replacement":"*"}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[],{"caseSensitive":true,"replacement":"*","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"patterns":[["^\\d+$",""]],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[1,{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["ΟΔΟΣ"],"patterns":[["^pass",""],["a","g"]],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"Σ":""},{"keys":["TOKEN"],"caseSensitive":false,"replacement":"*"}],"ok":{"Σ":""}}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"caseSensitive":true,"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"1":false,"οδοσ":-1},{"keys":[]}],"ok":{"1":false,"οδοσ":-1}}
+{"fn":"redactSensitiveFields","args":[{"οδος":[{}]},{"patterns":[["TOK","i"],["^pass",""]]}],"ok":{"οδος":[{}]}}
+{"fn":"redactSensitiveFields","args":[{"0":[],"password":0,"οδος":[{"__proto__":[{"$bigint":"1180591620717411303424"},{"$num":"-0"},1],"token":{"$num":"-0"},"οδος":[false,{"$bigint":"1180591620717411303424"}]}]},{"keys":[],"mask":true}],"ok":{"0":[],"password":0,"οδος":[{"__proto__":[{"$bigint":"1180591620717411303424"},{"$num":"-0"},1],"token":{"$num":"-0"},"οδος":[false,{"$bigint":"1180591620717411303424"}]}]}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["a","Password"],"patterns":[["th$",""],["^\\d+$",""]]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["password"],"patterns":[["^\\d+$",""],["b","y"]]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["b","οδος"]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[-1],{"keys":["οδος","__proto__"],"patterns":[["b","y"]],"replacement":""}],"ok":[-1]}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"}],{"keys":["a","οδος"]}],"ok":[{"$num":"NaN"}]}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["__proto__","password"],"patterns":[["^pass",""],["^pass",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["TOK","i"],["a","g"]]}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["0","TOKEN"],"patterns":[["th$",""]],"caseSensitive":false,"replacement":"x"}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[[{"$num":"NaN"},false],{"οδοσ":[null]}],{"keys":[],"replacement":"*"}],"ok":[[{"$num":"NaN"},false],{"οδοσ":[null]}]}
+{"fn":"redactSensitiveFields","args":[[{},{"0":{"$num":"NaN"}},[{},{"$num":"NaN"},[{"TOKEN":0,"__proto__":1,"token":true},{"$num":"NaN"}]]],{"keys":[]}],"ok":[{},{"0":{"$num":"NaN"}},[{},{"$num":"NaN"},[{"TOKEN":0,"__proto__":1,"token":true},{"$num":"NaN"}]]]}
+{"fn":"redactSensitiveFields","args":[[{"length":{"İ":"abc"},"οδος":{"0":{"$bigint":"1"},"1":[],"password":{"length":{"$num":"NaN"},"ΟΔΟΣ":-1}}},{"$num":"NaN"},{"token":"x"}],{"keys":["length","length"]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["x",{"patterns":[["^pass",""],["th$",""]]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"b":"abc","Σ":{"1":"","Σ":{"TOKEN":1.5,"__proto__":1.5,"Σ":{"$bigint":"1180591620717411303424"}}}},"Σ":false,"σ":[]},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":[]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["password","__proto__"],"caseSensitive":false,"replacement":"x"}],"ok":null}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["TOKEN","0"],"patterns":[["TOK","i"]],"mask":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[],"caseSensitive":false}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Password"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"$num":"-0"},"οδος":[{"TOKEN":null},"abc",null],"οδοσ":"abc"},{"patterns":[["a","g"]]}],"ok":{"ΟΔΟΣ":{"$num":"-0"},"οδος":[{"TOKEN":null},"abc",null],"οδοσ":"abc"}}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["^pass",""],["b","y"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"1":{"$num":"-0"},"a":{"$bigint":"1180591620717411303424"}},{"keys":["b"],"replacement":"x"}],"ok":{"1":{"$num":"-0"},"a":{"$bigint":"1180591620717411303424"}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["TOKEN"],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["password","ΟΔΟΣ"],"patterns":[["b","y"],["^pass",""]],"caseSensitive":true,"replacement":"x"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[[{"$bigint":"1"},[1,[[-1,-1,0]],{}]],{"keys":["__proto__"],"patterns":[["a","g"]],"replacement":""}],"ok":[{"$bigint":"1"},[1,[[-1,-1,0]],{}]]}
+{"fn":"redactSensitiveFields","args":[{"1":1.5,"token":{"$num":"-0"}},{"patterns":[["a","g"],["b","y"]],"replacement":""}],"ok":{"1":1.5,"token":{"$num":"-0"}}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"patterns":[["^\\d+$",""],["^\\d+$",""]],"caseSensitive":false}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["token","password"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"token":1},{"keys":[]}],"ok":{"token":1}}
+{"fn":"redactSensitiveFields","args":[{"b":[{"1":null,"Password":true,"a":true},[{"1":"abc"},[]],-1]},{"keys":["__proto__","a"],"replacement":"*"}],"ok":{"b":[{"1":null,"Password":true,"a":"*"},[{"1":"abc"},[]],-1]}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["Password","İ"],"caseSensitive":false,"replacement":"x"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["b"],"caseSensitive":false,"replacement":""}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{"0":{"b":{"$num":"-0"}}},{"keys":["Password","b"]}],"ok":{"0":{"b":"[REDACTED]"}}}
+{"fn":"redactSensitiveFields","args":[{"İ":"abc"},{"keys":[],"mask":true}],"ok":{"İ":"abc"}}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"caseSensitive":true,"replacement":"*","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{"ΟΔΟΣ":[{"a":null,"password":null,"ΟΔΟΣ":{"$num":"-0"}},null,[]]}},{"keys":["0"]}],"ok":{"1":{"ΟΔΟΣ":["[REDACTED]",null,[]]}}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":[],"patterns":[["^pass",""]]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":[{"$bigint":"1180591620717411303424"},{"password":{},"οδος":[null]},{"$bigint":"1180591620717411303424"}],"token":[{"token":false,"ΟΔΟΣ":[true]},false,false]},{"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"caseSensitive":false,"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":"x"},{"keys":["password","a"]}],"ok":{"TOKEN":"x"}}
+{"fn":"redactSensitiveFields","args":[[1.5,false],{"keys":["οδος"],"patterns":[["^pass",""]],"caseSensitive":false,"mask":true}],"ok":[1.5,false]}
+{"fn":"redactSensitiveFields","args":[["x"],{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"replacement":"*"}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[[{"0":["x",{"$num":"NaN"}],"Σ":[],"οδοσ":""}],{"$num":"NaN"},{"1":{"$num":"NaN"},"b":["x"],"οδος":{"token":0,"Σ":0,"οδοσ":{}}}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":"abc","token":"abc"},{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["0","Password"],"patterns":[["th$",""],["^pass",""]]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["Σ","σ"],"mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[],"patterns":[["^\\d+$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"Password":"x","__proto__":{"οδοσ":{"Password":{"$num":"-0"},"a":true}}},{"keys":[],"caseSensitive":false}],"ok":{"Password":"x","__proto__":{"οδοσ":{"Password":{"$num":"-0"},"a":true}}}}
+{"fn":"redactSensitiveFields","args":[{"0":1.5,"İ":{"$bigint":"1180591620717411303424"}},{"keys":["b"],"mask":true}],"ok":{"0":1.5,"İ":{"$bigint":"1180591620717411303424"}}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["σ","οδος"],"caseSensitive":true,"mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["οδος","0"]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["Σ"],"caseSensitive":true}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"token":{"__proto__":{"Password":{"Password":"","Σ":{"$bigint":"1180591620717411303424"}},"password":{"b":{"$num":"-0"}}},"οδοσ":[{"TOKEN":"","οδοσ":""}],"σ":""},"ΟΔΟΣ":{"0":{"1":["abc"],"Password":1}}},{"patterns":[["a","g"],["b","y"]]}],"ok":{"token":{"__proto__":{"Password":"[REDACTED]","password":"[REDACTED]"},"οδοσ":[{"TOKEN":"","οδοσ":""}],"σ":""},"ΟΔΟΣ":{"0":{"1":["abc"],"Password":"[REDACTED]"}}}}
+{"fn":"redactSensitiveFields","args":[1.5,{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["οδοσ"]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"1":1.5,"İ":["abc","abc"],"οδος":false},{"keys":["Σ"],"patterns":[["th$",""],["^pass",""]],"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":{"1":{"$bigint":"1180591620717411303424"},"ΟΔΟΣ":{"token":-1}}},{"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[],"patterns":[["b","y"],["a","g"]]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[[1.5],{"keys":[],"caseSensitive":false}],"ok":[1.5]}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"length":{"İ":1,"Σ":["x",-1,""]}}},{"keys":["ΟΔΟΣ","b"]}],"ok":{"ΟΔΟΣ":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["1","__proto__"],"replacement":"*","mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["b","y"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["length"]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[-1,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":{}},{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["b","b"],"patterns":[["b","y"]],"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["__proto__","İ"],"replacement":"x"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"0":{"b":{}}}},{"replacement":"","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"οδος":[]},{"keys":[],"caseSensitive":false,"replacement":"*"}],"ok":{"οδος":[]}}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":{}},{"keys":[],"patterns":[["th$",""]]}],"ok":{"οδοσ":{}}}
+{"fn":"redactSensitiveFields","args":[0,{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"$num":"-0"},1,{"1":0,"İ":"abc","οδος":0}],{"keys":["0"],"replacement":""}],"ok":["",1,{"1":0,"İ":"abc","οδος":0}]}
+{"fn":"redactSensitiveFields","args":[{"İ":{},"Σ":{"Password":{"length":true},"οδοσ":{},"σ":{"İ":{"1":1.5,"Σ":0}}}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["^\\d+$",""],["^pass",""]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[-1],{"keys":[],"caseSensitive":false}],"ok":[-1]}
+{"fn":"redactSensitiveFields","args":[[{"Σ":{"$bigint":"1180591620717411303424"}}],{"keys":[],"caseSensitive":false,"mask":true}],"ok":[{"Σ":{"$bigint":"1180591620717411303424"}}]}
+{"fn":"redactSensitiveFields","args":[[[[[{"$num":"NaN"},1.5,0],{"$num":"NaN"},false],{"token":1.5,"Σ":[{"$num":"-0"},{"$bigint":"1"},null],"σ":{"0":0,"b":1,"İ":-1}}]],{"keys":["1","οδος"]}],"ok":[[[[{"$num":"NaN"},"[REDACTED]",0],"[REDACTED]",false],"[REDACTED]"]]}
+{"fn":"redactSensitiveFields","args":[{"0":{"0":{"$num":"NaN"},"__proto__":null},"Σ":{"length":[{"ΟΔΟΣ":"abc","Σ":{"$num":"NaN"},"οδος":"x"},"x","abc"],"οδος":[],"οδοσ":{"__proto__":null,"İ":true}}},{"keys":["οδος","0"]}],"ok":{"0":"[REDACTED]","Σ":{"length":["[REDACTED]","x","abc"],"οδος":"[REDACTED]","οδοσ":{"__proto__":null,"İ":true}}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["0","οδοσ"],"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[true,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["token"],"caseSensitive":false}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"replacement":"*","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":["",{"patterns":[["th$",""],["^pass",""]],"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":1.5,"password":{"$num":"NaN"},"οδος":""},{"keys":["__proto__","a"]}],"ok":{"TOKEN":1.5,"password":{"$num":"NaN"},"οδος":""}}
+{"fn":"redactSensitiveFields","args":[[""],{"patterns":[["b","y"]],"replacement":"x"}],"ok":[""]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["__proto__","b"]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["TOKEN","ΟΔΟΣ"],"replacement":""}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["b","length"],"replacement":"x","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":[[""],{"ΟΔΟΣ":{"TOKEN":{"$bigint":"1"},"Σ":0,"οδοσ":"abc"}}],"οδος":[{"TOKEN":{"a":false,"οδοσ":{"$bigint":"1"}},"length":{"σ":"x"},"password":[true,"abc"]}]},{"keys":["b","b"],"patterns":[["b","y"]],"caseSensitive":true,"replacement":""}],"ok":{"ΟΔΟΣ":[[""],{"ΟΔΟΣ":{"TOKEN":{"$bigint":"1"},"Σ":0,"οδοσ":"abc"}}],"οδος":[{"TOKEN":{"a":false,"οδοσ":{"$bigint":"1"}},"length":{"σ":"x"},"password":[true,"abc"]}]}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["οδος","a"]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[{"a":-1,"length":[{},"",{"$bigint":"1180591620717411303424"}]},{"Σ":{"TOKEN":{"$bigint":"1"},"ΟΔΟΣ":false},"σ":{"$num":"NaN"}},[[[true,{"$bigint":"1180591620717411303424"},-1]]]],{"keys":["a","οδος"]}],"ok":[{"a":"[REDACTED]","length":[{},"",{"$bigint":"1180591620717411303424"}]},{"Σ":{"TOKEN":{"$bigint":"1"},"ΟΔΟΣ":"[REDACTED]"},"σ":{"$num":"NaN"}},[[[true,{"$bigint":"1180591620717411303424"},-1]]]]}
+{"fn":"redactSensitiveFields","args":[{"Password":[null,{"__proto__":1,"b":{"0":{"$bigint":"1"},"οδος":true},"İ":1},"x"],"TOKEN":{"Password":1,"İ":[{"$bigint":"1"}],"Σ":""},"İ":{"1":{"$bigint":"1"},"length":{},"σ":[]}},{"keys":[],"patterns":[["b","y"]]}],"ok":{"Password":[null,{"__proto__":1,"b":"[REDACTED]","İ":1},"x"],"TOKEN":{"Password":1,"İ":[{"$bigint":"1"}],"Σ":""},"İ":{"1":{"$bigint":"1"},"length":{},"σ":[]}}}
+{"fn":"redactSensitiveFields","args":[{"Password":1,"__proto__":"x"},{"keys":["length"],"caseSensitive":true}],"ok":{"Password":1,"__proto__":"x"}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["οδος"],"patterns":[["^pass",""],["^\\d+$",""]],"caseSensitive":true,"replacement":"","mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["b","length"],"replacement":""}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[[{"$num":"NaN"},1.5]],{"keys":["token"],"patterns":[["^pass",""]]}],"ok":[[{"$num":"NaN"},1.5]]}
+{"fn":"redactSensitiveFields","args":[[{"$num":"-0"},{}],{"keys":["Σ","Password"],"replacement":"*"}],"ok":[{"$num":"-0"},{}]}
+{"fn":"redactSensitiveFields","args":["abc",{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":["İ","σ"]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"Password":{"b":false,"token":0},"token":[[1.5],[{},{"$num":"-0"},1],"abc"]},{"keys":[],"patterns":[["th$",""],["TOK","i"]],"caseSensitive":false}],"ok":{"Password":{"b":false,"token":"[REDACTED]"},"token":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["a","g"],["^\\d+$",""]],"mask":true}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["1"],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["οδος","ΟΔΟΣ"],"patterns":[["TOK","i"],["^pass",""]],"replacement":"*"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["password","1"],"patterns":[["^pass",""]]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["length","οδοσ"],"patterns":[["a","g"],["a","g"]],"caseSensitive":false,"replacement":"*"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["TOKEN","length"]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":{"$num":"NaN"}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{"caseSensitive":false,"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{}},{"keys":["οδοσ","Password"]}],"ok":{"__proto__":{}}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"$num":"NaN"}},{"keys":[],"patterns":[["^pass",""]]}],"ok":{"ΟΔΟΣ":{"$num":"NaN"}}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["σ"],"caseSensitive":false}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Password"],"patterns":[["TOK","i"],["th$",""]],"replacement":"x","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{"length":{"0":{"token":{"$num":"NaN"}},"Password":false},"οδοσ":false},"b":[],"ΟΔΟΣ":{"Σ":{}}},{"patterns":[["^pass",""],["^pass",""]],"replacement":""}],"ok":{"__proto__":{"length":{"0":{"token":{"$num":"NaN"}},"Password":false},"οδοσ":false},"b":[],"ΟΔΟΣ":{"Σ":{}}}}
+{"fn":"redactSensitiveFields","args":[[{"$num":"-0"},[{},{"Password":{"__proto__":{"$bigint":"1180591620717411303424"},"password":"x","σ":0},"token":{"1":{"$num":"NaN"},"length":"","password":"x"}}]],{"keys":["token","İ"],"patterns":[["^\\d+$",""]]}],"ok":["[REDACTED]","[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"password":{"token":"","σ":[{"$bigint":"1180591620717411303424"},false]},"token":1,"οδος":false},"Σ":{"1":{"b":{"$bigint":"1"},"password":"x"},"__proto__":{"$num":"-0"},"οδοσ":{"ΟΔΟΣ":1}}},{"keys":["token","Password"],"mask":true}],"ok":{"TOKEN":"TOKEN:***","Σ":{"1":{"b":{"$bigint":"1"},"password":"password:***"},"__proto__":{"$num":"-0"},"οδοσ":{"ΟΔΟΣ":1}}}}
+{"fn":"redactSensitiveFields","args":[{"Σ":[[[true]]]},{"keys":["b","0"],"patterns":[["a","g"]],"caseSensitive":true}],"ok":{"Σ":["[REDACTED]"]}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["length","ΟΔΟΣ"],"replacement":"x"}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["İ","οδος"],"patterns":[["^pass",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["1"]}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["token","b"]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["Σ"]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["οδος"],"patterns":[["b","y"],["^pass",""]]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[null,{"patterns":[["TOK","i"],["th$",""]],"caseSensitive":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"patterns":[["th$",""],["^pass",""]],"caseSensitive":true,"replacement":"","mask":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["1","Password"],"patterns":[["b","y"],["b","y"]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"caseSensitive":true,"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"b":{},"password":""},{"keys":["σ","1"],"patterns":[["b","y"],["a","g"]],"caseSensitive":true,"replacement":"*","mask":true}],"ok":{"b":"b:***","password":"password:***"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["TOK","i"]],"caseSensitive":false,"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["Σ","οδοσ"],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["ΟΔΟΣ"],"patterns":[["th$",""],["TOK","i"]],"caseSensitive":false}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"σ":[1,{"$num":"NaN"},""]},{"keys":["1","password"]}],"ok":{"σ":[1,"[REDACTED]",""]}}
+{"fn":"redactSensitiveFields","args":[{"token":[],"İ":{}},{"patterns":[["^\\d+$",""],["th$",""]],"replacement":""}],"ok":{"token":[],"İ":{}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["password","a"],"patterns":[["^\\d+$",""],["a","g"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"patterns":[["th$",""],["b","y"]]}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[{}],{"keys":["TOKEN"],"patterns":[["TOK","i"],["^\\d+$",""]],"caseSensitive":true,"replacement":""}],"ok":[""]}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["TOK","i"]]}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["οδος","ΟΔΟΣ"],"caseSensitive":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["TOKEN","token"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"οδος":true},{"keys":[],"patterns":[["^\\d+$",""],["th$",""]]}],"ok":{"οδος":true}}
+{"fn":"redactSensitiveFields","args":["abc",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["^\\d+$",""],["^pass",""]],"replacement":"*"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["Password"],"patterns":[["th$",""]],"caseSensitive":true,"replacement":""}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["token"],"patterns":[["^pass",""],["a","g"]],"replacement":"x"}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[],"patterns":[["^\\d+$",""],["a","g"]],"replacement":""}],"ok":null}
+{"fn":"redactSensitiveFields","args":[[{"Σ":{"1":[0,false,{"$bigint":"1"}],"length":[-1,"x"],"token":""}},[{"Password":{"__proto__":null,"Σ":"","σ":"x"}},[1.5],["abc",{"TOKEN":""},{}]]],{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["ΟΔΟΣ","ΟΔΟΣ"],"patterns":[["b","y"]],"caseSensitive":false,"replacement":"x","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{"σ":[{"password":0,"σ":1},{"TOKEN":{"$bigint":"1180591620717411303424"},"length":{"$num":"-0"},"Σ":{"$num":"-0"}},[0,false]]}},{"caseSensitive":false,"replacement":"*","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"password":{}},{"keys":["0","b"],"patterns":[["a","g"],["^pass",""]],"replacement":""}],"ok":{"password":""}}
+{"fn":"redactSensitiveFields","args":[[[{},1,1],{"$num":"NaN"}],{"keys":["token","TOKEN"],"patterns":[["a","g"]],"caseSensitive":false}],"ok":[[{},1,1],{"$num":"NaN"}]}
+{"fn":"redactSensitiveFields","args":["",{"patterns":[["TOK","i"]],"caseSensitive":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":[],"replacement":"*"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["Σ","__proto__"],"patterns":[["b","y"]],"mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[1],{"patterns":[["th$",""]],"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":"x"},{"keys":["Password"],"patterns":[["th$",""],["th$",""]],"caseSensitive":true,"replacement":"","mask":true}],"ok":{"οδοσ":"x"}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["Password"],"patterns":[["b","y"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[{"a":{"0":{"İ":-1},"a":"x"}},null,false],{"keys":[],"patterns":[["^pass",""],["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"İ":[""]},{"patterns":[["^pass",""],["a","g"]],"caseSensitive":true,"replacement":"x"}],"ok":{"İ":[""]}}
+{"fn":"redactSensitiveFields","args":["",{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["b"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"password":{"TOKEN":[true]},"ΟΔΟΣ":true},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"__proto__":1.5,"οδος":{"b":false,"Σ":true},"οδοσ":-1},{"patterns":[["TOK","i"],["^pass",""]],"mask":true}],"ok":{"__proto__":1.5,"οδος":{"b":false,"Σ":true},"οδοσ":-1}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"a":"x"},{"keys":["οδοσ"],"patterns":[["a","g"]],"replacement":""}],"ok":{"a":""}}
+{"fn":"redactSensitiveFields","args":["",{"keys":[]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[false,{"patterns":[["TOK","i"],["th$",""]],"caseSensitive":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["σ"],"patterns":[["th$",""],["^pass",""]],"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[-1],{"keys":["İ","TOKEN"]}],"ok":[-1]}
+{"fn":"redactSensitiveFields","args":[false,{"patterns":[["^\\d+$",""],["TOK","i"]],"caseSensitive":false}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["password","οδοσ"],"patterns":[["TOK","i"]],"caseSensitive":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[null,{"patterns":[["a","g"]]}],"ok":null}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["token"],"patterns":[["TOK","i"]],"replacement":"*"}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"},{"Password":false}],{"keys":[]}],"ok":[{"$num":"NaN"},{"Password":false}]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["th$",""],["a","g"]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["b"]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":-1},{"caseSensitive":false,"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"patterns":[["^pass",""],["a","g"]],"caseSensitive":true,"replacement":""}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["ΟΔΟΣ"]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["οδοσ"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":["x",{"patterns":[["b","y"]],"replacement":"*"}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["length"],"patterns":[["TOK","i"]]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[[false,{},""],{"keys":["token","length"]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"__proto__":"abc","σ":{}},{"keys":[],"mask":true}],"ok":{"__proto__":"abc","σ":{}}}
+{"fn":"redactSensitiveFields","args":[-1,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["token","0"],"patterns":[["a","g"],["b","y"]],"replacement":"x","mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[""],{"keys":[],"replacement":""}],"ok":[""]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["^\\d+$",""],["TOK","i"]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[{"Σ":{}}],{"keys":["TOKEN"]}],"ok":[{"Σ":{}}]}
+{"fn":"redactSensitiveFields","args":[[{"Σ":[{"$bigint":"1180591620717411303424"},{"$bigint":"1180591620717411303424"},null],"οδος":0,"οδοσ":[{"Σ":"x","οδοσ":null},{"__proto__":{"$bigint":"1"},"a":false},{}]}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["token"],"patterns":[["TOK","i"]],"replacement":"x"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"a":[{},true]},"ΟΔΟΣ":false},{"keys":[],"caseSensitive":false}],"ok":{"TOKEN":{"a":[{},true]},"ΟΔΟΣ":false}}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":{"Password":[],"οδος":{}}},{"keys":["token","İ"],"replacement":"*","mask":true}],"ok":{"οδοσ":{"Password":[],"οδος":{}}}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["0"]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"token":{"a":{"$num":"NaN"},"b":{"$bigint":"1"},"οδος":[{"a":-1,"οδος":null}]},"İ":-1,"Σ":"x"},{"keys":["length"],"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"patterns":[["^\\d+$",""],["th$",""]]}],"ok":0}
+{"fn":"redactSensitiveFields","args":["x",{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["οδοσ","__proto__"],"patterns":[["th$",""]]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"token":""},{"keys":[],"patterns":[["a","g"]]}],"ok":{"token":""}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["length"],"patterns":[["a","g"],["th$",""]],"replacement":"x","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["σ"],"mask":true}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["İ"],"patterns":[["^\\d+$",""]],"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["token"]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"patterns":[["a","g"]],"replacement":"*","mask":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"patterns":[["th$",""]]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"patterns":[["a","g"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["length"],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":[{"Password":[1.5,"x",""],"TOKEN":{},"οδοσ":["abc",1.5]},{"$bigint":"1"}],"οδοσ":{}},{"keys":[]}],"ok":{"__proto__":[{"Password":[1.5,"x",""],"TOKEN":{},"οδοσ":["abc",1.5]},{"$bigint":"1"}],"οδοσ":{}}}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["TOK","i"],["^pass",""]],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["b","password"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":[],"mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"caseSensitive":true,"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["0","ΟΔΟΣ"],"patterns":[["TOK","i"]]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"οδος":{"0":{"TOKEN":true,"length":{"Password":"abc","οδος":1.5,"οδοσ":{"$num":"NaN"}},"οδοσ":["x","x",{"$num":"-0"}]},"TOKEN":{"$bigint":"1180591620717411303424"},"a":"x"}},{"patterns":[["^\\d+$",""]]}],"ok":{"οδος":{"0":"[REDACTED]","TOKEN":{"$bigint":"1180591620717411303424"},"a":"x"}}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[null,1.5],{"keys":["b"],"patterns":[["a","g"]]}],"ok":[null,1.5]}
+{"fn":"redactSensitiveFields","args":[{},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"b":{"İ":[1.5]},"İ":[true,{"$bigint":"1180591620717411303424"}]}],{"keys":[],"patterns":[["th$",""],["th$",""]],"caseSensitive":true,"replacement":""}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[{},-1],{"keys":["Password"]}],"ok":[{},-1]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"replacement":"x","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["^pass",""],["b","y"]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[[1.5]],{"keys":["σ"],"patterns":[["b","y"],["^\\d+$",""]]}],"ok":["[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[{},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["a","g"]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[1.5,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["th$",""]],"caseSensitive":false,"replacement":"x"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[0,["",{"TOKEN":[]}],{"0":"","İ":{"TOKEN":{},"__proto__":{"0":"x","b":"","οδοσ":1},"b":1.5}}],{"keys":[]}],"ok":[0,["",{"TOKEN":[]}],{"0":"","İ":{"TOKEN":{},"__proto__":{"0":"x","b":"","οδοσ":1},"b":1.5}}]}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"mask":true}],"ok":0}
+{"fn":"redactSensitiveFields","args":[null,{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[[[["",{"1":"x","Password":false,"__proto__":{"$bigint":"1"}}],[]],{"$num":"NaN"},{"$bigint":"1"}],{"keys":["password"],"patterns":[["^pass",""],["th$",""]],"caseSensitive":false,"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"ΟΔΟΣ":true}],{"keys":["İ","ΟΔΟΣ"],"patterns":[["a","g"]]}],"ok":[{"ΟΔΟΣ":"[REDACTED]"}]}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"patterns":[["a","g"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[{"Password":{},"İ":{},"οδοσ":{"οδος":[]}},{"token":{"Password":{},"οδοσ":{"Password":"","οδοσ":true,"σ":""},"σ":[-1,"","x"]}}],{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"İ":{},"οδος":{"$num":"NaN"},"οδοσ":0},{"keys":["İ","token"],"patterns":[["th$",""]],"replacement":"*"}],"ok":{"İ":"*","οδος":{"$num":"NaN"},"οδοσ":0}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["a","İ"],"patterns":[["^pass",""]]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"caseSensitive":false,"mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[-1,null],{"keys":[],"caseSensitive":false}],"ok":[-1,null]}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"token":{}},{"keys":["οδος"],"replacement":"*"}],"ok":{"token":{}}}
+{"fn":"redactSensitiveFields","args":[["abc"],{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["length","Σ"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["__proto__"]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":[],"σ":1.5},{"keys":["1"],"replacement":""}],"ok":{"οδοσ":[],"σ":1.5}}
+{"fn":"redactSensitiveFields","args":[[{"0":null}],{"patterns":[["^pass",""]],"replacement":"x"}],"ok":[{"0":null}]}
+{"fn":"redactSensitiveFields","args":[{"1":{"$num":"NaN"},"__proto__":{"ΟΔΟΣ":{"a":false},"Σ":{"password":true}},"Σ":{"__proto__":false,"password":{"$bigint":"1"},"ΟΔΟΣ":0}},{"keys":["οδοσ"]}],"ok":{"1":{"$num":"NaN"},"__proto__":{"ΟΔΟΣ":{"a":false},"Σ":{"password":true}},"Σ":{"__proto__":false,"password":{"$bigint":"1"},"ΟΔΟΣ":0}}}
+{"fn":"redactSensitiveFields","args":["",{"keys":["token"]}],"ok":""}
+{"fn":"redactSensitiveFields","args":["",{"keys":["σ"],"caseSensitive":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"1":-1,"password":"x"},{"caseSensitive":true,"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":[1.5,[{}]],"a":[]},{"keys":["0","İ"],"patterns":[["^\\d+$",""]]}],"ok":{"0":"[REDACTED]","a":[]}}
+{"fn":"redactSensitiveFields","args":["",{"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":1.5,"token":{"$bigint":"1180591620717411303424"}},{"patterns":[["^\\d+$",""]],"replacement":"*"}],"ok":{"1":"*","token":{"$bigint":"1180591620717411303424"}}}
+{"fn":"redactSensitiveFields","args":[{"0":[{"0":{"$bigint":"1180591620717411303424"},"length":""},[{"İ":"x"},{"Password":{"$bigint":"1"},"ΟΔΟΣ":"abc"},1],{}],"a":"x","οδοσ":"abc"},{"keys":["__proto__","password"],"caseSensitive":true,"replacement":""}],"ok":{"0":[{"0":{"$bigint":"1180591620717411303424"},"length":""},[{"İ":"x"},{"Password":{"$bigint":"1"},"ΟΔΟΣ":"abc"},1],{}],"a":"x","οδοσ":"abc"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["İ"],"patterns":[["a","g"]],"mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["0"],"replacement":"x"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"replacement":"x"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["b"]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[0,{"caseSensitive":false,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"b":[{"0":"","ΟΔΟΣ":["abc",{"$bigint":"1"},"abc"],"Σ":null},[{"İ":""},""],{"__proto__":{},"b":1.5,"οδος":{"Password":0,"TOKEN":{"$num":"NaN"}}}]},{"keys":["length"],"patterns":[["^\\d+$",""],["TOK","i"]],"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["1","password"]}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[[0,true,{}],{"keys":["b"],"patterns":[["b","y"]],"caseSensitive":true}],"ok":[0,true,{}]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["ΟΔΟΣ"]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":true},{"keys":["0","password"],"patterns":[["b","y"]],"caseSensitive":false,"mask":true}],"ok":{"TOKEN":true}}
+{"fn":"redactSensitiveFields","args":["abc",{"caseSensitive":false,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":[],"patterns":[["th$",""],["a","g"]]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[null,{"patterns":[["^\\d+$",""]],"replacement":"x","mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"caseSensitive":true,"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":[{"__proto__":{"a":""},"token":null}]},{"keys":["οδος","a"],"mask":true}],"ok":{"Password":[{"__proto__":{"a":"a:***"},"token":null}]}}
+{"fn":"redactSensitiveFields","args":[[1.5,{"οδοσ":{"σ":0}}],{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["th$",""]],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[1.5,{"patterns":[["th$",""]],"caseSensitive":false}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{"TOKEN":[false]},"password":{"$num":"NaN"},"ΟΔΟΣ":{"$bigint":"1"}},{"keys":["__proto__","İ"],"replacement":"x"}],"ok":{"1":{"TOKEN":[false]},"password":{"$num":"NaN"},"ΟΔΟΣ":{"$bigint":"1"}}}
+{"fn":"redactSensitiveFields","args":[[null,{"$bigint":"1"},{"$bigint":"1180591620717411303424"}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":[],"patterns":[["b","y"]]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["Password","password"],"patterns":[["^\\d+$",""]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"1":true,"οδος":{"password":{"Password":1,"TOKEN":{"ΟΔΟΣ":null,"οδος":{"$num":"-0"}}},"İ":""}},{"keys":[]}],"ok":{"1":true,"οδος":{"password":{"Password":1,"TOKEN":{"ΟΔΟΣ":null,"οδος":{"$num":"-0"}}},"İ":""}}}
+{"fn":"redactSensitiveFields","args":["",{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"Password":{},"length":[{"token":["abc"],"οδος":"x"},[],1],"ΟΔΟΣ":{"0":{}}},{"keys":["TOKEN"],"caseSensitive":false}],"ok":{"Password":{},"length":[{"token":"[REDACTED]","οδος":"x"},[],1],"ΟΔΟΣ":{"0":{}}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["TOKEN","b"],"patterns":[["^pass",""]],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["σ"],"patterns":[["^\\d+$",""]],"caseSensitive":true,"replacement":"*"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[],"patterns":[["th$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"patterns":[["TOK","i"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"0":[{"0":true,"TOKEN":[1,{"$num":"-0"},"abc"],"ΟΔΟΣ":{"$bigint":"1180591620717411303424"}},"",-1],"length":{},"Σ":{"__proto__":{"1":"abc","b":[null,-1],"οδοσ":{"Password":null,"length":"","οδος":{"$bigint":"1180591620717411303424"}}}}},{"keys":["1"],"patterns":[["b","y"]]}],"ok":{"0":[{"0":true,"TOKEN":[1,"[REDACTED]","abc"],"ΟΔΟΣ":{"$bigint":"1180591620717411303424"}},"[REDACTED]",-1],"length":{},"Σ":{"__proto__":{"1":"[REDACTED]","b":"[REDACTED]","οδοσ":{"Password":null,"length":"","οδος":{"$bigint":"1180591620717411303424"}}}}}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["1","b"]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[{"σ":[{}]},{},{"σ":{"$num":"-0"}}],{"patterns":[["TOK","i"]],"mask":true}],"ok":[{"σ":[{}]},{},{"σ":{"$num":"-0"}}]}
+{"fn":"redactSensitiveFields","args":[[-1,{"0":{},"İ":1.5,"οδοσ":{"οδοσ":0}}],{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["b","y"],["^pass",""]],"caseSensitive":true}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["οδοσ","ΟΔΟΣ"]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":["abc",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"replacement":"*"}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["a","g"],["^\\d+$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["οδος"]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[null,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"Password":"abc","__proto__":{"1":{"0":-1}}},null,0],{"keys":[],"patterns":[["^pass",""]],"replacement":"x","mask":true}],"ok":[{"Password":"abc","__proto__":{"1":{"0":-1}}},null,0]}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["ΟΔΟΣ","password"],"caseSensitive":true,"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[],{"caseSensitive":false,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["length","__proto__"],"caseSensitive":true,"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["İ"],"patterns":[["b","y"]],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Σ","a"],"patterns":[["a","g"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"length":false,"token":true,"ΟΔΟΣ":{"password":1.5,"οδοσ":[]}},{"keys":["1","σ"],"caseSensitive":true,"replacement":"*"}],"ok":{"length":false,"token":true,"ΟΔΟΣ":{"password":1.5,"οδοσ":[]}}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":[["x"]],"password":"abc","οδοσ":{"Password":{"οδοσ":false},"οδος":-1}},{"keys":["password"],"caseSensitive":true}],"ok":{"__proto__":[["x"]],"password":"[REDACTED]","οδοσ":{"Password":{"οδοσ":false},"οδος":-1}}}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"__proto__":[[],[{"$bigint":"1180591620717411303424"}]]}},{"keys":["b"]}],"ok":{"TOKEN":{"__proto__":[[],[{"$bigint":"1180591620717411303424"}]]}}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["1"],"patterns":[["th$",""]],"caseSensitive":false,"mask":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"0":{"TOKEN":{},"password":{"__proto__":[0,"",{"$bigint":"1180591620717411303424"}],"a":{"b":{"$num":"NaN"}},"σ":""}},"İ":1},{"keys":["TOKEN"],"patterns":[["a","g"],["th$",""]],"caseSensitive":false}],"ok":{"0":{"TOKEN":"[REDACTED]","password":"[REDACTED]"},"İ":1}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["__proto__"],"patterns":[["^\\d+$",""]],"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":["x",{"patterns":[["a","g"]],"replacement":"*","mask":true}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"1":{"$num":"NaN"},"Password":{},"TOKEN":{"password":-1,"ΟΔΟΣ":-1}},{"keys":["token"]}],"ok":{"1":{"$num":"NaN"},"Password":{},"TOKEN":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[[],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["x",{"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["TOK","i"],["a","g"]],"caseSensitive":true,"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"token":""},{"keys":["οδος"]}],"ok":{"token":""}}
+{"fn":"redactSensitiveFields","args":["",{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"a":[true,[{}]]},{"keys":[],"patterns":[["th$",""],["b","y"]],"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[],"patterns":[["th$",""]],"mask":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"caseSensitive":false}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[["x"],{"keys":["b"],"mask":true}],"ok":["x"]}
+{"fn":"redactSensitiveFields","args":[[{"1":{},"Password":{}}],{"keys":["0","token"],"replacement":""}],"ok":[""]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["password"],"patterns":[["th$",""],["th$",""]],"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["TOKEN"],"patterns":[["^pass",""],["^\\d+$",""]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["σ"],"patterns":[["^\\d+$",""]],"mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["token","a"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"length":""},{"keys":["οδος"],"patterns":[["TOK","i"]]}],"ok":{"length":""}}
+{"fn":"redactSensitiveFields","args":[{"Password":{"b":[{"$num":"NaN"}],"İ":{},"ΟΔΟΣ":[null,{"$bigint":"1"}]},"__proto__":[{"σ":{}},[{"TOKEN":"abc"},"",0],0]},{"patterns":[["th$",""]],"caseSensitive":false,"replacement":""}],"ok":{"Password":{"b":[],"İ":{},"ΟΔΟΣ":[]},"__proto__":[]}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"patterns":[["^\\d+$",""],["TOK","i"]],"caseSensitive":false}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"caseSensitive":false}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"b":{"password":[]}},{"keys":["__proto__"]}],"ok":{"b":{"password":[]}}}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["b","y"],["th$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["İ"],"caseSensitive":false}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[[1.5],{"keys":["b","0"],"patterns":[["b","y"],["b","y"]]}],"ok":["[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[[{},{"$bigint":"1"}],{"keys":[],"mask":true}],"ok":[{},{"$bigint":"1"}]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["password","οδοσ"],"patterns":[["b","y"],["^pass",""]]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["ΟΔΟΣ","a"],"caseSensitive":false}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":"x"},{"keys":["token","0"]}],"ok":{"οδοσ":"x"}}
+{"fn":"redactSensitiveFields","args":["abc",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδοσ","length"],"patterns":[["^\\d+$",""]],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["ΟΔΟΣ","length"],"patterns":[["th$",""]],"replacement":"x","mask":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":[],"replacement":"x"}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"}],{"keys":[],"caseSensitive":true}],"ok":[{"$num":"NaN"}]}
+{"fn":"redactSensitiveFields","args":[1.5,{"patterns":[["th$",""],["a","g"]]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{"Password":{"$num":"NaN"},"token":{"$num":"-0"}},{"patterns":[["a","g"]],"caseSensitive":false,"replacement":""}],"ok":{"Password":"","token":{"$num":"-0"}}}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["οδος","İ"],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[[[],[],0],{"keys":["length"]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":false,"__proto__":[],"a":0},{"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":[],"replacement":""}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"0":1.5,"password":{"1":{"TOKEN":0}}},{"patterns":[["th$",""],["a","g"]]}],"ok":{"0":1.5,"password":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["0","1"],"patterns":[["a","g"]],"caseSensitive":false}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["ΟΔΟΣ"],"caseSensitive":false,"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["σ","İ"],"replacement":"x","mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["TOKEN"],"patterns":[["a","g"]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["b","y"]]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":1,"οδοσ":0},{"keys":["a"],"patterns":[["th$",""]],"replacement":"*"}],"ok":{"TOKEN":1,"οδοσ":0}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["οδοσ"],"patterns":[["^\\d+$",""]],"replacement":""}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[[{"$bigint":"1180591620717411303424"},[]],{"keys":["TOKEN"],"replacement":""}],"ok":[{"$bigint":"1180591620717411303424"},[]]}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["1"],"replacement":"x","mask":true}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"0":false,"b":[[{"a":null,"password":"x","οδοσ":{"$num":"NaN"}}]],"ΟΔΟΣ":{}},{"keys":["__proto__"],"patterns":[["^pass",""]],"mask":true}],"ok":{"0":false,"b":[[{"a":null,"password":"password:***","οδοσ":{"$num":"NaN"}}]],"ΟΔΟΣ":{}}}
+{"fn":"redactSensitiveFields","args":[{"password":[],"İ":{},"σ":{"σ":{"a":0,"Σ":[]}}},{"patterns":[["b","y"],["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["a"],"patterns":[["TOK","i"],["TOK","i"]],"replacement":""}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδος"],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["b"],"replacement":""}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{"password":{"$bigint":"1180591620717411303424"}},"length":{"οδοσ":{}}},{"keys":["İ","length"],"caseSensitive":false,"mask":true}],"ok":{"__proto__":{"password":{"$bigint":"1180591620717411303424"}},"length":"length:***"}}
+{"fn":"redactSensitiveFields","args":[[[true,"","x"]],{"keys":["a","b"]}],"ok":[[true,"","x"]]}
+{"fn":"redactSensitiveFields","args":[[{"1":0,"Password":{"Σ":null},"b":{"$num":"NaN"}},{"1":{"$num":"-0"},"οδος":{}},[false,[0]]],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"a":-1,"İ":-1},{"keys":["TOKEN"],"mask":true}],"ok":{"a":-1,"İ":-1}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[{"TOKEN":[{},"x"],"Σ":[],"οδος":null},[],{"0":{"İ":["x"],"ΟΔΟΣ":{"$num":"-0"}}}],{"keys":["Password"],"replacement":""}],"ok":[{"TOKEN":[{},"x"],"Σ":[],"οδος":null},[],{"0":{"İ":["x"],"ΟΔΟΣ":{"$num":"-0"}}}]}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["ΟΔΟΣ","ΟΔΟΣ"],"patterns":[["b","y"],["th$",""]]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{"token":[]},{"patterns":[["b","y"]]}],"ok":{"token":[]}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Password"],"patterns":[["th$",""],["^\\d+$",""]],"caseSensitive":true,"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[[{},1],{"$bigint":"1180591620717411303424"},{}],{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["b","a"],"replacement":"*"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"Password":1,"σ":-1},{"patterns":[["a","g"]],"caseSensitive":false,"mask":true}],"ok":{"Password":"Password:***","σ":-1}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["0","1"],"patterns":[["TOK","i"]],"replacement":"*"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[[false],{"keys":[],"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["İ","TOKEN"],"mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["0"],"caseSensitive":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[{"1":{"__proto__":false,"ΟΔΟΣ":{"$num":"-0"},"σ":{"0":{"$bigint":"1180591620717411303424"},"Password":"abc"}},"οδος":{}},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"token":null},{"keys":[],"replacement":"*"}],"ok":{"token":null}}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[],"replacement":""}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["Σ","İ"],"caseSensitive":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"replacement":"*"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[],"replacement":"*","mask":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["b"],"patterns":[["b","y"]],"caseSensitive":true,"replacement":"x"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"Password":0,"TOKEN":null,"length":{"$bigint":"1"}},{"keys":[],"caseSensitive":false,"replacement":""}],"ok":{"Password":0,"TOKEN":null,"length":{"$bigint":"1"}}}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["th$",""],["^\\d+$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[],"patterns":[["a","g"],["^pass",""]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[[],{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"patterns":[["a","g"]],"replacement":"*"}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"password":{"0":{"a":{"Σ":-1},"σ":true},"a":{},"İ":true}},{"keys":[],"caseSensitive":true}],"ok":{"password":{"0":{"a":{"Σ":-1},"σ":true},"a":{},"İ":true}}}
+{"fn":"redactSensitiveFields","args":[{"Password":{"1":false,"ΟΔΟΣ":{"İ":null},"οδοσ":{}},"__proto__":{"ΟΔΟΣ":{"$bigint":"1"}},"ΟΔΟΣ":"x"},{"patterns":[["th$",""],["b","y"]],"caseSensitive":false,"mask":true}],"ok":{"Password":{"1":false,"ΟΔΟΣ":{"İ":null},"οδοσ":{}},"__proto__":{"ΟΔΟΣ":{"$bigint":"1"}},"ΟΔΟΣ":"x"}}
+{"fn":"redactSensitiveFields","args":[{"1":true,"οδος":0},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[false,{"patterns":[["^pass",""]],"replacement":"x"}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"caseSensitive":false}],"ok":false}
+{"fn":"redactSensitiveFields","args":["",{"keys":["__proto__"],"patterns":[["^\\d+$",""],["a","g"]],"caseSensitive":false}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["length"],"patterns":[["TOK","i"],["TOK","i"]],"caseSensitive":false}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["οδοσ"],"replacement":"x","mask":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[],"patterns":[["b","y"],["^pass",""]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["1"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[["x",{"1":{"$num":"NaN"},"οδος":0}],{"keys":["Password"],"replacement":"*"}],"ok":["x",{"1":{"$num":"NaN"},"οδος":0}]}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"patterns":[["b","y"]]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":1.5},{"keys":[],"caseSensitive":true}],"ok":{"οδοσ":1.5}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["οδοσ","σ"]}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"1":"x"},"password":{"$num":"-0"}},{"keys":[],"caseSensitive":false,"replacement":"","mask":true}],"ok":{"TOKEN":{"1":"x"},"password":{"$num":"-0"}}}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["^pass",""]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[true,{"caseSensitive":false,"replacement":"*","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[[0,{"TOKEN":{"$num":"-0"},"length":-1,"σ":[]}],{"Password":{"a":[],"b":{"$num":"NaN"},"length":""},"a":1,"Σ":{"length":[{"$num":"NaN"}],"token":{"0":true}}}],{"keys":[],"patterns":[["th$",""]],"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["__proto__","length"],"caseSensitive":false,"replacement":""}],"ok":null}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["σ"],"patterns":[["TOK","i"]],"caseSensitive":false,"replacement":"*"}],"ok":null}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"patterns":[["b","y"]],"replacement":"*"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["__proto__"]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":[]},{"keys":["token","token"],"replacement":"x"}],"ok":{"TOKEN":"x"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["^pass",""],["^\\d+$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["^\\d+$",""],["th$",""]],"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[1.5],{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["th$",""]],"mask":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[true,{"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"patterns":[["b","y"]],"caseSensitive":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[1,{"keys":[],"mask":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{},"token":[[{"TOKEN":{"$num":"-0"},"token":{"$bigint":"1"},"Σ":""},{},1.5],"",{"length":[],"ΟΔΟΣ":{"$num":"-0"}}]},{"keys":["İ"]}],"ok":{"TOKEN":{},"token":[[{"TOKEN":{"$num":"-0"},"token":{"$bigint":"1"},"Σ":""},{},1.5],"",{"length":[],"ΟΔΟΣ":{"$num":"-0"}}]}}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[["x",{}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["b"],"replacement":"*"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"b":[[-1,{}],[1],{}]},{"keys":[],"caseSensitive":false,"replacement":"","mask":true}],"ok":{"b":[[-1,{}],[1],{}]}}
+{"fn":"redactSensitiveFields","args":[{"0":true,"σ":1.5},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"token":false,"οδος":0},{"keys":["Σ","σ"],"patterns":[["b","y"],["^\\d+$",""]],"caseSensitive":true}],"ok":{"token":false,"οδος":0}}
+{"fn":"redactSensitiveFields","args":[[],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[]}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"patterns":[["b","y"]]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[],"patterns":[["^\\d+$",""],["th$",""]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"patterns":[["^pass",""],["^pass",""]],"replacement":"x"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["σ","0"]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[{"$num":"-0"},"x",{"1":{"Password":{"$bigint":"1180591620717411303424"},"a":{},"Σ":false},"Σ":-1,"οδος":{"$bigint":"1"}}],{"keys":["İ","ΟΔΟΣ"]}],"ok":[{"$num":"-0"},"x",{"1":{"Password":{"$bigint":"1180591620717411303424"},"a":{},"Σ":false},"Σ":-1,"οδος":"[REDACTED]"}]}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["^pass",""]],"replacement":"x"}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"0":[],"__proto__":0},{"keys":[],"patterns":[["TOK","i"]]}],"ok":{"0":[],"__proto__":0}}
+{"fn":"redactSensitiveFields","args":[{"0":{"İ":[{}]}},{"keys":["Σ","İ"],"caseSensitive":true}],"ok":{"0":{"İ":"[REDACTED]"}}}
+{"fn":"redactSensitiveFields","args":[{"a":[-1],"İ":{"$num":"-0"}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"TOKEN":{"$bigint":"1"},"token":1}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"İ":true,"οδος":"x","σ":[0]},{"keys":["token","__proto__"],"mask":true}],"ok":{"İ":true,"οδος":"x","σ":[0]}}
+{"fn":"redactSensitiveFields","args":["",{"keys":["b"],"replacement":"*"}],"ok":""}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"patterns":[["b","y"]],"replacement":"*"}],"ok":""}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"patterns":[["^pass",""]]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["th$",""]],"caseSensitive":false,"replacement":""}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Σ","__proto__"],"caseSensitive":false}],"ok":{}}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["1","a"],"patterns":[["^pass",""],["th$",""]]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":[[1,"x","abc"]],"ΟΔΟΣ":"abc"},{"keys":["σ","a"],"caseSensitive":false}],"ok":{"TOKEN":[[1,"x","abc"]],"ΟΔΟΣ":"abc"}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["TOKEN","1"],"caseSensitive":true}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["TOKEN"],"replacement":""}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[true,{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1.5,{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":["b"]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["a","g"],["b","y"]],"replacement":"x"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":["abc",{"caseSensitive":true,"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"patterns":[["b","y"]],"caseSensitive":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"length":0},{"caseSensitive":true,"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":["__proto__"],"caseSensitive":false,"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[1.5,{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":[],"patterns":[["th$",""]],"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"patterns":[["b","y"]]}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["^pass",""],["TOK","i"]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[0,{"patterns":[["^\\d+$",""]],"mask":true}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"patterns":[["TOK","i"],["b","y"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"1":1,"a":[{"Password":{"$num":"NaN"},"οδος":-1,"σ":null},{"$num":"NaN"}],"σ":[]},{"keys":["0","__proto__"],"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["Password","0"],"patterns":[["a","g"],["TOK","i"]],"replacement":"x"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδος"],"patterns":[["a","g"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[1,{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["σ"],"patterns":[["^pass",""],["^\\d+$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["^pass",""]],"caseSensitive":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[{"Password":false,"TOKEN":{"$bigint":"1"}},"x"],{"patterns":[["b","y"]],"replacement":"x"}],"ok":[{"Password":false,"TOKEN":{"$bigint":"1"}},"x"]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["a","token"],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"},{}],{"keys":["a","Password"],"patterns":[["^pass",""]]}],"ok":[{"$num":"NaN"},{}]}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["b"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"1":{}},{"keys":[],"patterns":[["th$",""]],"caseSensitive":true,"replacement":"*"}],"ok":{"1":{}}}
+{"fn":"redactSensitiveFields","args":[[{"σ":1.5},null],{"keys":[],"caseSensitive":false}],"ok":[{"σ":1.5},null]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"caseSensitive":false,"replacement":""}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["οδοσ"],"replacement":""}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["οδοσ"],"caseSensitive":true}],"ok":true}
+{"fn":"redactSensitiveFields","args":[[{},{"$bigint":"1180591620717411303424"},false],{"keys":["token","password"],"patterns":[["th$",""],["TOK","i"]],"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[1,{"Password":{"$bigint":"1"},"length":""},[]],{"keys":["1","σ"],"caseSensitive":false,"replacement":"x"}],"ok":[1,"x",[]]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["__proto__","Σ"],"patterns":[["TOK","i"],["th$",""]],"mask":true}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"b":[null,false,1.5],"token":[[true,{"İ":-1,"οδος":null},false],{"a":"x"},[{"__proto__":false,"ΟΔΟΣ":{"$num":"NaN"},"σ":null}]]},{"keys":[],"patterns":[["b","y"]]}],"ok":{"b":"[REDACTED]","token":[[true,{"İ":-1,"οδος":null},false],{"a":"x"},[{"__proto__":false,"ΟΔΟΣ":{"$num":"NaN"},"σ":null}]]}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"patterns":[["^\\d+$",""],["^pass",""]],"replacement":"*","mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[{"Password":[true]},{"Password":false,"οδος":[0],"σ":{"__proto__":{"$num":"NaN"}}}],{"keys":["Password"],"patterns":[["^pass",""]]}],"ok":[{"Password":"[REDACTED]"},{"Password":"[REDACTED]","οδος":[0],"σ":{"__proto__":{"$num":"NaN"}}}]}
+{"fn":"redactSensitiveFields","args":[[{}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["İ","a"],"patterns":[["^\\d+$",""]]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{},"password":{"length":{"$bigint":"1180591620717411303424"},"ΟΔΟΣ":""},"token":-1},{"keys":["length"],"caseSensitive":true,"mask":true}],"ok":{"TOKEN":{},"password":{"length":"length:***","ΟΔΟΣ":""},"token":-1}}
+{"fn":"redactSensitiveFields","args":[[{"length":[{"Password":null,"a":{"$bigint":"1180591620717411303424"},"b":"abc"},{"TOKEN":true,"b":{"$bigint":"1"},"İ":"abc"}],"Σ":{"length":{"İ":{"$bigint":"1180591620717411303424"},"Σ":{"$num":"NaN"}},"οδος":null},"οδοσ":{"$bigint":"1180591620717411303424"}},{"1":[true,{"b":false},{}],"length":{},"İ":0},{"$bigint":"1"}],{"keys":[],"caseSensitive":true,"mask":true}],"ok":[{"length":[{"Password":null,"a":{"$bigint":"1180591620717411303424"},"b":"abc"},{"TOKEN":true,"b":{"$bigint":"1"},"İ":"abc"}],"Σ":{"length":{"İ":{"$bigint":"1180591620717411303424"},"Σ":{"$num":"NaN"}},"οδος":null},"οδοσ":{"$bigint":"1180591620717411303424"}},{"1":[true,{"b":false},{}],"length":{},"İ":0},{"$bigint":"1"}]}
+{"fn":"redactSensitiveFields","args":[{"0":[{"password":[1.5]}]},{"patterns":[["^\\d+$",""]],"caseSensitive":true}],"ok":{"0":"[REDACTED]"}}
+{"fn":"redactSensitiveFields","args":[{"Password":{"$num":"NaN"},"TOKEN":1,"password":{"$bigint":"1"}},{"keys":[],"patterns":[["th$",""],["^\\d+$",""]],"caseSensitive":false,"replacement":"*"}],"ok":{"Password":{"$num":"NaN"},"TOKEN":1,"password":{"$bigint":"1"}}}
+{"fn":"redactSensitiveFields","args":[["x",[{"$num":"NaN"},{"__proto__":0,"a":{"TOKEN":{"$num":"NaN"},"a":1.5}}]],{"keys":["ΟΔΟΣ","token"],"replacement":""}],"ok":["x",[{"$num":"NaN"},{"__proto__":0,"a":{"TOKEN":"","a":1.5}}]]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["TOKEN","TOKEN"],"patterns":[["^pass",""],["TOK","i"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[-1,{"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":null},{"keys":["token"],"patterns":[["b","y"]]}],"ok":{"0":null}}
+{"fn":"redactSensitiveFields","args":[[{"Σ":[0]},{}],{"keys":["TOKEN","token"],"patterns":[["b","y"]]}],"ok":[{"Σ":[0]},{}]}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["οδοσ","Password"],"caseSensitive":false}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[{"0":null,"password":""},{"keys":["σ"],"caseSensitive":false,"replacement":""}],"ok":{"0":null,"password":""}}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["b","οδος"]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[[[[{"__proto__":"x","b":1},{}],0,{"0":{"token":0,"οδος":true},"b":[],"password":{"$bigint":"1"}}],[{"TOKEN":false,"Σ":{"Password":{"$bigint":"1"},"TOKEN":true,"ΟΔΟΣ":""},"οδος":{"a":1,"b":1,"token":true}}],null],{"keys":["TOKEN","οδοσ"],"patterns":[["a","g"],["^\\d+$",""]],"caseSensitive":true,"replacement":"*"}],"ok":["*","*","*"]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["0"]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[0,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["a"],"caseSensitive":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"οδοσ":true},{"patterns":[["a","g"],["^\\d+$",""]],"replacement":"x"}],"ok":{"οδοσ":true}}
+{"fn":"redactSensitiveFields","args":[{"__proto__":[],"password":{"TOKEN":[{"$bigint":"1"}]}},{"keys":[]}],"ok":{"__proto__":[],"password":{"TOKEN":[{"$bigint":"1"}]}}}
+{"fn":"redactSensitiveFields","args":[{"a":"abc","length":"abc"},{"keys":[],"patterns":[["a","g"]],"replacement":"x"}],"ok":{"a":"x","length":"abc"}}
+{"fn":"redactSensitiveFields","args":[0,{"keys":["οδος"],"caseSensitive":false}],"ok":0}
+{"fn":"redactSensitiveFields","args":[0,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":[],"patterns":[["^pass",""]]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":[]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["0"],"patterns":[["th$",""],["^\\d+$",""]],"caseSensitive":true}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"Password":{"οδος":{"$num":"-0"},"σ":{"$bigint":"1"}},"İ":[{"οδοσ":{"$num":"NaN"}},{"TOKEN":[{"$num":"NaN"},null]}],"οδοσ":[{"0":{}},{"$bigint":"1180591620717411303424"}]},{"keys":["Σ"],"patterns":[["^\\d+$",""]],"caseSensitive":false}],"ok":{"Password":{"οδος":{"$num":"-0"},"σ":"[REDACTED]"},"İ":["[REDACTED]","[REDACTED]"],"οδοσ":["[REDACTED]","[REDACTED]"]}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"patterns":[["a","g"]],"caseSensitive":false}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["password"],"caseSensitive":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["token"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":["",{"keys":["__proto__","İ"],"patterns":[["a","g"],["^\\d+$",""]]}],"ok":""}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["length","0"],"mask":true}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"1":{"$num":"NaN"},"__proto__":[]},{"patterns":[["^pass",""]],"replacement":"x"}],"ok":{"1":{"$num":"NaN"},"__proto__":[]}}
+{"fn":"redactSensitiveFields","args":[{"Σ":[]},{"keys":["0","length"],"patterns":[["b","y"]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[null],{"keys":[],"patterns":[["^\\d+$",""],["TOK","i"]],"caseSensitive":true,"mask":true}],"ok":["0:***"]}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["0"],"patterns":[["TOK","i"]],"caseSensitive":false,"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[[{"TOKEN":[{"$bigint":"1"},[{"$bigint":"1180591620717411303424"},-1,true],{"$num":"NaN"}]}],{"caseSensitive":true,"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"caseSensitive":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[-1,{"patterns":[["th$",""],["^pass",""]]}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[[{"$num":"NaN"},"abc",false],{"keys":[],"patterns":[["a","g"],["a","g"]],"caseSensitive":false}],"ok":[{"$num":"NaN"},"abc",false]}
+{"fn":"redactSensitiveFields","args":[{"Σ":{"__proto__":false,"length":"abc"}},{"patterns":[["a","g"],["th$",""]],"caseSensitive":false,"replacement":"*","mask":true}],"ok":{"Σ":{"__proto__":false,"length":"length:***"}}}
+{"fn":"redactSensitiveFields","args":[{"1":{"password":{"Password":[""],"TOKEN":{"$num":"-0"},"İ":[true,false,1]},"σ":[["x"],0]},"a":{},"σ":{"token":[]}},{"keys":[],"caseSensitive":false}],"ok":{"1":{"password":{"Password":[""],"TOKEN":{"$num":"-0"},"İ":[true,false,1]},"σ":[["x"],0]},"a":{},"σ":{"token":[]}}}
+{"fn":"redactSensitiveFields","args":["abc",{"patterns":[["TOK","i"],["b","y"]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[[{},{"TOKEN":{"$bigint":"1"},"__proto__":"","σ":1}],{"keys":["__proto__","TOKEN"],"replacement":"*"}],"ok":[{},{"TOKEN":"*","__proto__":"*","σ":1}]}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["password","token"],"replacement":"x"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[1,{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["length"],"caseSensitive":false}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"patterns":[["a","g"]],"replacement":"*"}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[[{"Σ":{"$bigint":"1"},"οδος":"x"}],{"keys":["0","__proto__"],"caseSensitive":true}],"ok":["[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["__proto__"],"patterns":[["th$",""],["b","y"]],"caseSensitive":true,"mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["password"],"replacement":"x"}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":["İ","οδος"],"patterns":[["b","y"]],"caseSensitive":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["Password"],"patterns":[["th$",""]]}],"ok":false}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["__proto__","token"],"patterns":[["th$",""]],"caseSensitive":true,"replacement":""}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[1.5,{"patterns":[["a","g"],["b","y"]],"caseSensitive":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[[]],{"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"keys":["Password","Σ"],"caseSensitive":true}],"ok":1}
+{"fn":"redactSensitiveFields","args":[{"0":null,"a":{"1":false,"token":{"1":{"$bigint":"1180591620717411303424"},"password":"abc","Σ":0},"οδος":"x"}},{"keys":["0"]}],"ok":{"0":"[REDACTED]","a":{"1":false,"token":{"1":{"$bigint":"1180591620717411303424"},"password":"abc","Σ":0},"οδος":"x"}}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδοσ","İ"],"caseSensitive":false,"replacement":"","mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[1.5,[[],["x",-1]],null],{"keys":["οδοσ"],"replacement":""}],"ok":[1.5,[[],["x",-1]],null]}
+{"fn":"redactSensitiveFields","args":[[null],{"keys":[],"caseSensitive":true}],"ok":[null]}
+{"fn":"redactSensitiveFields","args":[{"Σ":"","σ":[]},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[["",{"$bigint":"1180591620717411303424"},{"Password":{"$num":"-0"},"password":[[],"x"]}],{"keys":[]}],"ok":["",{"$bigint":"1180591620717411303424"},{"Password":{"$num":"-0"},"password":[[],"x"]}]}
+{"fn":"redactSensitiveFields","args":[{"0":{"$num":"-0"},"password":{"0":{"token":[{"$bigint":"1180591620717411303424"},""],"İ":["",null]},"TOKEN":1,"Σ":[{"a":{"$num":"NaN"},"b":{"$bigint":"1180591620717411303424"}},[{"$num":"NaN"},{"$num":"-0"},null],-1]}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":["0","οδος"],"patterns":[["a","g"]]}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[{},{"0":{"Σ":false},"password":0,"token":{"Σ":true,"σ":["",{"$num":"NaN"}]}}],{"keys":["0","a"]}],"ok":["[REDACTED]",{"0":"[REDACTED]","password":0,"token":{"Σ":true,"σ":["[REDACTED]",{"$num":"NaN"}]}}]}
+{"fn":"redactSensitiveFields","args":[{"a":[{"$bigint":"1180591620717411303424"},[null,"",{"__proto__":1,"ΟΔΟΣ":false,"σ":1.5}]],"İ":{"1":{"$bigint":"1180591620717411303424"},"password":1.5},"σ":{"0":{"$bigint":"1180591620717411303424"},"length":{},"İ":{}}},{"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["οδος","password"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"b":[-1],"length":{}},{"keys":["σ","__proto__"],"patterns":[["b","y"],["^pass",""]]}],"ok":{"b":"[REDACTED]","length":{}}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"οδος":{"b":[null,{"οδος":"x"}]},"σ":{}},{"caseSensitive":true,"replacement":"*"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{}},{"keys":["1","length"],"caseSensitive":true,"mask":true}],"ok":{"1":"1:***"}}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["password"],"patterns":[["^\\d+$",""],["b","y"]]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["οδοσ"],"patterns":[["b","y"],["b","y"]]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"b":"","Σ":{}},{"keys":["1"],"patterns":[["TOK","i"],["b","y"]],"caseSensitive":true,"replacement":"x"}],"ok":{"b":"x","Σ":{}}}
+{"fn":"redactSensitiveFields","args":[[{},[[[],{"$num":"-0"},"x"],{"TOKEN":{"$bigint":"1180591620717411303424"}},[]],{"Σ":"x","οδος":"abc"}],{"keys":["οδοσ","İ"]}],"ok":[{},[[[],{"$num":"-0"},"x"],{"TOKEN":{"$bigint":"1180591620717411303424"}},[]],{"Σ":"x","οδος":"abc"}]}
+{"fn":"redactSensitiveFields","args":[null,{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":true,"οδος":[{},true,{"οδοσ":["abc",""],"σ":{"length":1,"token":{"$bigint":"1180591620717411303424"}}}]},{"keys":["b"],"caseSensitive":true}],"ok":{"1":true,"οδος":[{},true,{"οδοσ":["abc",""],"σ":{"length":1,"token":{"$bigint":"1180591620717411303424"}}}]}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["password","__proto__"],"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{"a":0,"İ":{"a":-1,"b":{"$num":"NaN"}},"ΟΔΟΣ":{"$bigint":"1180591620717411303424"}},{"keys":["οδοσ"],"patterns":[["th$",""],["b","y"]],"caseSensitive":false,"mask":true}],"ok":{"a":0,"İ":{"a":-1,"b":"b:***"},"ΟΔΟΣ":{"$bigint":"1180591620717411303424"}}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":[],"patterns":[["TOK","i"],["a","g"]],"caseSensitive":true}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":["σ","σ"],"patterns":[["a","g"]],"caseSensitive":false}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["οδοσ","b"],"patterns":[["b","y"]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"length":"abc","ΟΔΟΣ":false},{"keys":[],"mask":true}],"ok":{"length":"abc","ΟΔΟΣ":false}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[],"caseSensitive":true,"replacement":"*"}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["οδος","İ"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"password":[],"οδος":{"Σ":"abc"},"σ":[{"$num":"NaN"}]},{"keys":["__proto__","a"],"replacement":"*"}],"ok":{"password":[],"οδος":{"Σ":"abc"},"σ":[{"$num":"NaN"}]}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[[[null],{"__proto__":{"__proto__":0,"İ":true,"οδος":{"0":true,"İ":1}},"password":"","ΟΔΟΣ":{"$bigint":"1180591620717411303424"}}],{"patterns":[["a","g"],["^\\d+$",""]],"replacement":""}],"ok":["",""]}
+{"fn":"redactSensitiveFields","args":[{"b":[[true,{"TOKEN":false}],[{"TOKEN":{"$bigint":"1180591620717411303424"},"b":null,"İ":"x"},{"$bigint":"1180591620717411303424"}]],"İ":{}},{"keys":[],"patterns":[["^\\d+$",""],["th$",""]],"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"length":{"1":{"1":1},"ΟΔΟΣ":{"Password":[0],"token":[false,1],"οδος":{"1":0,"b":-1}}}},{"keys":["b"],"patterns":[["b","y"]]}],"ok":{"length":{"1":{"1":1},"ΟΔΟΣ":{"Password":[0],"token":[false,1],"οδος":{"1":0,"b":"[REDACTED]"}}}}}
+{"fn":"redactSensitiveFields","args":[{"Σ":[[{"Password":"abc","a":null},{"οδοσ":"abc","σ":0},{"TOKEN":{"$num":"NaN"},"token":1}],{}]},{"patterns":[["a","g"]]}],"ok":{"Σ":[[{"Password":"[REDACTED]","a":"[REDACTED]"},{"οδοσ":"abc","σ":0},{"TOKEN":{"$num":"NaN"},"token":1}],{}]}}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["",{"keys":["İ"],"patterns":[["b","y"],["a","g"]]}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[true,"abc"],{"keys":["TOKEN","__proto__"],"caseSensitive":false,"replacement":""}],"ok":[true,"abc"]}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["^\\d+$",""]],"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":[[{"b":"x"},[]]],"σ":["x",{"0":[-1,1.5,""],"1":{"a":0}}]},{"keys":["password","1"],"caseSensitive":false,"mask":true}],"ok":{"ΟΔΟΣ":[[{"b":"x"},"1:***"]],"σ":["x","1:***"]}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"b":-1,"token":{"TOKEN":null}},{"keys":["İ","0"],"patterns":[["b","y"]],"caseSensitive":true}],"ok":{"b":"[REDACTED]","token":{"TOKEN":null}}}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"replacement":"*"}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{"TOKEN":{"$bigint":"1"}},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":[]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["ΟΔΟΣ","οδοσ"],"patterns":[["TOK","i"],["th$",""]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":["token"],"patterns":[["^pass",""],["^pass",""]],"mask":true}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":[[],{"patterns":[["th$",""]],"replacement":"x"}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["b"],"patterns":[["a","g"],["TOK","i"]],"mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"__proto__":{"$bigint":"1"},"a":[{"$num":"NaN"},{"b":{"$bigint":"1"},"token":{"$num":"-0"}},false],"length":[{}]},{"keys":["b","σ"],"patterns":[["^\\d+$",""],["^\\d+$",""]],"caseSensitive":false,"mask":true}],"ok":{"__proto__":{"$bigint":"1"},"a":["0:***","1:***","2:***"],"length":["0:***"]}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["a"],"patterns":[["a","g"]],"replacement":"*"}],"ok":true}
+{"fn":"redactSensitiveFields","args":[{},{"keys":[],"patterns":[["th$",""],["a","g"]],"replacement":""}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[false,{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":{"ΟΔΟΣ":{"İ":{"__proto__":1,"σ":false}}},"Password":{"ΟΔΟΣ":{"1":{}}},"οδος":1.5},{"keys":["a","a"],"patterns":[["th$",""]]}],"ok":{"0":{"ΟΔΟΣ":{"İ":{"__proto__":1,"σ":false}}},"Password":{"ΟΔΟΣ":{"1":{}}},"οδος":1.5}}
+{"fn":"redactSensitiveFields","args":[[{},null,{"a":{"$bigint":"1180591620717411303424"}}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"__proto__":"x","a":[[{},"abc",{"b":"","Σ":{"$num":"-0"}}],{"$num":"-0"},{"$num":"NaN"}]},{"keys":["Password"],"caseSensitive":true}],"ok":{"__proto__":"x","a":[[{},"abc",{"b":"","Σ":{"$num":"-0"}}],{"$num":"-0"},{"$num":"NaN"}]}}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["a"]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"0":"","Σ":""},{"keys":["password"]}],"ok":{"0":"","Σ":""}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[],"patterns":[["th$",""]],"caseSensitive":true}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[[{"b":{"$num":"-0"},"οδος":[-1,{"1":"","οδοσ":1.5,"σ":false}]},{"$bigint":"1"}],{"keys":["password","password"],"patterns":[["th$",""]]}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["x",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"0":{"$num":"-0"},"TOKEN":{"Password":true,"οδος":[{},""]},"οδοσ":0},{"keys":["length"],"caseSensitive":true,"replacement":"x","mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[]}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"1":0},{"keys":[],"patterns":[["b","y"],["th$",""]]}],"ok":{"1":0}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["οδος","ΟΔΟΣ"],"patterns":[["th$",""],["^pass",""]],"caseSensitive":true,"replacement":"*","mask":true}],"ok":null}
+{"fn":"redactSensitiveFields","args":["",{"patterns":[["a","g"]],"caseSensitive":false}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[{"__proto__":{"Password":{"ΟΔΟΣ":0},"token":{"__proto__":{"$num":"-0"}},"οδοσ":""},"b":-1}],{"keys":["length","İ"],"patterns":[["b","y"]],"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{"b":null,"İ":0}],{"keys":[],"patterns":[["^pass",""]]}],"ok":[{"b":null,"İ":0}]}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["password","token"],"patterns":[["b","y"],["^pass",""]]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":["",{"keys":["οδος"],"mask":true}],"ok":""}
+{"fn":"redactSensitiveFields","args":[[1.5,-1],{"keys":["ΟΔΟΣ"],"replacement":""}],"ok":[1.5,-1]}
+{"fn":"redactSensitiveFields","args":[[-1,0],{"keys":[],"replacement":"x"}],"ok":[-1,0]}
+{"fn":"redactSensitiveFields","args":[false,{"keys":["length","Password"],"mask":true}],"ok":false}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Σ","a"]}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["Password","a"],"caseSensitive":false,"mask":true}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{},{"caseSensitive":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":[],"patterns":[["TOK","i"]]}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"patterns":[["TOK","i"]]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":[{"password":[""],"οδοσ":{"__proto__":{"b":{"0":{"$num":"NaN"},"b":1,"token":{"$num":"NaN"}},"length":{"1":-1,"token":null,"ΟΔΟΣ":null}}}},{"keys":[],"caseSensitive":true,"replacement":"","mask":true}],"ok":{"password":[""],"οδοσ":{"__proto__":{"b":{"0":{"$num":"NaN"},"b":1,"token":{"$num":"NaN"}},"length":{"1":-1,"token":null,"ΟΔΟΣ":null}}}}}
+{"fn":"redactSensitiveFields","args":[null,{"keys":["ΟΔΟΣ","Password"],"patterns":[["^pass",""],["TOK","i"]]}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"0":null,"password":1,"token":{}},{"keys":[]}],"ok":{"0":null,"password":1,"token":{}}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"patterns":[["a","g"]],"caseSensitive":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"caseSensitive":false}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"a":{"$bigint":"1"},"b":{"1":{"a":["x",true],"length":true,"σ":[]},"b":{"$bigint":"1"}}},{"patterns":[["a","g"]]}],"ok":{"a":"[REDACTED]","b":{"1":{"a":"[REDACTED]","length":true,"σ":[]},"b":{"$bigint":"1"}}}}
+{"fn":"redactSensitiveFields","args":[true,{"keys":["a","ΟΔΟΣ"]}],"ok":true}
+{"fn":"redactSensitiveFields","args":[[0,{}],{"patterns":[["^\\d+$",""],["b","y"]]}],"ok":["[REDACTED]","[REDACTED]"]}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{"keys":[]}],"ok":{"$bigint":"1180591620717411303424"}}
+{"fn":"redactSensitiveFields","args":["x",{"keys":["οδοσ"],"patterns":[["^\\d+$",""]],"caseSensitive":false}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[{"0":{"$bigint":"1180591620717411303424"}},{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[]}],"ok":false}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":["password","b"],"patterns":[["th$",""],["TOK","i"]],"caseSensitive":true}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[{"1":true,"Password":[null],"TOKEN":{"$num":"NaN"}},{"caseSensitive":false,"replacement":""}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[{},{"$num":"-0"}],{"keys":["Password","ΟΔΟΣ"],"patterns":[["^\\d+$",""],["a","g"]],"replacement":"*"}],"ok":["*","*"]}
+{"fn":"redactSensitiveFields","args":[{"password":null,"οδοσ":{"1":0,"ΟΔΟΣ":[{}]}},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["b","token"],"patterns":[["^\\d+$",""]],"replacement":"*"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["__proto__"],"caseSensitive":false}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[1,{"patterns":[["TOK","i"],["b","y"]],"caseSensitive":false,"replacement":"*"}],"ok":1}
+{"fn":"redactSensitiveFields","args":[[],{"keys":["token"]}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[{"a":-1,"İ":{},"οδος":[{}]},{"keys":["password","οδος"],"patterns":[["th$",""],["a","g"]],"replacement":"x","mask":true}],"ok":{"a":"a:***","İ":{},"οδος":"οδος:***"}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"caseSensitive":true,"replacement":"","mask":true}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[{"$num":"-0"},{"keys":["password","ΟΔΟΣ"],"replacement":"*","mask":true}],"ok":{"$num":"-0"}}
+{"fn":"redactSensitiveFields","args":[{"ΟΔΟΣ":{"1":{"Password":{"οδοσ":1.5}},"length":false},"Σ":{}},{"caseSensitive":false}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"σ":[{"token":{"Password":1},"οδος":-1},{"__proto__":{"TOKEN":"abc","b":"x","İ":1.5},"Σ":{"1":1,"b":true,"token":"x"}}]},{"keys":["a","Password"],"caseSensitive":true,"mask":true}],"ok":{"σ":[{"token":{"Password":"Password:***"},"οδος":-1},{"__proto__":{"TOKEN":"abc","b":"x","İ":1.5},"Σ":{"1":1,"b":true,"token":"x"}}]}}
+{"fn":"redactSensitiveFields","args":[[""],{"keys":[]}],"ok":[""]}
+{"fn":"redactSensitiveFields","args":[{"Password":[[],[""]],"b":[{"$bigint":"1180591620717411303424"},{"οδοσ":{"__proto__":"x","b":-1}},{"1":{"0":"","length":-1,"οδος":"x"}}]},{"patterns":[["a","g"]],"caseSensitive":true,"mask":true}],"ok":{"Password":"Password:***","b":[{"$bigint":"1180591620717411303424"},{"οδοσ":{"__proto__":"x","b":-1}},{"1":{"0":"","length":-1,"οδος":"x"}}]}}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1180591620717411303424"},{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[],{"keys":[],"patterns":[["a","g"]],"replacement":"x","mask":true}],"ok":[]}
+{"fn":"redactSensitiveFields","args":[-1,{"keys":[],"patterns":[["^\\d+$",""],["^\\d+$",""]],"replacement":"x"}],"ok":-1}
+{"fn":"redactSensitiveFields","args":[null,{"patterns":[["^pass",""],["b","y"]],"replacement":"*"}],"ok":null}
+{"fn":"redactSensitiveFields","args":[{"$bigint":"1"},{"keys":[],"caseSensitive":true,"replacement":""}],"ok":{"$bigint":"1"}}
+{"fn":"redactSensitiveFields","args":[[{"a":{}},{"0":null,"οδος":{"$num":"-0"}}],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[{"1":{},"İ":{},"οδοσ":{"0":{"$num":"-0"},"ΟΔΟΣ":[],"οδοσ":{"0":[true,{"$bigint":"1"}]}}},{"keys":["Password","length"],"caseSensitive":true,"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["x",{"mask":true}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["x",{"keys":[]}],"ok":"x"}
+{"fn":"redactSensitiveFields","args":[0,{"keys":[],"replacement":""}],"ok":0}
+{"fn":"redactSensitiveFields","args":[{},{"keys":["İ","password"],"replacement":"x"}],"ok":{}}
+{"fn":"redactSensitiveFields","args":[{"$num":"NaN"},{"keys":[],"caseSensitive":true}],"ok":{"$num":"NaN"}}
+{"fn":"redactSensitiveFields","args":[[[]],{"keys":["b","οδοσ"],"caseSensitive":true}],"ok":[[]]}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["οδος"],"patterns":[["TOK","i"],["^pass",""]],"caseSensitive":true}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[1.5,{"keys":[],"patterns":[["TOK","i"]]}],"ok":1.5}
+{"fn":"redactSensitiveFields","args":["abc",{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":["abc",{"keys":["__proto__"],"patterns":[["^\\d+$",""],["a","g"]],"replacement":"*"}],"ok":"abc"}
+{"fn":"redactSensitiveFields","args":[[["x",0],[""]],{}],"error":"Unsupported value for redaction: input, replacement and mask output must be plain data, arrays, Dates or primitives","error_type":"TypeError","code":"ERR_INVALID_ARG_TYPE"}
+{"fn":"redactSensitiveFields","args":[[[{"a":1.5,"token":{},"Σ":{"length":{"$bigint":"1180591620717411303424"},"token":{"$num":"NaN"},"Σ":{"$num":"-0"}}}],null,["",1.5,{"__proto__":[1,-1,true],"a":{},"ΟΔΟΣ":{}}]],{"keys":[],"caseSensitive":false}],"ok":[[{"a":1.5,"token":{},"Σ":{"length":{"$bigint":"1180591620717411303424"},"token":{"$num":"NaN"},"Σ":{"$num":"-0"}}}],null,["",1.5,{"__proto__":[1,-1,true],"a":{},"ΟΔΟΣ":{}}]]}
+{"fn":"redactSensitiveFields","args":[false,{"keys":[],"replacement":""}],"ok":false}
