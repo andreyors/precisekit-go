@@ -27,8 +27,8 @@ import (
 const (
 	defaultDepth = 32
 	maxDepth     = 100
-	// maxIndexGap limits how far past the end of a list Set writes, because a Go slice,
-	// unlike a JavaScript array, allocates every element in between.
+	// maxIndexGap limits how many empty elements one Set creates over all levels, because a
+	// Go slice, unlike a JavaScript array, allocates every element in between.
 	maxIndexGap = 1 << 16
 	maxIndex    = 1<<32 - 2
 )
@@ -320,6 +320,7 @@ func Set(v any, path []string, value any) (any, error) {
 	if err := checkWrite(v, path); err != nil {
 		return nil, err
 	}
+	gapLeft := maxIndexGap
 	var write func(node any, depth int) (any, error)
 	write = func(node any, depth int) (any, error) {
 		key := path[depth]
@@ -347,8 +348,11 @@ func Set(v any, path []string, value any) (any, error) {
 			if !isIndex {
 				return nil, fmt.Errorf("%w: a slice has no key %q", errs.ErrInvalidArgValue, key)
 			}
-			if i-len(list) > maxIndexGap {
-				return nil, fmt.Errorf("%w: index %s is too far past the end", errs.ErrOutOfRange, key)
+			if gap := i - len(list); gap > 0 {
+				if gap > gapLeft {
+					return nil, fmt.Errorf("%w: index %s would create more than %d empty elements", errs.ErrOutOfRange, key, maxIndexGap)
+				}
+				gapLeft -= gap
 			}
 			out := make([]any, max(len(list), i+1))
 			copy(out, list)
