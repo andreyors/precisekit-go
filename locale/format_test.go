@@ -124,7 +124,7 @@ func TestCurrency(t *testing.T) {
 
 func TestFormatParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatNumber", 3272, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		{"formatNumber", 4460, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatNumber(v, s[0], o)
 		}))},
 		{"formatCompactNumber", 1624, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
@@ -133,7 +133,7 @@ func TestFormatParity(t *testing.T) {
 		{"formatPercent", 1110, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatPercent(v, s[0], o)
 		})},
-		{"formatCurrency", 5002, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		{"formatCurrency", 5010, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatCurrency(v, s[0], s[1], o)
 		})},
 		{"formatUnit", 3086, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {

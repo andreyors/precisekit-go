@@ -267,4 +267,56 @@ record("formatInTimeZone", inZone, 0, "UTC", "en-US", { timeStyle: "x" });
 record("formatInTimeZone", inZone, 8.64e15 + 1, "UTC", "en-US");
 for (const ms of [0, -8.64e15, 8.64e15, 8.64e15 + 1]) record("isValidDate", (v) => pk.isValidDate(new Date(v)), ms);
 
+// Boundaries that random inputs seldom reach: unit steps, the limit of a double, rounding
+// ties and the first day of the Gregorian calendar.
+for (const locale of LOCALES) {
+  for (const n of [999n, 1000n, 1001n, 1023n, 1024n, 1025n, 10n ** 27n, 10n ** 30n, 10n ** 33n - 1n, 10n ** 36n, 1024n ** 8n - 1n, 1024n ** 8n, 1024n ** 9n]) {
+    for (const base of [1000, 1024]) record("formatBytes", pk.formatBytes, n, { base, locale });
+  }
+}
+for (const v of ["1e337", "1e338", "1.5e338", "17976931348623157e322", "17976931348623159e322", "2e338", "1e400"]) record("formatBytes", pk.formatBytes, v);
+for (const t of ["1 ZB", "1 zb", "2 ZiB", "3 zib", "1 a", "1 Ba"]) record("parseBytes", pk.parseBytes, t, { bigint: true });
+for (const c of ["ZAR", "zar", "ZZZ", "zzz", "AAA", "aaa", "A{A", "@AA"]) record("formatCurrency", pk.formatCurrency, "1", c, "en-US");
+for (const pattern of ["zzzz", "aaa", "aaaa", "aaaaa", "9", "99", "0_9", "y\nMM\rdd\u2028y\u2029M", "--\n\n--", "S".repeat(22), "S".repeat(23), "S".repeat(24), "S".repeat(330), "PPpp"]) {
+  for (const ms of [0, 1, 100, 999]) record("formatDate", formatDate, ms, pattern, { timeZone: "UTC" });
+}
+for (const year of [-1, 0, 1, 2]) {
+  for (const month of [0, 5, 11]) {
+    const d = new Date(Date.UTC(2000, month, 15));
+    d.setUTCFullYear(year);
+    record("formatDate", formatDate, d.getTime(), "G GGGG GGGGG y yy Y YY R u", { timeZone: "UTC", useAdditionalWeekYearTokens: true });
+  }
+}
+for (const day of [-141429, -141428, -141427, -141426]) {
+  for (const locale of LOCALES) record("formatInTimeZone", inZone, day * DAY + DAY / 2, "UTC", locale, { dateStyle: "full", timeStyle: "short" });
+}
+for (const year of [-10000, -6000, -4801, -4800, -4713, -1, 0, 4]) {
+  for (const month of [0, 1, 2, 11]) {
+    const d = new Date(Date.UTC(2000, month, 28));
+    d.setUTCFullYear(year);
+    record("formatInTimeZone", inZone, d.getTime(), "UTC", "th-TH", { dateStyle: "long" });
+  }
+}
+for (const roundingIncrement of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]) {
+  // Values half-way between two multiples of the increment, with an even and an odd quotient.
+  for (const quotient of [0, 1, 2, 3]) {
+    const v = String((quotient + 0.5) * roundingIncrement / 10000);
+    for (const roundingMode of ["halfEven", "halfExpand", "halfTrunc", "halfCeil", "halfFloor"]) {
+      for (const sign of ["", "-"]) record("formatNumber", pk.formatNumber, sign + v, "en-US", { roundingIncrement, roundingMode, minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    }
+  }
+}
+for (const v of ["1", "1.5", "12.345", "0.05", "99.99", "123456", "1234567890123456789012.5"]) {
+  for (const roundingPriority of ["morePrecision", "lessPrecision"]) {
+    record("formatNumber", pk.formatNumber, v, "en-US", { roundingPriority });
+    record("formatNumber", pk.formatNumber, v, "en-US", { roundingPriority, minimumSignificantDigits: 2 });
+    for (const maximumSignificantDigits of [1, 2, 3, 4, 5]) {
+      for (const maximumFractionDigits of [0, 1, 2, 3]) {
+        for (const minimumFractionDigits of [0, maximumFractionDigits]) {
+          record("formatNumber", pk.formatNumber, v, "en-US", { roundingPriority, maximumSignificantDigits, minimumSignificantDigits: maximumSignificantDigits, maximumFractionDigits, minimumFractionDigits });
+        }
+      }
+    }
+  }
+}
 save("locale/testdata/parity/locale.jsonl");

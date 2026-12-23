@@ -130,7 +130,7 @@ func instant(t *testing.T, raw json.RawMessage) time.Time {
 
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4670, func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) }},
+		{"formatDate", 4738, func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) }},
 		{"formatDateLocal", 1500, func(a []json.RawMessage) (any, error, bool) {
 			zone, err := time.LoadLocation(unmarshal[string](t, a[3]))
 			if err != nil {
@@ -152,7 +152,7 @@ func TestDateParity(t *testing.T) {
 				unmarshal[string](t, a[3]))
 			return got, err, true
 		}},
-		{"formatInTimeZone", 3123, func(a []json.RawMessage) (any, error, bool) {
+		{"formatInTimeZone", 3167, func(a []json.RawMessage) (any, error, bool) {
 			got, err := FormatInTimeZone(instant(t, a[0]), unmarshal[string](t, a[1]), unmarshal[string](t, a[2]),
 				options[InZoneOptions](t, a, 3))
 			return got, err, true
