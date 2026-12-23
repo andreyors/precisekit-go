@@ -374,7 +374,10 @@ func TestInvalidParity(t *testing.T) {
 				err = nil
 			}
 		case "timeout":
-			_, err = timing.Timeout(t.Context(), d, func(context.Context) (int, error) { return 0, nil })
+			// On a real clock a busy machine can let a 1 ms timer beat the function.
+			synctest.Test(t, func(t *testing.T) {
+				_, err = timing.Timeout(t.Context(), d, func(context.Context) (int, error) { return 0, nil })
+			})
 		}
 		return err, true
 	})
