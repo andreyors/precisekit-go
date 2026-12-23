@@ -14,6 +14,7 @@ import (
 	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jsdata"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
@@ -85,8 +86,8 @@ func (c *copier) clone(value any) (any, error) {
 		}
 		out := make(map[string]any, len(v))
 		c.maps[id] = out
-		for key, item := range v {
-			next, err := c.field(key, item)
+		for _, key := range jsdata.Keys(v) {
+			next, err := c.field(key, v[key])
 			if err != nil {
 				return nil, err
 			}
@@ -99,7 +100,12 @@ func (c *copier) clone(value any) (any, error) {
 			return done, nil
 		}
 		out := make([]any, len(v))
-		c.slices[id] = out
+		// The new length is decided first, so that every reference gets the short list.
+		kept, err := c.truncate(out)
+		if err != nil {
+			return nil, err
+		}
+		c.slices[id] = kept
 		for i, item := range v {
 			next, err := c.field(strconv.Itoa(i), item)
 			if err != nil {
@@ -107,14 +113,14 @@ func (c *copier) clone(value any) (any, error) {
 			}
 			out[i] = next
 		}
-		return c.truncate(out)
+		return kept, nil
 	}
 	return nil, fmt.Errorf("%w: %T is not plain data", errs.ErrInvalidArgType, value)
 }
 
 // truncate applies a redaction of "length", which a JavaScript array has like any other
 // field: the replacement becomes the new length. A list can only get shorter here.
-func (c *copier) truncate(list []any) (any, error) {
+func (c *copier) truncate(list []any) ([]any, error) {
 	if !c.matches("length") {
 		return list, nil
 	}

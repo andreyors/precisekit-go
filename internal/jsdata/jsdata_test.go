@@ -2,6 +2,7 @@ package jsdata
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 )
@@ -62,6 +63,33 @@ func TestDecodeUTF8(t *testing.T) {
 		} {
 			if got := DecodeUTF8(in); got != want {
 				t.Errorf("DecodeUTF8(%q) = %q, want %q", in, got, want)
+			}
+		}
+	})
+}
+
+func TestKeys(t *testing.T) {
+	t.Run("given digits, then only a canonical number is an index, capped past the last one", func(t *testing.T) {
+		for in, want := range map[string]int64{"0": 0, "9": 9, "10": 10, "4294967294": 4294967294, "4294967295": 4294967295, "99999999999999999999": 4294967295} {
+			if got, ok := Index(in); !ok || got != want {
+				t.Errorf("Index(%q) = %d, %v", in, got, ok)
+			}
+		}
+		for _, in := range []string{"", "01", "-1", "1a", "/", ":"} {
+			if _, ok := Index(in); ok {
+				t.Errorf("Index(%q) is accepted", in)
+			}
+		}
+	})
+	t.Run("given mixed keys, then indexes come first by value and the rest by UTF-16 units", func(t *testing.T) {
+		m := map[string]int{}
+		want := []string{"0", "2", "10", "4294967294", "01", "4294967295", "4294967296", "a", "b", "\U0001f600", "\uffff"}
+		for _, k := range want {
+			m[k] = 0
+		}
+		for range 20 {
+			if got := Keys(m); !slices.Equal(got, want) {
+				t.Fatalf("Keys = %q", got)
 			}
 		}
 	})

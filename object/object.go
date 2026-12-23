@@ -8,7 +8,6 @@
 package object
 
 import (
-	"cmp"
 	"fmt"
 	"math"
 	"math/big"
@@ -30,51 +29,10 @@ const (
 	// maxIndexGap limits how many empty elements one Set creates over all levels, because a
 	// Go slice, unlike a JavaScript array, allocates every element in between.
 	maxIndexGap = 1 << 16
-	maxIndex    = 1<<32 - 2
 )
 
 func unsafeKey(key string) bool {
 	return key == "__proto__" || key == "constructor" || key == "prototype"
-}
-
-// index reads a canonical array index: "0" or digits without a leading zero.
-func index(key string) (int, bool) {
-	if key == "" || len(key) > 1 && key[0] == '0' {
-		return 0, false
-	}
-	n := 0
-	for i := range len(key) {
-		c := key[i]
-		if c < '0' || c > '9' {
-			return 0, false
-		}
-		n = min(n*10+int(c-'0'), math.MaxInt32*4)
-	}
-	return n, true
-}
-
-// keys lists the keys of m in the order JavaScript would walk them.
-func keys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.SortFunc(out, func(a, b string) int {
-		x, aIndex := index(a)
-		y, bIndex := index(b)
-		aIndex = aIndex && x <= maxIndex
-		bIndex = bIndex && y <= maxIndex
-		switch {
-		case aIndex && bIndex:
-			return cmp.Compare(x, y)
-		case aIndex:
-			return -1
-		case bIndex:
-			return 1
-		}
-		return jsdata.Compare(a, b)
-	})
-	return out
 }
 
 // ident tells containers apart: two values with the same ident are the same container.
@@ -114,7 +72,7 @@ func Omit[V any](m map[string]V, names ...string) map[string]V {
 // PickBy copies the entries the predicate accepts.
 func PickBy[V any](m map[string]V, predicate func(V, string) bool) map[string]V {
 	out := map[string]V{}
-	for _, k := range keys(m) {
+	for _, k := range jsdata.Keys(m) {
 		if predicate(m[k], k) {
 			out[k] = m[k]
 		}
@@ -125,7 +83,7 @@ func PickBy[V any](m map[string]V, predicate func(V, string) bool) map[string]V 
 // MapValues maps every value. Unsafe keys are left out.
 func MapValues[V, R any](m map[string]V, fn func(V, string) R) map[string]R {
 	out := map[string]R{}
-	for _, k := range keys(m) {
+	for _, k := range jsdata.Keys(m) {
 		if !unsafeKey(k) {
 			out[k] = fn(m[k], k)
 		}
@@ -196,7 +154,7 @@ func DeepMerge(target, source map[string]any) (map[string]any, error) {
 				return nil, fmt.Errorf("%w: deepMerge inputs must not contain circular references", errs.ErrInvalidArgValue)
 			}
 			open[id] = true
-			for _, k := range keys(from) {
+			for _, k := range jsdata.Keys(from) {
 				if unsafeKey(k) {
 					continue
 				}
@@ -238,7 +196,7 @@ func own(v any, key string) (any, bool) {
 		if key == "length" {
 			return len(v), true
 		}
-		if i, ok := index(key); ok && i < len(v) {
+		if i, ok := jsdata.Index(key); ok && i < int64(len(v)) {
 			return v[i], true
 		}
 	case string:
@@ -246,7 +204,7 @@ func own(v any, key string) (any, bool) {
 		if key == "length" {
 			return len(units), true
 		}
-		if i, ok := index(key); ok && i < len(units) {
+		if i, ok := jsdata.Index(key); ok && i < int64(len(units)) {
 			return string(utf16.Decode(units[i : i+1])), true
 		}
 	}
@@ -324,7 +282,7 @@ func Set(v any, path []string, value any) (any, error) {
 	var write func(node any, depth int) (any, error)
 	write = func(node any, depth int) (any, error) {
 		key := path[depth]
-		i, isIndex := index(key)
+		i, isIndex := jsdata.Index(key)
 		switch node.(type) {
 		case map[string]any, []any:
 		default:
@@ -348,13 +306,13 @@ func Set(v any, path []string, value any) (any, error) {
 			if !isIndex {
 				return nil, fmt.Errorf("%w: a slice has no key %q", errs.ErrInvalidArgValue, key)
 			}
-			if gap := i - len(list); gap > 0 {
-				if gap > gapLeft {
+			if gap := i - int64(len(list)); gap > 0 {
+				if gap > int64(gapLeft) {
 					return nil, fmt.Errorf("%w: index %s would create more than %d empty elements", errs.ErrOutOfRange, key, maxIndexGap)
 				}
-				gapLeft -= gap
+				gapLeft -= int(gap)
 			}
-			out := make([]any, max(len(list), i+1))
+			out := make([]any, max(len(list), int(i)+1))
 			copy(out, list)
 			out[i] = child
 			return out, nil
@@ -400,12 +358,12 @@ func Delete(v any, path []string) (any, error) {
 			if !ok {
 				return out, nil
 			}
-			i, isIndex := index(key)
+			i, isIndex := jsdata.Index(key)
 			if !isIndex {
 				return nil, fmt.Errorf("%w: the length of a slice cannot be deleted", errs.ErrInvalidArgType)
 			}
 			if last {
-				return slices.Delete(out, i, i+1), nil
+				return slices.Delete(out, int(i), int(i)+1), nil
 			}
 			out[i] = next
 			return out, nil
@@ -584,7 +542,7 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 			out[prefix] = map[string]any{}
 			return nil
 		}
-		for _, k := range keys(m) {
+		for _, k := range jsdata.Keys(m) {
 			if unsafeKey(k) {
 				continue
 			}
@@ -614,7 +572,7 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 		return nil, err
 	}
 	root := map[string]any{}
-	for _, full := range keys(m) {
+	for _, full := range jsdata.Keys(m) {
 		parts := strings.Split(full, delimiter)
 		if len(parts) > limit+1 {
 			return nil, fmt.Errorf("%w: key %q exceeds MaxDepth %d", errs.ErrOutOfRange, full, limit)
