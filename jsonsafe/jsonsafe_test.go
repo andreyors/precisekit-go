@@ -73,7 +73,7 @@ func TestParse(t *testing.T) {
 			t.Fatalf("Parse = %v, %v", got, err)
 		}
 	})
-	t.Run("given very deep input and a depth limit, then rejected without recursion", func(t *testing.T) {
+	t.Run("given very deep input and a depth limit, then the depth limit is exact", func(t *testing.T) {
 		deep := strings.Repeat("[", 9000) + strings.Repeat("]", 9000)
 		if _, err := Parse(deep, Options{MaxDepth: new(8999)}); !errors.Is(err, errs.ErrOutOfRange) {
 			t.Fatalf("error = %v", err)
@@ -103,4 +103,27 @@ func TestMemberOrder(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNestingLimit(t *testing.T) {
+	nested := func(n int) string { return strings.Repeat("[", n) + strings.Repeat("]", n) }
+	t.Run("given 10000 levels, then parsed", func(t *testing.T) {
+		if _, err := Parse(nested(10_000), Options{}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("given one level more, then out of range rather than malformed", func(t *testing.T) {
+		for _, o := range []Options{{}, {MaxDepth: new(5)}} {
+			if _, err := Parse(nested(10_001), o); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("error = %v", err)
+			}
+		}
+	})
+	t.Run("given brackets inside a string, then they do not nest", func(t *testing.T) {
+		for _, text := range []string{`"` + strings.Repeat("[", 20_000), `["\"` + strings.Repeat("{", 20_000) + `"`, strings.Repeat("[]", 20_000)} {
+			if _, err := Parse(text, Options{}); !errors.Is(err, errs.ErrInvalidFormat) {
+				t.Errorf("error = %v", err)
+			}
+		}
+	})
 }
