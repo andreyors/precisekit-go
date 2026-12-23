@@ -62,7 +62,7 @@ func TestParse(t *testing.T) {
 				}
 			}
 		}
-		if rows != 9014 || failed > 0 {
+		if rows != 9016 || failed > 0 {
 			t.Errorf("%d rows, %d failures", rows, failed)
 		}
 	})
@@ -167,6 +167,38 @@ func TestPunycode(t *testing.T) {
 		encoded, _ := punyEncode(label)
 		if got, ok := punyDecode(encoded); !ok || got != label {
 			t.Errorf("punyDecode failed: %v", ok)
+		}
+	})
+	// integer writes delta as RFC 3492 does, which punyEncode refuses to do past 2^31-1.
+	integer := func(delta, bias int) string {
+		var out []byte
+		for k := base; ; k += base {
+			threshold := max(tMin, min(tMax, k-bias))
+			if delta < threshold {
+				return string(append(out, digit(delta)))
+			}
+			out = append(out, digit(threshold+(delta-threshold)%(base-threshold)))
+			delta = (delta - threshold) / (base - threshold)
+		}
+	}
+	plain := strings.Repeat("a", 3000)
+	overflows := []struct{ scenario, encoded string }{
+		{"a delta of 2^31", plain + "-" + integer(math.MaxInt32+1, initialBias)},
+		// The first delta leaves the position at 3001, so the second one reaches 2^31.
+		{"a second delta that takes the position to 2^31", plain + "-" + integer(3000, initialBias) +
+			integer(math.MaxInt32+1-3001, adapt(3000, 3001, true))},
+	}
+	for _, c := range overflows {
+		t.Run("given "+c.scenario+", when decoded, then it is an overflow", func(t *testing.T) {
+			if _, ok := punyDecode(c.encoded); ok {
+				t.Error("punyDecode accepted it")
+			}
+		})
+	}
+	t.Run("given a second delta past 2^31-1, when encoded, then it is an overflow", func(t *testing.T) {
+		// (0x2A6D6-0xEA) * 12374 is just above 2^31-1 less the 12373 already counted.
+		if _, ok := punyEncode("\U0002a6d6\u00e9" + strings.Repeat("a", 12372)); ok {
+			t.Error("punyEncode accepted it")
 		}
 	})
 }

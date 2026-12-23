@@ -57,6 +57,7 @@ const limits = [
   `http://${"a".repeat(16382)}\u00e9/`, `http://${"a".repeat(16383)}\u00e9/`, `http://${"a".repeat(20000)}/`,
   `http://\u00e9${"\u00ad".repeat(8191)}/`, `http://\u00e9${"\u00ad".repeat(8192)}/`, `sc://${"\u00e9".repeat(9000)}/`,
   `http://${"a".repeat(10000)}\u{31350}/`, `http://${"a".repeat(11000)}\u{31350}/`,
+  `http://\u{2a6d5}\u00e9${"a".repeat(12372)}/`, `http://\u{2a6d6}\u00e9${"a".repeat(12372)}/`,
   `http://\u00e9.xn--${"a".repeat(50)}-on303321e/`, `http://\u00e9.xn--${"a".repeat(10)}-wk582321e/`,
 ];
 
