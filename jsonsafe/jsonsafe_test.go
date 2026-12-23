@@ -127,3 +127,18 @@ func TestNestingLimit(t *testing.T) {
 		}
 	})
 }
+
+func TestNestingCount(t *testing.T) {
+	t.Run("given malformed text with exactly 10000 levels, then malformed", func(t *testing.T) {
+		if _, err := Parse(strings.Repeat("[", 10_000), Options{}); !errors.Is(err, errs.ErrInvalidFormat) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given too deep nesting among other characters and closed strings, then out of range", func(t *testing.T) {
+		for _, text := range []string{strings.Repeat("[1,", 10_001), `["\\",` + strings.Repeat("[", 10_000), strings.Repeat(`{"a":`, 10_001)} {
+			if _, err := Parse(text, Options{}); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("%.10q: error = %v", text, err)
+			}
+		}
+	})
+}

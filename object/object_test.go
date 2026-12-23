@@ -435,6 +435,9 @@ func TestSetGapBudget(t *testing.T) {
 		if _, err := Set(map[string]any{}, []string{"a", half, over}, 1); !errors.Is(err, errs.ErrOutOfRange) {
 			t.Errorf("one past: %v", err)
 		}
+		if _, err := Set(map[string]any{}, []string{"a", half, half, "1"}, 1); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("a gap of one past the limit: %v", err)
+		}
 		deep := ParsePath("a." + strings.Repeat("65536.", 100) + "0")
 		if _, err := Set(map[string]any{}, deep, 1); !errors.Is(err, errs.ErrOutOfRange) {
 			t.Errorf("100 levels: %v", err)

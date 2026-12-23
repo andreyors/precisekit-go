@@ -374,3 +374,29 @@ func TestNumberKeys(t *testing.T) {
 		}
 	})
 }
+
+func TestLookupsDoNotStore(t *testing.T) {
+	t.Run("given a repeated item absent from the other list, then lookups do not remember it", func(t *testing.T) {
+		if got := Difference([]float64{2, 2}, []float64{1}); !slices.Equal(got, []float64{2, 2}) {
+			t.Errorf("Difference = %v", got)
+		}
+		if got := Intersection([]float64{2, 2}, []float64{1}); len(got) != 0 {
+			t.Errorf("Intersection = %v", got)
+		}
+	})
+	t.Run("given a repeated reference absent from the other list, then lookups do not remember it", func(t *testing.T) {
+		list := []any{1}
+		items := []any{list, list}
+		if got := Difference(items, []any{[]any{2}}); len(got) != 2 {
+			t.Errorf("Difference = %v", got)
+		}
+		if got := Intersection(items, []any{[]any{2}}); len(got) != 0 {
+			t.Errorf("Intersection = %v", got)
+		}
+	})
+	t.Run("given a single NaN key, then it is counted", func(t *testing.T) {
+		if got := CountBy([]float64{math.NaN()}, func(v float64) float64 { return v }); len(got) != 1 {
+			t.Errorf("CountBy = %v", got)
+		}
+	})
+}
