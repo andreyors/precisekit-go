@@ -83,3 +83,24 @@ func TestParse(t *testing.T) {
 		}
 	})
 }
+
+func TestMemberOrder(t *testing.T) {
+	// The first problem in JavaScript's property order is the one reported: array indexes
+	// first, then the other names as written.
+	depth := 1
+	for text, want := range map[string]error{
+		`{"constructor":1,"11":[]}`:         errs.ErrOutOfRange,
+		`{"constructor":1,"4294967294":[]}`: errs.ErrOutOfRange,
+		`{"constructor":1,"4294967295":[]}`: errs.ErrUnsafeKey,
+		`{"constructor":1,"4294967296":[]}`: errs.ErrUnsafeKey,
+		`{"constructor":1,"01":[]}`:         errs.ErrUnsafeKey,
+		`{"constructor":1,"a":[]}`:          errs.ErrUnsafeKey,
+		`{"a":[],"constructor":1}`:          errs.ErrOutOfRange,
+	} {
+		t.Run("given "+text+", then the first problem", func(t *testing.T) {
+			if _, err := Parse(text, Options{MaxDepth: &depth, ProtoPolicy: Reject}); !errors.Is(err, want) {
+				t.Errorf("error = %v, want %v", err, want)
+			}
+		})
+	}
+}

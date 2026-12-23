@@ -158,3 +158,51 @@ func TestOriginOrder(t *testing.T) {
 		}
 	})
 }
+
+func TestCharacterBoundaries(t *testing.T) {
+	t.Run("given the edges of each invisible range, then only those inside are removed", func(t *testing.T) {
+		for _, r := range []rune{0x1f, 0x7f, 0x061c, 0x200e, 0x200f, 0x202a, 0x202e, 0x2066, 0x2069} {
+			got, err := SanitizeFilename("a"+string(r)+"b", FilenameOptions{})
+			if err != nil || got != "ab" || IsSafeRelativePath("a"+string(r)+"b") {
+				t.Errorf("%U: %q, %v", r, got, err)
+			}
+		}
+		for _, r := range []rune{0x2010, 0x202f, 0x206a, 0x80} {
+			if !IsSafeRelativePath("a" + string(r) + "b") {
+				t.Errorf("%U rejected", r)
+			}
+		}
+	})
+	t.Run("given a drive letter at either end of the alphabet, then rejected", func(t *testing.T) {
+		for _, path := range []string{"a:x", "z:x", "A:x", "Z:x"} {
+			if IsSafeRelativePath(path) {
+				t.Errorf("%q accepted", path)
+			}
+		}
+		for _, path := range []string{"@:x", "{:x", "1:x"} {
+			if !IsSafeRelativePath(path) {
+				t.Errorf("%q rejected", path)
+			}
+		}
+	})
+	t.Run("given controls in a redirect, then rejected, and U+0080 is not one", func(t *testing.T) {
+		for _, value := range []string{"/a\x1fb", "/a\x7fb"} {
+			if IsSafeRedirectURL(value, RedirectOptions{}) {
+				t.Errorf("%q accepted", value)
+			}
+		}
+		if !IsSafeRedirectURL("/a\u0080b", RedirectOptions{}) {
+			t.Error("U+0080 rejected")
+		}
+	})
+	t.Run("given a fallback ending in a dot that is too long, then it is cut as a stem", func(t *testing.T) {
+		if got, err := SanitizeFilename("", FilenameOptions{Fallback: "abc.", MaxLength: 2}); err != nil || got != "ab" {
+			t.Errorf("SanitizeFilename = %q, %v", got, err)
+		}
+	})
+	t.Run("given an empty query name and value, then the query is kept", func(t *testing.T) {
+		if got := SanitizeURLForLogging("https://example.com/?=", LogOptions{}); got != "https://example.com/?=" {
+			t.Errorf("got %q", got)
+		}
+	})
+}

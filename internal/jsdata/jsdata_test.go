@@ -39,7 +39,7 @@ func TestCompare(t *testing.T) {
 		for _, c := range []struct {
 			a, b string
 			want int
-		}{{"a", "b", -1}, {"b", "a", 1}, {"a", "a", 0}, {"a", "ab", -1}, {"ab", "a", 1}, {"", "", 0}, {"😀", "\ue000", -1}, {"\ue000", "😀", 1}, {"😀", "😁", -1}, {"😀", "\ud7ff", 1}, {"\U00010000", "\uffff", -1}} {
+		}{{"a", "b", -1}, {"b", "a", 1}, {"a", "a", 0}, {"a", "ab", -1}, {"ab", "a", 1}, {"", "", 0}, {"😀", "\ue000", -1}, {"\ue000", "😀", 1}, {"😀", "😁", -1}, {"😀", "\ud7ff", 1}, {"\U00010000", "\uffff", -1}, {"\uffff", "\ufffe", 1}} {
 			if got := sign(Compare(c.a, c.b)); got != c.want {
 				t.Errorf("Compare(%q, %q) = %d, want %d", c.a, c.b, got, c.want)
 			}
@@ -58,6 +58,7 @@ func TestDecodeUTF8(t *testing.T) {
 			"\xe2\x82": r, "\xe2\x82a": r + "a", "\xe0\x80\x80": r + r + r, "\xe0\xa0": r, "\xed\xa0\x80": r + r + r, "\xed\x9f": r,
 			"\xf0\x80\x80": r + r + r, "\xf0\x90\x80": r, "\xf4\x90\x80": r + r + r, "\xf4\x8f\xbf": r, "\xf5\x80": r + r, "\x80\x80": r + r,
 			"\xf1\x80\x80\x80": "\U00040000", "\xf1\x80\x80\x41": r + "A",
+			"\xe2\xc0": r + r, "\xef\x80": r, "\xf0\x90\xc0": r + r,
 		} {
 			if got := DecodeUTF8(in); got != want {
 				t.Errorf("DecodeUTF8(%q) = %q, want %q", in, got, want)

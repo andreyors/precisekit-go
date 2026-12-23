@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -337,6 +338,89 @@ func TestMergeFlattenDiff(t *testing.T) {
 		got, err := Unflatten(object{"a": inner, "a.b": 1}, UnflattenOptions{})
 		if err != nil || inner["b"] != 1 || !slices.Equal([]any{got["a"].(object)["b"]}, []any{1}) {
 			t.Fatalf("Unflatten = %v, %v; inner %v", got, err, inner)
+		}
+	})
+}
+
+func TestLimitBoundaries(t *testing.T) {
+	t.Run("given array index keys at the last index, then they are walked first", func(t *testing.T) {
+		// Maps are walked in random order, so one sort may not compare every pair both ways.
+		for range 100 {
+			var order []string
+			PickBy(map[string]int{"a": 1, "-": 2, "4294967295": 3, "4294967294": 4}, func(_ int, k string) bool {
+				order = append(order, k)
+				return true
+			})
+			if want := []string{"4294967294", "-", "4294967295", "a"}; !slices.Equal(order, want) {
+				t.Fatalf("order = %q", order)
+			}
+		}
+	})
+	t.Run("given two views of one slice with different lengths, then each is cloned", func(t *testing.T) {
+		list := []any{1, 2}
+		got := Clone([]any{list, list[:1]}).([]any)
+		if len(got[0].([]any)) != 2 || len(got[1].([]any)) != 1 {
+			t.Errorf("Clone = %v", got)
+		}
+	})
+	t.Run("given pointers, then only a big integer is copied", func(t *testing.T) {
+		n := 1
+		if got := Clone(&n); got != &n {
+			t.Errorf("Clone = %v", got)
+		}
+		if got := Clone((*big.Int)(nil)); got != (*big.Int)(nil) {
+			t.Errorf("Clone = %v", got)
+		}
+	})
+	t.Run("given nil as the object, then it is rejected", func(t *testing.T) {
+		if _, err := Set(nil, []string{"a"}, 1); !errors.Is(err, errs.ErrInvalidArgType) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given a struct as the object, then the error names the root", func(t *testing.T) {
+		if _, err := Set(struct{}{}, []string{"a"}, 1); err == nil || !strings.Contains(err.Error(), `"(root)"`) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given an index the gap limit past the end, then written, and one past is rejected", func(t *testing.T) {
+		list := make([]any, 10)
+		got, err := Set(list, []string{strconv.Itoa(10 + maxIndexGap)}, 1)
+		if err != nil || len(got.([]any)) != 11+1<<16 {
+			t.Errorf("error = %v", err)
+		}
+		if _, err := Set(list, []string{strconv.Itoa(11 + 1<<16)}, 1); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given no MaxDepth, then flattening stops after 32 levels", func(t *testing.T) {
+		var v any = 1
+		for range 40 {
+			v = object{"a": v}
+		}
+		got, err := Flatten(v.(object), FlattenOptions{})
+		if err != nil || len(got) != 1 {
+			t.Fatalf("Flatten = %v, %v", got, err)
+		}
+		for key := range got {
+			if n := strings.Count(key, ".") + 1; n != 33 {
+				t.Errorf("%d keys in the path, want 33", n)
+			}
+		}
+	})
+	t.Run("given MaxDepth, then Diff reports paths that deep", func(t *testing.T) {
+		nest := func(leaf int) object { return object{"a": object{"b": object{"c": object{"d": object{"e": leaf}}}}} }
+		for depth, want := range map[int]string{1: "a.b", 2: "a.b.c", 3: "a.b.c.d", 4: "a.b.c.d.e"} {
+			got, err := Diff(nest(1), nest(2), DiffOptions{MaxDepth: depth})
+			if err != nil || len(got) != 1 || got[0].Path != want {
+				t.Errorf("depth %d: %v, %v", depth, got, err)
+			}
+		}
+	})
+	t.Run("given one pair of maps reached twice, then it is reported once", func(t *testing.T) {
+		old, now := object{"x": 1}, object{"x": 2}
+		got, err := Diff(object{"a": old, "b": old}, object{"a": now, "b": now}, DiffOptions{})
+		if err != nil || len(got) != 1 {
+			t.Errorf("Diff = %v, %v", got, err)
 		}
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,6 +145,31 @@ func TestLimitsAndErrors(t *testing.T) {
 		}
 		if got, err := Parse("ab\ncd", ParseOptions{}); err != nil || len(got) != 2 || !slices.Equal(got[1], []string{"cd"}) {
 			t.Errorf("Parse = %q, %v", got, err)
+		}
+	})
+}
+
+func TestDefaultsAndDelimiterBounds(t *testing.T) {
+	t.Run("given input at the default limits, then accepted, and one over is rejected", func(t *testing.T) {
+		bytes, rows := strings.Repeat("a", 1<<20), strings.Repeat("a\n", 100_000)
+		for _, in := range []string{bytes, rows} {
+			if _, err := Parse(in, ParseOptions{}); err != nil {
+				t.Error(err)
+			}
+		}
+		for _, in := range []string{bytes + "a", rows + "a"} {
+			if _, err := Parse(in, ParseOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("error = %v", err)
+			}
+		}
+	})
+	t.Run("given a delimiter at the end of the first plane, then accepted, and one past is rejected", func(t *testing.T) {
+		got, err := Parse("a\uffffb", ParseOptions{Delimiter: 0xffff})
+		if err != nil || !slices.Equal(got[0], []string{"a", "b"}) {
+			t.Errorf("Parse = %q, %v", got, err)
+		}
+		if _, err := Parse("a", ParseOptions{Delimiter: 0x10000}); !errors.Is(err, errs.ErrInvalidArgValue) {
+			t.Errorf("error = %v", err)
 		}
 	})
 }

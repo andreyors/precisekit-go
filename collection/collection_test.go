@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -165,6 +166,88 @@ func TestRangeAndDepth(t *testing.T) {
 		}
 		if got, err := FlattenDeep(loop, 3); err != nil || len(got) != 1 {
 			t.Fatalf("FlattenDeep = %d items, %v", len(got), err)
+		}
+	})
+}
+
+func TestBoundaries(t *testing.T) {
+	const safe = 1<<53 - 1
+	t.Run("given float32 NaN twice, then one is kept", func(t *testing.T) {
+		nan := float32(math.NaN())
+		if got := Unique([]float32{nan, nan}); len(got) != 1 {
+			t.Errorf("Unique = %v", got)
+		}
+	})
+	t.Run("given a list holding its own prefix or a shorter view twice, then it is no cycle", func(t *testing.T) {
+		list := []any{"x", nil, nil}
+		list[1], list[2] = list[:1], list[:1]
+		got, err := FlattenDeep([]any{list})
+		if err != nil || !slices.Equal(got, []any{"x", "x", "x"}) {
+			t.Errorf("FlattenDeep = %v, %v", got, err)
+		}
+	})
+	t.Run("given bounds at 2^53 - 1, then accepted, and one past is rejected", func(t *testing.T) {
+		if _, err := Range(safe, safe); err != nil {
+			t.Error(err)
+		}
+		if _, err := Range(1<<53, 1<<53); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given an infinity below zero, then it is no number", func(t *testing.T) {
+		if _, err := Range(math.Inf(-1), 0); !errors.Is(err, errs.ErrInvalidNumber) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given a fraction around half a unit of the 40th digit, then counted as upstream does", func(t *testing.T) {
+		for start, want := range map[float64]int{-2e-40: 1, -3e-40: 1, -5e-40: 2} {
+			if got, err := Range(start, 1, 1); err != nil || len(got) != want {
+				t.Errorf("Range(%g, 1, 1) = %v, %v; want %d items", start, got, err, want)
+			}
+		}
+		if got, err := Range(0, 1e-300, 1); err != nil || len(got) != 1 {
+			t.Errorf("Range(0, 1e-300, 1) = %v, %v", got, err)
+		}
+	})
+	t.Run("given integers whose steps pass 2^53, then added in floating point as upstream does", func(t *testing.T) {
+		got, err := Range(-safe, safe, 3002399751580331)
+		if err != nil || len(got) != 6 || got[3] != 1 {
+			t.Errorf("Range = %v, %v", got, err)
+		}
+	})
+	t.Run("given a start of -0 and a fraction, then the sign follows the step", func(t *testing.T) {
+		for _, c := range []struct {
+			end      float64
+			negative bool
+		}{{0.5, false}, {-0.5, true}} {
+			got, err := Range(math.Copysign(0, -1), c.end)
+			if err != nil || len(got) != 1 || math.Signbit(got[0]) != c.negative {
+				t.Errorf("Range(-0, %g) = %v, %v", c.end, got, err)
+			}
+		}
+	})
+}
+
+func TestDepth(t *testing.T) {
+	t.Run("given a shorter view of a list inside it, then it is not a cycle", func(t *testing.T) {
+		list := []any{1, nil, nil}
+		list[1], list[2] = list[:1], list[:1]
+		got, err := FlattenDeep([]any{list})
+		if want := []any{1, 1, 1}; err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("FlattenDeep = %v, %v", got, err)
+		}
+	})
+	t.Run("given a list that holds itself after a shorter view, then rejected", func(t *testing.T) {
+		list := []any{1, nil, nil}
+		list[1], list[2] = list[:1], list
+		if _, err := FlattenDeep([]any{list}); !errors.Is(err, errs.ErrInvalidArgValue) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given depth 2, then exactly two levels are spliced", func(t *testing.T) {
+		got, err := FlattenDeep([]any{[]any{[]any{[]any{1}}}}, 2)
+		if want := []any{[]any{1}}; err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("FlattenDeep = %v, %v", got, err)
 		}
 	})
 }
