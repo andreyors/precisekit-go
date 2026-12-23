@@ -424,3 +424,20 @@ func TestLimitBoundaries(t *testing.T) {
 		}
 	})
 }
+
+func TestSetGapBudget(t *testing.T) {
+	t.Run("given gaps on several levels, then together they stay within the limit", func(t *testing.T) {
+		half := strconv.Itoa(maxIndexGap / 2)
+		if _, err := Set(map[string]any{}, []string{"a", half, half}, 1); err != nil {
+			t.Errorf("at the limit: %v", err)
+		}
+		over := strconv.Itoa(maxIndexGap/2 + 1)
+		if _, err := Set(map[string]any{}, []string{"a", half, over}, 1); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("one past: %v", err)
+		}
+		deep := ParsePath("a." + strings.Repeat("65536.", 100) + "0")
+		if _, err := Set(map[string]any{}, deep, 1); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("100 levels: %v", err)
+		}
+	})
+}
