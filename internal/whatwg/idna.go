@@ -44,7 +44,11 @@ func toASCII(domain string) (string, bool) {
 			return "", false
 		}
 		if !isASCII(label) {
-			labels[i] = "xn--" + punyEncode(label)
+			encoded, ok := punyEncode(label)
+			if !ok {
+				return "", false
+			}
+			labels[i] = "xn--" + encoded
 		}
 	}
 	return strings.Join(labels, "."), true

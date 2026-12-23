@@ -118,7 +118,7 @@ func TestPunycode(t *testing.T) {
 				}
 				continue
 			}
-			if got := punyEncode(*row.Label); i < len(rows)/2 && got != row.Encoded {
+			if got, _ := punyEncode(*row.Label); i < len(rows)/2 && got != row.Encoded {
 				t.Errorf("punyEncode(%q) = %q, want %q", *row.Label, got, row.Encoded)
 			}
 			if got, ok := punyDecode(row.Encoded); !ok || got != *row.Label {
@@ -150,7 +150,7 @@ func TestPunycode(t *testing.T) {
 			"-> $1.00 <-":               "-> $1.00 <--",
 		}
 		for label, want := range vectors {
-			if got := punyEncode(label); got != want {
+			if got, _ := punyEncode(label); got != want {
 				t.Errorf("punyEncode(%q) = %q, want %q", label, got, want)
 			}
 			if got, ok := punyDecode(want); !ok || got != label {
@@ -164,7 +164,8 @@ func TestPunycode(t *testing.T) {
 		const basic, delta = 3000, math.MaxInt32
 		q, r := delta/(basic+1), delta%(basic+1)
 		label := strings.Repeat("a", r) + string(rune(128+q)) + strings.Repeat("a", basic-r)
-		if got, ok := punyDecode(punyEncode(label)); !ok || got != label {
+		encoded, _ := punyEncode(label)
+		if got, ok := punyDecode(encoded); !ok || got != label {
 			t.Errorf("punyDecode failed: %v", ok)
 		}
 	})

@@ -95,6 +95,8 @@ For you to decide; each is what the original does.
 4. Checks of argument types (`ERR_INVALID_ARG_TYPE`), accessors, proxies, prototypes and sparse
    arrays have no equal in Go and are not ported. A list with a hole cannot be expressed, so
    there is no `MISSING_ENTRY` code.
+5. A `normalize.Func` that panics is not caught: the panic reaches the caller of `Record` or
+   `Array`. The original catches what a normalizer throws and reports it as an issue.
 
 ## Not covered
 

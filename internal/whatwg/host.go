@@ -9,6 +9,9 @@ import (
 // "%" and U+007F.
 const forbiddenHost = "\x00\t\n\r #/:<>?@[\\]^|"
 
+// maxUnicodeHost is the most bytes Node takes of a host that is not all ASCII.
+const maxUnicodeHost = 16384
+
 // parseHost returns the serialised host. opaque is true for schemes that are not special.
 func parseHost(input string, opaque bool) (string, bool) {
 	if strings.HasPrefix(input, "[") {
@@ -30,6 +33,9 @@ func parseHost(input string, opaque bool) (string, bool) {
 	// "xn--" labels are not checked.
 	ascii, ok := strings.ToLower(domain), true
 	if !isASCII(domain) {
+		if len(domain) > maxUnicodeHost {
+			return "", false
+		}
 		ascii, ok = toASCII(strings.ToValidUTF8(domain, "\ufffd"))
 	}
 	if !ok || ascii == "" || strings.ContainsAny(ascii, forbiddenHost+"%") || strings.ContainsFunc(ascii, isControl) {

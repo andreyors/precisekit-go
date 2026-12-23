@@ -29,7 +29,7 @@ func adapt(delta, points int, first bool) int {
 	return k + (base-tMin+1)*delta/(delta+skew)
 }
 
-func punyEncode(label string) string {
+func punyEncode(label string) (string, bool) {
 	runes := []rune(label)
 	var out strings.Builder
 	for _, r := range runes {
@@ -49,10 +49,17 @@ func punyEncode(label string) string {
 				next = min(next, r)
 			}
 		}
+		// A delta past 2^31-1 fails, as in Node.
+		if int(next-n) > (math.MaxInt32-delta)/(done+1) {
+			return "", false
+		}
 		delta += int(next-n) * (done + 1)
 		n = next
 		for _, r := range runes {
 			if r < n {
+				if delta == math.MaxInt32 {
+					return "", false
+				}
 				delta++
 			}
 			if r != n {
@@ -75,7 +82,7 @@ func punyEncode(label string) string {
 		delta++
 		n++
 	}
-	return out.String()
+	return out.String(), true
 }
 
 func digit(d int) byte {
@@ -113,18 +120,19 @@ func punyDecode(s string) (string, bool) {
 			default:
 				return "", false
 			}
-			i += d * weight
-			t := max(tMin, min(tMax, k-bias))
-			if i > math.MaxInt32 {
+			// Checked before the arithmetic, so that a 32-bit int cannot wrap either.
+			if d > (math.MaxInt32-i)/weight {
 				return "", false
 			}
+			i += d * weight
+			t := max(tMin, min(tMax, k-bias))
 			if d < t {
 				break
 			}
-			weight *= base - t
-			if weight > math.MaxInt32 {
+			if weight > math.MaxInt32/(base-t) {
 				return "", false
 			}
+			weight *= base - t
 		}
 		bias = adapt(i-old, len(out)+1, old == 0)
 		n += i / (len(out) + 1)
