@@ -10,7 +10,38 @@ import (
 // sequence, dropping the items of an unfinished batch. ctx is checked between items, so a
 // source that blocks must watch ctx itself.
 func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (iter.Seq2[[]T, error], error) {
-	var r0_ iter.Seq2[[]T, error] = func(func([]T, error) bool) {}
-	var r1_ error
-	return r0_, r1_
+	if err := positive("size", size); err != nil {
+		return nil, err
+	}
+	return func(yield func([]T, error) bool) {
+		if ctx.Err() != nil {
+			yield(nil, context.Cause(ctx))
+			return
+		}
+		var batch []T
+		for item, err := range source {
+			if ctx.Err() != nil {
+				break
+			}
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			batch = append(batch, item)
+			if len(batch) == size {
+				if !yield(batch, nil) {
+					return
+				}
+				batch = nil
+				if ctx.Err() != nil {
+					break
+				}
+			}
+		}
+		if ctx.Err() != nil {
+			yield(nil, context.Cause(ctx))
+		} else if len(batch) > 0 {
+			yield(batch, nil)
+		}
+	}, nil
 }
