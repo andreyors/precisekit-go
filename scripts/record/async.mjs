@@ -22,7 +22,7 @@ const schedule = (at, fn) => {
 globalThis.setTimeout = (fn, ms) => {
   let delay = Number(ms);
   if (!(delay >= 1 && delay <= 2147483647)) delay = 1; // as Node does
-  return schedule(now + Math.round(delay * 1000), fn);
+  return schedule(now + Math.trunc(delay) * 1000, fn); // Node drops the fraction
 };
 globalThis.clearTimeout = (timer) => {
   timers = timers.filter((t) => t !== timer);

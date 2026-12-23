@@ -7,7 +7,7 @@ import (
 	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
-// The limits are those of setTimeout in Node.js: 1 to 2147483647 ms.
+// Node.js waits 1 to 2147483647 ms, in whole milliseconds.
 func TestDelay(t *testing.T) {
 	const longest = 2147483647 * time.Millisecond
 	for _, c := range []struct{ in, want time.Duration }{
@@ -15,8 +15,9 @@ func TestDelay(t *testing.T) {
 		{0, time.Millisecond},
 		{time.Millisecond - 1, time.Millisecond},
 		{time.Millisecond, time.Millisecond},
-		{time.Millisecond + 1, time.Millisecond + 1},
-		{longest - 1, longest - 1},
+		{time.Millisecond + 1, time.Millisecond},
+		{10900 * time.Microsecond, 10 * time.Millisecond},
+		{longest - 1, longest - time.Millisecond},
 		{longest, longest},
 		{longest + 1, time.Millisecond},
 	} {
