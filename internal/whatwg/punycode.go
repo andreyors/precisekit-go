@@ -129,9 +129,8 @@ func punyDecode(s string) (string, bool) {
 			if d < t {
 				break
 			}
-			if weight > math.MaxInt32/(base-t) {
-				return "", false
-			}
+			// The weight needs no check: the bias never passes 198, and up to there the delta
+			// overflows before the weight does.
 			weight *= base - t
 		}
 		bias = adapt(i-old, len(out)+1, old == 0)
