@@ -1,0 +1,52 @@
+package money_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/money"
+)
+
+// A failed comparison or sign test must not answer as if it had succeeded.
+func TestAnswersWithAnError(t *testing.T) {
+	bad := dec(t, "0.001")
+	one := dec(t, "1")
+	for _, amounts := range [][2]decimal.Decimal{{bad, one}, {one, bad}} {
+		got, err := money.Compare(amounts[0], amounts[1], usd)
+		check(t, got, err, 0, errs.ErrOutOfRange)
+	}
+	got, err := money.Compare(one, one, money.Options{})
+	check(t, got, err, 0, errs.ErrOutOfRange)
+	positive, err := money.IsPositive(bad, usd)
+	check(t, positive, err, false, errs.ErrOutOfRange)
+	negative, err := money.IsNegative(bad.Neg(), usd)
+	check(t, negative, err, false, errs.ErrOutOfRange)
+}
+
+func TestCompoundInterestBoundaries(t *testing.T) {
+	compound := func(principal, rate, years string, perYear int) (money.Interest, error) {
+		return money.CompoundInterest(dec(t, principal), dec(t, rate), dec(t, years), money.CompoundOptions{Options: usd, CompoundsPerYear: &perYear})
+	}
+	t.Run("Given no time When compounded at a high rate Then there is no interest", func(t *testing.T) {
+		got, err := compound("100", "100", "0", 1)
+		check(t, got, err, money.Interest{Principal: "100.00", Interest: "0.00", Total: "100.00"}, nil)
+	})
+	t.Run("Given a rate of 1e-50 When compounded Then it is added to one at 60 digits", func(t *testing.T) {
+		got, err := compound("1e70", "1.23456789012345678901e-50", "1", 1)
+		check(t, got.Interest, err, "123456789000000000000.00", nil)
+	})
+	t.Run("Given a rate at the growth limit When compounded Then it is computed", func(t *testing.T) {
+		got, err := compound("1", "1e30", "100", 100)
+		check(t, strings.Index(got.Total, "."), err, 280001, nil)
+	})
+	t.Run("Given a rate above the growth limit When compounded Then it overflows, though the result would fit", func(t *testing.T) {
+		_, err := compound("1", "1e31", "100", 100)
+		check(t, 0, err, 0, errs.ErrOverflow)
+	})
+	t.Run("Given a loan at the growth limit When amortized Then it is computed", func(t *testing.T) {
+		got, err := money.AmortizeLoan(dec(t, "1"), dec(t, "1e250"), 1200, usd)
+		check(t, len(got.Schedule), err, 1200, nil)
+	})
+}
