@@ -107,6 +107,9 @@ For you to decide.
 4. A negative power whose positive power underflows gives 0 instead of an error.
 5. `gcd` and `lcm` report a too-large fractional argument as a bad argument value, not as an
    overflow.
+6. A power's exponent is read as a float64 before its parity is tested. An odd exponent above
+   2^53 counts as even, so a negative base gives the wrong sign:
+   `Power(-1.0000000000000001, 9007199254740993, 10)` returns a positive 2.46137448.
 
 ## Differences that need your approval
 
@@ -123,6 +126,14 @@ For you to decide.
 5. **Zero to a negative power.** The original's internal `Decimal.pow` returns Infinity when
    a precision is given; `Decimal.Pow` returns `errs.ErrDivisionByZero`, as the public
    `power` does.
+6. **Exact power size limit.** `Decimal.Pow` with precision 0 refuses a power that needs more
+   than 2^22 coefficient bits or 1,200,000 decimal places, with `errs.ErrOverflow`, though
+   the value may be in range: `Pow(1.7, 1048577, 0)` is about 2.7e241646 and the original's
+   internal class builds it in seconds. A power below 1e-300000 is still a signed zero.
+   `numeric.Power` asks for exact powers of integers only.
+7. **Overflow while rounding a power.** When rounding carries a power past the magnitude
+   limit (300001 nines and `.5`, exponent 1, precision 5), the original loses the infinity and
+   reports `ERR_UNDERFLOW`. Go returns `errs.ErrOverflow`.
 
 ## Not covered
 
@@ -133,5 +144,3 @@ For you to decide.
 - Kind dispatch is imitated by the test harness (`internal/numarg`), not by the library.
 - Fuzzing ran each target for 60 seconds. It does not reach values near the 1e±300000
   limits or precisions near 10,000; scenario tests cover chosen points there.
-- Some mutants of the power's working width and error bound can only be told apart by
-  inputs built to sit next to a tie; see the slice report.
