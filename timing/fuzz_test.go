@@ -139,7 +139,7 @@ func FuzzThrottler(f *testing.F) {
 			var mu sync.Mutex // as above
 			var args []int
 			var at []time.Time
-			cancelled := 0 // the runs made before the latest Cancel
+			fresh := map[int]bool{} // the runs that are the first after a Cancel
 			th, err := timing.NewThrottler(func(n int) int {
 				mu.Lock()
 				defer mu.Unlock()
@@ -167,7 +167,7 @@ func FuzzThrottler(f *testing.F) {
 				case 2:
 					th.Cancel()
 					mu.Lock()
-					cancelled, dropped = len(at), true
+					fresh[len(at)], dropped = true, true
 					mu.Unlock()
 					reached("cancelled")
 				case 3:
@@ -184,7 +184,7 @@ func FuzzThrottler(f *testing.F) {
 					t.Fatalf("arguments %v are repeated or out of order", args)
 				}
 				// Cancel starts a fresh interval, so only runs on the same side of it are spaced.
-				if at[i].Sub(at[i-1]) < wait && i != cancelled && cancelled == 0 {
+				if at[i].Sub(at[i-1]) < wait && !fresh[i] {
 					t.Fatalf("runs %v apart, wait %v", at[i].Sub(at[i-1]), wait)
 				}
 			}
