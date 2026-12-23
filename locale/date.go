@@ -46,8 +46,8 @@ const daySeconds = 86_400
 
 // epochDay is the number of days from 1970-01-01; day may overflow its month.
 func epochDay(year int, month time.Month, day int) int {
-	seconds := time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Unix()
-	return int((seconds - ((seconds%daySeconds)+daySeconds)%daySeconds) / daySeconds)
+	// Midnight UTC is a whole number of days, before 1970 too.
+	return int(time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Unix() / daySeconds)
 }
 
 func weekdayOf(day int) int { return ((day+4)%7 + 7) % 7 }

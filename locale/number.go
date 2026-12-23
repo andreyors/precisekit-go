@@ -281,11 +281,6 @@ func (f *numberFormat) money(n number, sign string, plural int) string {
 			before = rest + "¤\u00a0"
 		}
 	}
-	if rest, ok := strings.CutPrefix(after, "¤"); ok {
-		if first, _ := utf8.DecodeRuneInString(symbol); spaced(first) && text[len(text)-1] >= '0' && text[len(text)-1] <= '9' {
-			after = "\u00a0¤" + rest
-		}
-	}
 	return strings.Replace(before, "¤", symbol, 1) + text + strings.Replace(after, "¤", symbol, 1)
 }
 
