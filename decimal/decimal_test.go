@@ -207,3 +207,113 @@ func TestRound(t *testing.T) {
 		}
 	})
 }
+
+func TestQuo(t *testing.T) {
+	t.Run("given a quotient, when divided, then it keeps the asked significant digits", func(t *testing.T) {
+		for _, c := range []struct {
+			a, b      string
+			precision int
+			mode      decimal.RoundingMode
+			want      string
+		}{
+			{"1", "3", 5, decimal.HalfUp, "0.33333"}, {"-2", "3", 3, decimal.HalfUp, "-0.667"}, {"1", "8", 40, decimal.HalfUp, "0.125"},
+			{"1", "8", 2, decimal.HalfEven, "0.12"}, {"-1", "8", 2, decimal.Floor, "-0.13"}, {"250001", "100000", 1, decimal.HalfDown, "3"},
+			{"123456", "1", 2, decimal.Down, "120000"},
+		} {
+			got, err := dec(t, c.a).Quo(dec(t, c.b), c.precision, c.mode)
+			if err != nil || got.String() != c.want {
+				t.Errorf("Quo(%s, %s, %d, %d) = %v, %v; want %s", c.a, c.b, c.precision, c.mode, got, err, c.want)
+			}
+		}
+	})
+	t.Run("given a zero, when divided, then the zero keeps the sign of the quotient", func(t *testing.T) {
+		if got, err := dec(t, "-0").Quo(dec(t, "7"), 3, decimal.HalfUp); err != nil || !got.IsZero() || !got.Signbit() {
+			t.Errorf("Quo = %v, %v; want -0", got, err)
+		}
+	})
+	t.Run("given bad arguments, when divided, then each has its error", func(t *testing.T) {
+		one, zero := dec(t, "1"), dec(t, "0")
+		for name, c := range map[string]struct {
+			b         decimal.Decimal
+			precision int
+			mode      decimal.RoundingMode
+			want      error
+		}{
+			"precision 0": {one, 0, decimal.HalfUp, errs.ErrOutOfRange}, "precision too high": {one, decimal.MaxPrecision + 1, decimal.HalfUp, errs.ErrOutOfRange},
+			"mode": {one, 1, 7, errs.ErrOutOfRange}, "zero divisor": {zero, 1, decimal.HalfUp, errs.ErrDivisionByZero},
+		} {
+			if _, err := one.Quo(c.b, c.precision, c.mode); !errors.Is(err, c.want) {
+				t.Errorf("%s: error = %v, want %v", name, err, c.want)
+			}
+		}
+		if _, err := one.Quo(one, decimal.MaxPrecision, decimal.HalfUp); err != nil {
+			t.Errorf("maximum precision: %v", err)
+		}
+	})
+}
+
+func TestSqrt(t *testing.T) {
+	t.Run("given a non-negative value, when rooted, then it is rounded half-up", func(t *testing.T) {
+		for _, c := range []struct {
+			in        string
+			precision int
+			want      string
+		}{{"4", 40, "2"}, {"2", 10, "1.414213562"}, {"6.25", 1, "3"}, {"1e-300000", 40, "1e-150000"}, {"99999999999999999999999999", 3, "10000000000000"}} {
+			got, err := dec(t, c.in).Sqrt(c.precision)
+			want := dec(t, c.want)
+			if err != nil || got.Cmp(want) != 0 {
+				t.Errorf("Sqrt(%s, %d) = %.40s, %v; want %s", c.in, c.precision, got, err, c.want)
+			}
+		}
+		if got, err := dec(t, "-0").Sqrt(5); err != nil || !got.Signbit() {
+			t.Errorf("Sqrt(-0) = %v, %v", got, err)
+		}
+	})
+	t.Run("given a negative value or a bad precision, when rooted, then it is out of range", func(t *testing.T) {
+		if _, err := dec(t, "-1").Sqrt(5); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Sqrt(-1) error = %v", err)
+		}
+		if _, err := dec(t, "4").Sqrt(0); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Sqrt precision 0 error = %v", err)
+		}
+	})
+}
+
+func TestPow(t *testing.T) {
+	t.Run("given an integer exponent, when raised, then it is exact or rounded as asked", func(t *testing.T) {
+		for _, c := range []struct {
+			base, exponent string
+			precision      int
+			want           string
+		}{
+			{"1.5", "3", 0, "3.375"}, {"1.5", "3", 2, "3.4"}, {"-2", "3", 0, "-8"}, {"2", "-2", 40, "0.25"}, {"3", "-1", 4, "0.3333"}, {"0", "0", 5, "1"}, {"0", "5", 5, "0"},
+		} {
+			got, err := dec(t, c.base).Pow(dec(t, c.exponent), c.precision)
+			if err != nil || got.String() != c.want {
+				t.Errorf("Pow(%s, %s, %d) = %v, %v; want %s", c.base, c.exponent, c.precision, got, err, c.want)
+			}
+		}
+	})
+	t.Run("given a power that underflows, when its reciprocal is taken, then it is zero as in the original", func(t *testing.T) {
+		got, err := dec(t, "0.1").Pow(dec(t, "-300001"), 5)
+		if err != nil || got.String() != "0" {
+			t.Errorf("Pow = %.20v, %v; want 0", got, err)
+		}
+	})
+	t.Run("given arguments it cannot raise, when raised, then each has its error", func(t *testing.T) {
+		for name, c := range map[string]struct {
+			base, exponent string
+			precision      int
+			want           error
+		}{
+			"fraction": {"2", "0.5", 5, errs.ErrInvalidArgValue}, "huge exponent": {"2", "1e400", 5, errs.ErrInvalidArgValue},
+			"exact reciprocal": {"2", "-1", 0, errs.ErrInvalidArgValue}, "zero reciprocal": {"0", "-1", 5, errs.ErrDivisionByZero},
+			"precision": {"2", "2", -1, errs.ErrOutOfRange}, "exact too large": {"2", "1e9", 0, errs.ErrOverflow},
+			"rounded too large": {"10", "300001", 5, errs.ErrOverflow},
+		} {
+			if _, err := dec(t, c.base).Pow(dec(t, c.exponent), c.precision); !errors.Is(err, c.want) {
+				t.Errorf("%s: error = %v, want %v", name, err, c.want)
+			}
+		}
+	})
+}
