@@ -87,7 +87,7 @@ func TestSizeParity(t *testing.T) {
 			got, err := FormatBytes(value, options[BytesOptions](t, a, 1))
 			return got, err, true
 		}},
-		{"parseBytes", 2606, func(a []json.RawMessage) (any, error, bool) {
+		{"parseBytes", 2607, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Bigint bool
 				Base   int

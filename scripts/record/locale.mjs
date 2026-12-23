@@ -319,4 +319,14 @@ for (const v of ["1", "1.5", "12.345", "0.05", "99.99", "123456", "1234567890123
     }
   }
 }
+record("formatDate", formatDate, 0, "@ ` @@ ``", { timeZone: "UTC" });
+for (const maximumSignificantDigits of [21, 22]) record("formatNumber", pk.formatNumber, "1.5", "en-US", { maximumSignificantDigits });
+// U+212A is the Kelvin sign, which lower-cases to "k" but is not one.
+record("parseBytes", pk.parseBytes, "1 \u212AB", { bigint: true });
+for (const year of [1967, 1968, 1969, 1970]) {
+  for (const [month, day] of [[11, 27], [11, 28], [11, 31], [0, 1], [0, 3], [0, 4]]) {
+    record("formatDate", formatDate, Date.UTC(year, month, day, 12), "y Y R I w e eeee D", { timeZone: "UTC" });
+  }
+}
+for (const day of [4, 14, 15]) record("formatInTimeZone", inZone, Date.UTC(1582, 9, day, 12), "UTC", "en-US", { dateStyle: "long" });
 save("locale/testdata/parity/locale.jsonl");
