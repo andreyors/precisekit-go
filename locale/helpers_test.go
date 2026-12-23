@@ -2,9 +2,11 @@ package locale
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
 
 func dec(t *testing.T, s string) decimal.Decimal {
@@ -29,3 +31,6 @@ func wantErr(t *testing.T, err, sentinel error) {
 		t.Errorf("got error %v, want %v", err, sentinel)
 	}
 }
+
+// currencyCodes are the legal-tender codes.
+func currencyCodes() []string { return strings.Fields(data.SupportedCurrencies) }
