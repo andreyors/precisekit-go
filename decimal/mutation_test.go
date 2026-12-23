@@ -151,4 +151,20 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow exponent = %d, %v; want 7.4908e-47713", got.Exponent(), err)
 		}
 	})
+	t.Run("given a reciprocal just above a tie, when the width limit is reached first, then it rounds down as the original does", func(t *testing.T) {
+		// 1/base^-2 is above 2.00…05 by about 1e-999. Both precisions double their width
+		// to about 8*precision+400 digits: 720 for 40, which is not past the limit and so
+		// widens once more, and 736 for 41, which is past it and gives up.
+		for precision, want := range map[int]string{
+			40: "2." + strings.Repeat("0", 38) + "1",
+			41: "2",
+		} {
+			tie := new(big.Int).Add(new(big.Int).Mul(big.NewInt(2), tenTo(int64(precision))), big.NewInt(5))
+			root := new(big.Int).Quo(tenTo(int64(2000+precision)), tie)
+			got, err := newDec(t, root.Sqrt(root), -1000).Pow(decimal.FromInt(-2), precision)
+			if err != nil || got.String() != want {
+				t.Errorf("Pow at %d = %v, %v; want %s", precision, got, err, want)
+			}
+		}
+	})
 }
