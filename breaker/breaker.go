@@ -54,15 +54,18 @@ type Snapshot struct {
 
 // Breaker is a circuit breaker. It uses no timers: it moves from open to half-open when it
 // is next looked at. It is safe for concurrent use. ShouldRecordFailure and OnStateChange
-// run without any lock held.
+// run without any lock held. OnStateChange is called once at a time and in the order of the
+// changes, so a call that changes the state while it runs, from inside it or from another
+// goroutine, may return before its change is delivered.
 type Breaker struct {
 	options Options
 
-	mu       sync.Mutex
-	snapshot Snapshot
-	probes   int      // half-open calls still running
-	epoch    int      // changes when the circuit opens or closes; older results are ignored
-	changes  []Change // not yet passed to OnStateChange
+	mu         sync.Mutex
+	snapshot   Snapshot
+	probes     int      // half-open calls still running
+	epoch      int      // changes when the circuit opens or closes; older results are ignored
+	changes    []Change // not yet passed to OnStateChange
+	delivering bool     // a caller is passing them on
 }
 
 // New returns a closed Breaker.
@@ -190,15 +193,28 @@ func (b *Breaker) move(to State) {
 	b.snapshot.State = to
 }
 
-// notify tells OnStateChange of the changes made under the lock.
+// notify tells OnStateChange of the changes made under the lock, in the order they were
+// made. One caller delivers at a time; the others leave their changes to it.
 func (b *Breaker) notify() {
 	b.mu.Lock()
-	changes := b.changes
-	b.changes = nil
-	b.mu.Unlock()
-	for _, change := range changes {
-		b.options.OnStateChange(change)
+	defer b.mu.Unlock()
+	if b.delivering {
+		return
 	}
+	b.delivering = true
+	defer func() { b.delivering = false }() // runs before the unlock
+	for len(b.changes) > 0 {
+		change := b.changes[0]
+		b.changes = b.changes[1:]
+		b.deliver(change)
+	}
+}
+
+// deliver calls OnStateChange with the lock released, and takes it back.
+func (b *Breaker) deliver(change Change) {
+	b.mu.Unlock()
+	defer b.mu.Lock()
+	b.options.OnStateChange(change)
 }
 
 // State returns the current state.
