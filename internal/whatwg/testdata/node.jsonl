@@ -122,6 +122,14 @@
 {"input":"http://﷐zyx.com"}
 {"input":"http://🌈.ws","href":"http://xn--og8h.ws/","origin":"http://xn--og8h.ws","protocol":"http:","username":"","password":"","hostname":"xn--og8h.ws","port":"","pathname":"/","search":"","hash":""}
 {"input":"https://www.google.com/search?q=a b&x='\"<>#f `<>\"","href":"https://www.google.com/search?q=a%20b&x=%27%22%3C%3E#f%20%60%3C%3E%22","origin":"https://www.google.com","protocol":"https:","username":"","password":"","hostname":"www.google.com","port":"","pathname":"/search","search":"?q=a%20b&x=%27%22%3C%3E","hash":"#f%20%60%3C%3E%22"}
+{"input":"http://՘/","href":"http://xn--49a/","origin":"http://xn--49a","protocol":"http:","username":"","password":"","hostname":"xn--49a","port":"","pathname":"/","search":"","hash":""}
+{"input":"http://₝/","href":"http://w/","origin":"http://w","protocol":"http:","username":"","password":"","hostname":"w","port":"","pathname":"/","search":"","hash":""}
+{"input":"http://׈/"}
+{"input":"http://᫞/"}
+{"input":"http://ü.xn--xdb3nuj"}
+{"input":"http://aؙ׉/","href":"http://xn--a-mhc4v/","origin":"http://xn--a-mhc4v","protocol":"http:","username":"","password":"","hostname":"xn--a-mhc4v","port":"","pathname":"/","search":"","hash":""}
+{"input":"http://xn--a.ü"}
+{"input":"http://ü.xn--a"}
 {"input":"http://h/a/./b/../c","href":"http://h/a/c","origin":"http://h","protocol":"http:","username":"","password":"","hostname":"h","port":"","pathname":"/a/c","search":"","hash":""}
 {"input":"http://h/a/b/..","href":"http://h/a/","origin":"http://h","protocol":"http:","username":"","password":"","hostname":"h","port":"","pathname":"/a/","search":"","hash":""}
 {"input":"http://h/a/b/.","href":"http://h/a/b/","origin":"http://h","protocol":"http:","username":"","password":"","hostname":"h","port":"","pathname":"/a/b/","search":"","hash":""}
@@ -2490,11 +2498,3 @@
 {"input":"blob://[1::"}
 {"input":"1:///@　🌈:%4é"}
 {"input":"wss//*@"}
-{"input":"ftp:c|<!+[%4<"}
-{"input":"HtTp:\\\\c|%2f+'\té\u0000{}é"}
-{"input":"https:///xn--,\\<|﻿a","href":"https://xn--,/%3C|%EF%BB%BFa","origin":"https://xn--,","protocol":"https:","username":"","password":"","hostname":"xn--,","port":"","pathname":"/%3C|%EF%BB%BFa","search":"","hash":""}
-{"input":"sc:_&?&*","href":"sc:_&?&*","origin":"null","protocol":"sc:","username":"","password":"","hostname":"","port":"","pathname":"_&","search":"?&*","hash":""}
-{"input":"HtTp:///[1::%4#,?🌈 %2e"}
-{"input":"sc:\\\\xn--#{/%2e:'^\"","href":"sc:\\\\xn--#{/%2e:'^%22","origin":"null","protocol":"sc:","username":"","password":"","hostname":"","port":"","pathname":"\\\\xn--","search":"","hash":"#{/%2e:'^%22"}
-{"input":"a+.-:///_)])+!","href":"a+.-:///_)])+!","origin":"null","protocol":"a+.-:","username":"","password":"","hostname":"","port":"","pathname":"/_)])+!","search":"","hash":""}
-{"input":"ftp:/%2fu:p@|@+["}

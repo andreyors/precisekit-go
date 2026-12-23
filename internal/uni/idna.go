@@ -3,6 +3,10 @@ package uni
 // CombiningClass returns the Canonical_Combining_Class of r.
 func CombiningClass(r rune) byte { return class(r) }
 
+// IsMark reports whether r has the general category Mark, as of the Unicode version of the
+// IDNA tables.
+func IsMark(r rune) bool { return property(markTable, r) != 0 }
+
 // IDNAStatus is what UTS #46 does with a code point, without transitional processing.
 type IDNAStatus byte
 

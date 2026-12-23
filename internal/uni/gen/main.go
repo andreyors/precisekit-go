@@ -1,7 +1,7 @@
 // Command gen writes the tables of package uni from a directory holding the Unicode
 // Character Database files listed in main:
 //
-//	go run ./gen -ucd /tmp/ucd -o tables.go
+//	go run ./gen -ucd /tmp/ucd -idna /tmp/ucd18 -o tables.go
 //
 // Every table is a string of fixed-width records sorted by their key, so that the
 // program searches read-only data and builds nothing at start-up.
@@ -24,11 +24,14 @@ import (
 
 const codePoints = 0x110000
 
-var ucd string
+// ucd holds Unicode 17, the version of Go and of Node's ICU. idnaDir holds Unicode 18, the
+// version of the IDNA tables of Node's URL parser (ada).
+var ucd, idnaDir string
 
 func main() {
 	out := flag.String("o", "tables.go", "output file")
 	flag.StringVar(&ucd, "ucd", "", "directory holding the Unicode data files")
+	flag.StringVar(&idnaDir, "idna", "", "directory holding the data files of the IDNA tables")
 	flag.Parse()
 
 	var b bytes.Buffer
@@ -49,7 +52,11 @@ func main() {
 
 // read calls fn with the trimmed, semicolon-separated fields of every data line.
 func read(name string, fn func(fields []string)) {
-	f, err := os.Open(filepath.Join(ucd, name))
+	readFrom(ucd, name, fn)
+}
+
+func readFrom(dir, name string, fn func(fields []string)) {
+	f, err := os.Open(filepath.Join(dir, name))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -268,7 +275,7 @@ func idna(b *bytes.Buffer) {
 	status := make([]byte, codePoints)
 	mapping := map[rune]string{}
 	statuses := []string{"disallowed", "ignored", "mapped"}
-	read("IdnaMappingTable.txt", func(f []string) {
+	readFrom(idnaDir, "IdnaMappingTable.txt", func(f []string) {
 		if f[1] == "valid" || f[1] == "deviation" {
 			return
 		}
@@ -289,7 +296,7 @@ func idna(b *bytes.Buffer) {
 	bidi := make([]byte, codePoints)
 	// The order of BidiClass; every other class stays 0.
 	names := []string{"L", "R", "AL", "AN", "EN", "ES", "CS", "ET", "ON", "BN", "NSM"}
-	read("DerivedBidiClass.txt", func(f []string) {
+	readFrom(idnaDir, "DerivedBidiClass.txt", func(f []string) {
 		if i := slices.Index(names, f[1]); i >= 0 {
 			each(f[0], func(r rune) { bidi[r] = byte(i + 1) })
 		}
@@ -297,8 +304,37 @@ func idna(b *bytes.Buffer) {
 	ranges(b, "bidiTable", "is the Bidi_Class the IDNA Bidi rule needs.", bidi)
 
 	joining := make([]byte, codePoints)
-	read("DerivedJoiningType.txt", func(f []string) {
+	readFrom(idnaDir, "DerivedJoiningType.txt", func(f []string) {
 		each(f[0], func(r rune) { joining[r] = f[1][0] })
 	})
 	ranges(b, "joiningTable", "is Joining_Type, as its letter.", joining)
+
+	marks := make([]byte, codePoints)
+	readFrom(idnaDir, "UnicodeData.txt", func(f []string) {
+		// No mark is listed as a First/Last range.
+		if strings.HasPrefix(f[2], "M") {
+			each(f[0], func(r rune) { marks[r] = 1 })
+		}
+	})
+	ranges(b, "markTable", "holds the general category Mark.", marks)
+
+	newClasses := combiningClasses(idnaDir)
+	for r, class := range combiningClasses(ucd) {
+		if class != 0 {
+			newClasses[r] = 0
+		}
+	}
+	ranges(b, "newClassTable", "holds the combining classes Unicode 17 does not have.", newClasses)
+}
+
+func combiningClasses(dir string) []byte {
+	classes := make([]byte, codePoints)
+	readFrom(dir, "UnicodeData.txt", func(f []string) {
+		n, err := strconv.Atoi(f[3])
+		if err != nil {
+			log.Fatal(err)
+		}
+		each(f[0], func(r rune) { classes[r] = byte(n) })
+	})
+	return classes
 }

@@ -19,7 +19,16 @@ func NFC(s string) string {
 	if below(s, 0x300) {
 		return s
 	}
-	return encode(compose(decompose(s)))
+	return encode(compose(decompose(s, class), class))
+}
+
+// IDNANFC is NFC with the combining classes of the Unicode version of the IDNA tables, which
+// orders the marks that version adds.
+func IDNANFC(s string) string {
+	if below(s, 0x300) {
+		return s
+	}
+	return encode(compose(decompose(s, idnaClass), idnaClass))
 }
 
 // NFD returns s in Unicode Normalization Form D.
@@ -28,7 +37,7 @@ func NFD(s string) string {
 	if below(s, 0xC0) {
 		return s
 	}
-	return encode(decompose(s))
+	return encode(decompose(s, class))
 }
 
 func below(s string, limit rune) bool {
@@ -42,7 +51,7 @@ func below(s string, limit rune) bool {
 
 // A byte that is not part of valid UTF-8 travels through the algorithms as -1-byte: a
 // starter with no decomposition that composes with nothing.
-func decompose(s string) []rune {
+func decompose(s string, class func(rune) byte) []rune {
 	out := make([]rune, 0, len(s))
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])
@@ -64,7 +73,7 @@ func decompose(s string) []rune {
 		}
 		i += size
 	}
-	reorder(out)
+	reorder(out, class)
 	return out
 }
 
@@ -75,8 +84,16 @@ func class(r rune) byte {
 	return property(cccTable, r)
 }
 
+// idnaClass adds to class the code points that the IDNA tables know and Unicode 17 does not.
+func idnaClass(r rune) byte {
+	if c := class(r); c != 0 {
+		return c
+	}
+	return property(newClassTable, r)
+}
+
 // reorder sorts every run of non-starters by combining class, keeping the order of equals.
-func reorder(runes []rune) {
+func reorder(runes []rune, class func(rune) byte) {
 	for start := 0; start < len(runes); start++ {
 		end := start
 		for end < len(runes) && class(runes[end]) != 0 {
@@ -90,7 +107,7 @@ func reorder(runes []rune) {
 }
 
 // compose applies the canonical composition algorithm to decomposed text, in place.
-func compose(runes []rune) []rune {
+func compose(runes []rune, class func(rune) byte) []rune {
 	out := runes[:0]
 	starter := -1 // index in out of the last starter
 	var last byte // class of the last code point kept after that starter

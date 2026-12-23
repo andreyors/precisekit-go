@@ -20,6 +20,8 @@ const fixed = [
   "http://क्\u200d", "http://ex%C3%A4mple.com", "http://%C3", "http://%E2%80%8B.com", "http://ไทย.th", "http://việt.vn", "http://مثال.إختبار", "http://a.مثال",
   "http://1.مثال", "http://0a.א", "http://xn--mgbh0fb", "http://xn--zca.com", "http://xn--ASCII-", "http://xn--maana-pta.com", "http://XN--MAANA-PTA", "http://xn--u-ccb",
   "http://①.②.③.④", "http://０x7f.1", "http://www.foo。bar.com", "http://\ufdd0zyx.com", "http://🌈.ws", "https://www.google.com/search?q=a b&x='\"<>#f `<>\"",
+  // Marks and mappings of Unicode 18, which the IDNA tables of Node's parser already have.
+  "http://\u0558/", "http://\u209d/", "http://\u05c8/", "http://\u1ade/", "http://\u00fc.xn--xdb3nuj", "http://a\u0619\u05c9/", "http://xn--a.\u00fc", "http://\u00fc.xn--a",
   "http://h/a/./b/../c", "http://h/a/b/..", "http://h/a/b/.", "http://h/%2e/%2E%2e/x", "http://h/.%2e", "http://h//..//a", "http://h/..", "http://h\\a\\..\\b",
   "http://h/ \"<>`{}|^[]'", "http://h/ü%zz%41", "http://h?'\"<> {}`", "http://h#'\"<> {}`", "http://h/?", "http://h/#", "http://h?#", "http://h#?/\\",
   "file:", "file:/", "file://", "file:///", "file:///etc/passwd", "file://localhost/x", "file://LOCALHOST/", "file://host/x", "file://%41/", "file://a:1/", "file://u@h/",
@@ -57,6 +59,8 @@ export function read(input) {
   }
 }
 
-const count = Number(process.argv[2] ?? 2500);
-const out = process.argv[3] ?? resolve(import.meta.dirname, "../../internal/whatwg/testdata/node.jsonl");
-writeFileSync(out, inputs(count).map((input) => JSON.stringify(read(input))).join("\n") + "\n");
+if (import.meta.filename === process.argv[1]) {
+  const count = Number(process.argv[2] ?? 2500);
+  const out = process.argv[3] ?? resolve(import.meta.dirname, "../../internal/whatwg/testdata/node.jsonl");
+  writeFileSync(out, inputs(count).map((input) => JSON.stringify(read(input))).join("\n") + "\n");
+}

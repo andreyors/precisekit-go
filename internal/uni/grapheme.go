@@ -95,12 +95,12 @@ func (c *cluster) breaksBefore(value byte) bool {
 		return true
 	case c.last == gbL && (gb == gbL || gb == gbV || gb == gbLV || gb == gbLVT), // GB6
 		(c.last == gbLV || c.last == gbV) && (gb == gbV || gb == gbT), // GB7
-		(c.last == gbLVT || c.last == gbT) && gb == gbT,              // GB8
-		gb == gbExtend || gb == gbZWJ || gb == gbSpacingMark,         // GB9, GB9a
-		c.last == gbPrepend,                                          // GB9b
-		c.conjunct == 2 && value>>4&3 == incbConsonant,               // GB9c
-		c.emoji == 2 && value&pictographic != 0,                      // GB11
-		gb == gbRegional && c.regional%2 == 1:                        // GB12, GB13
+		(c.last == gbLVT || c.last == gbT) && gb == gbT,               // GB8
+		gb == gbExtend || gb == gbZWJ || gb == gbSpacingMark,          // GB9, GB9a
+		c.last == gbPrepend,                            // GB9b
+		c.conjunct == 2 && value>>4&3 == incbConsonant, // GB9c
+		c.emoji == 2 && value&pictographic != 0,        // GB11
+		gb == gbRegional && c.regional%2 == 1:          // GB12, GB13
 		return false
 	}
 	return true // GB999
