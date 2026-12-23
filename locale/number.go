@@ -78,11 +78,7 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 		return nil, err
 	}
 	// Options are checked in the order Intl reads them, so that the first error is the same.
-	if err := pickAll(
-		option{"style", &o.Style, []string{"decimal", "percent", "currency", "unit"}},
-		option{"currencyDisplay", &o.CurrencyDisplay, []string{"symbol", "narrowSymbol", "code", "name"}},
-		option{"currencySign", &o.CurrencySign, []string{"standard", "accounting"}},
-	); err != nil {
+	if err := pickAll(option{"style", &o.Style, []string{"decimal", "percent", "currency", "unit"}}); err != nil {
 		return nil, err
 	}
 	if o.Currency != "" {
@@ -92,7 +88,10 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	} else if o.Style == "currency" {
 		return nil, fmt.Errorf("locale: the currency style needs a currency: %w", errs.ErrInvalidArgType)
 	}
-	if err := pickAll(option{"unitDisplay", &o.UnitDisplay, unitDisplays}); err != nil {
+	if err := pickAll(
+		option{"currencyDisplay", &o.CurrencyDisplay, []string{"symbol", "narrowSymbol", "code", "name"}},
+		option{"currencySign", &o.CurrencySign, []string{"standard", "accounting"}},
+	); err != nil {
 		return nil, err
 	}
 	if o.Unit != "" {
@@ -101,6 +100,9 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 		}
 	} else if o.Style == "unit" {
 		return nil, fmt.Errorf("locale: the unit style needs a unit: %w", errs.ErrInvalidArgType)
+	}
+	if err := pickAll(option{"unitDisplay", &o.UnitDisplay, unitDisplays}); err != nil {
+		return nil, err
 	}
 	if err := pickAll(option{"notation", &o.Notation, []string{"standard", "scientific", "engineering", "compact"}}); err != nil {
 		return nil, err

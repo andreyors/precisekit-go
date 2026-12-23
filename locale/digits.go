@@ -311,7 +311,8 @@ func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	}
 	n.zero = r.isZero()
 	n.text = f.write(r) + suffix
-	n.single = strings.TrimLeft(r.whole, "0") == "1" && r.fraction == "" && (suffix == "" || suffix == "E0")
+	// Intl picks the plural form from the last 18 digits.
+	n.single = strings.TrimLeft(r.whole[max(len(r.whole)-18, 0):], "0") == "1" && r.fraction == "" && (suffix == "" || suffix == "E0")
 	n.abbreviated = f.Notation == "compact" && suffix != ""
 	return n, nil
 }

@@ -57,7 +57,7 @@ for (const zone of zones) {
 
   const periods = [{ from: 0, offsets: new Map() }];
   let previous = FIRST;
-  for (let t = FIRST; t <= LAST; t += STEP) {
+  const sample = (t) => {
     const [offset, names] = look(t);
     let current = periods.at(-1);
     const had = current.offsets.get(offset);
@@ -73,12 +73,20 @@ for (const zone of zones) {
         if (fits(middle)) low = middle;
         else high = middle;
       }
-      current = { from: high / 1000, offsets: new Map() };
+      // The clocks may change between high and t: keep what shows on both sides of the split,
+      // then sample t again, which splits once more if the names changed after high.
+      const last = look(high - 1000);
+      if (!current.offsets.has(last[0])) current.offsets.set(...last);
+      current = { from: high / 1000, offsets: new Map([look(high)]) };
       periods.push(current);
+      previous = high;
+      if (high < t) sample(t);
+      return;
     }
     current.offsets.set(offset, names);
     previous = t;
-  }
+  };
+  for (let t = FIRST; t <= LAST; t += STEP) sample(t);
 
   // ICU drops the names shared between zones after the year 9999.
   const beyond = { from: BEYOND / 1000, offsets: new Map() };

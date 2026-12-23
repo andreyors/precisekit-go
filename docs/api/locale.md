@@ -109,6 +109,9 @@ For you to decide.
 - `ParseBytes` and `ParseBytesBig` refuse a number longer than a `Decimal` reads (above about
   600,000 characters) with `errs.ErrOverflow`, even when it is only leading zeros. Upstream
   reads it.
+- An ICU carry bug is not ported: `formatNumber` of `9999999999999999` with
+  `roundingIncrement: 5` and no fraction digits prints `:0,000,000,000,000,000` upstream and
+  `10,000,000,000,000,000` here.
 - `ParseDuration` takes time linear in the length of the text. The result is upstream's; the
   cost is not.
 
@@ -119,9 +122,11 @@ For you to decide.
   unit and locale.
 - Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later
   year reads as the year of 2101 to 2128 with the same calendar. A name that lasted less than
-  15 days can be missed: 2 of 120,000 random comparisons with Node differed this way
-  (Asia/Damascus in September 1991, America/Tijuana in November 2079). Offsets come from Go's
-  database.
+  15 days can be missed. Offsets come from Go's database.
+- Around clock changes, `longGeneric` of Asia/Beirut, Asia/Gaza, Europe/Chisinau,
+  Asia/Damascus and America/Tijuana can lack the city or country suffix for some hours, in
+  some years almost every clock change (Asia/Beirut at 2025-03-30T00:00Z). Asia/Gaza `long`
+  also shows `GMT+03:00` for a week in October 2040.
 - Where Intl threw an error without a precisekit code, the test expects a sentinel chosen from
   the message: a `TypeError` is `ErrInvalidArgType`, a number out of range `ErrOutOfRange`, a
   value not in a list `ErrInvalidArgValue`. A call with several wrong arguments is only
