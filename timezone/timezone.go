@@ -1,8 +1,9 @@
 // Package timezone converts between instants and the wall-clock time of IANA time zones.
 //
 // A zone is named as "Asia/Bangkok" (in any letter case) or as a fixed offset such as
-// "+07:00". The zone data is that of the operating system, or the copy that time/tzdata
-// embeds when there is none.
+// "+07:00". The zone data is found as package time finds it, normally in the operating system.
+// A program for hosts without a zone database has to import _ "time/tzdata" in its main
+// package or be built with -tags timetzdata.
 package timezone
 
 import (
@@ -13,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	_ "time/tzdata" // zones work on hosts that have no database of their own
 
 	"github.com/andreyors/precisekit-go/errs"
 )

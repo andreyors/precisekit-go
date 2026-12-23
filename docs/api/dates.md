@@ -83,9 +83,10 @@ time is always an argument.
 ## Time zone database
 
 The recordings come from Node 26.15.1 with tz 2026e. Go 1.27.5 carries 2026c. The parity tests
-read Go's copy, and no recorded result differs. At run time Go prefers the database of the
-operating system (and uses the embedded `time/tzdata` when there is none), so results can
-differ between hosts whose databases differ. The zone name table is generated from Go's copy:
+read Go's copy, and no recorded result differs. At run time Go reads the database of the
+operating system, so results can differ between hosts whose databases differ. The packages
+embed none: a program for hosts without one has to `import _ "time/tzdata"` in its main
+package or be built with `-tags timetzdata`. The zone name table is generated from Go's copy:
 names added after 2026c are refused.
 
 ## Not covered
