@@ -8,8 +8,20 @@
 package object
 
 import (
+	"cmp"
+	"fmt"
+	"math"
 	"math/big"
 	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf16"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jsdata"
 )
 
 const (
@@ -22,21 +34,47 @@ const (
 )
 
 func unsafeKey(key string) bool {
-	var r0 bool
-	return r0
+	return key == "__proto__" || key == "constructor" || key == "prototype"
 }
 
 // index reads a canonical array index: "0" or digits without a leading zero.
 func index(key string) (int, bool) {
-	var r0 int
-	var r1 bool
-	return r0, r1
+	if key == "" || len(key) > 1 && key[0] == '0' {
+		return 0, false
+	}
+	n := 0
+	for i := range len(key) {
+		c := key[i]
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		n = min(n*10+int(c-'0'), math.MaxInt32*4)
+	}
+	return n, true
 }
 
 // keys lists the keys of m in the order JavaScript would walk them.
 func keys[V any](m map[string]V) []string {
-	var r0 []string
-	return r0
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.SortFunc(out, func(a, b string) int {
+		x, aIndex := index(a)
+		y, bIndex := index(b)
+		aIndex = aIndex && x <= maxIndex
+		bIndex = bIndex && y <= maxIndex
+		switch {
+		case aIndex && bIndex:
+			return cmp.Compare(x, y)
+		case aIndex:
+			return -1
+		case bIndex:
+			return 1
+		}
+		return jsdata.Compare(a, b)
+	})
+	return out
 }
 
 // ident tells containers apart: two values with the same ident are the same container.
@@ -46,139 +84,450 @@ type ident struct {
 }
 
 func identOf(v reflect.Value) ident {
-	var r0 ident
-	return r0
+	id := ident{pointer: v.Pointer()}
+	if v.Kind() == reflect.Slice {
+		id.length = v.Len()
+	}
+	return id
 }
 
 // Pick copies the listed keys that m has.
 func Pick[V any](m map[string]V, names ...string) map[string]V {
-	var r0 map[string]V
-	return r0
+	out := map[string]V{}
+	for _, k := range names {
+		if v, ok := m[k]; ok {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // Omit copies m without the listed keys.
 func Omit[V any](m map[string]V, names ...string) map[string]V {
-	var r0 map[string]V
-	return r0
+	drop := make(map[string]bool, len(names))
+	for _, k := range names {
+		drop[k] = true
+	}
+	return PickBy(m, func(_ V, k string) bool { return !drop[k] })
 }
 
 // PickBy copies the entries the predicate accepts.
 func PickBy[V any](m map[string]V, predicate func(V, string) bool) map[string]V {
-	var r0 map[string]V
-	return r0
+	out := map[string]V{}
+	for _, k := range keys(m) {
+		if predicate(m[k], k) {
+			out[k] = m[k]
+		}
+	}
+	return out
 }
 
 // MapValues maps every value. Unsafe keys are left out.
 func MapValues[V, R any](m map[string]V, fn func(V, string) R) map[string]R {
-	var r0 map[string]R
-	return r0
+	out := map[string]R{}
+	for _, k := range keys(m) {
+		if !unsafeKey(k) {
+			out[k] = fn(m[k], k)
+		}
+	}
+	return out
 }
 
 // Clone copies every map and slice in v, keeping shared and cyclic references shared.
 // Other values, pointers and structs included, are returned as they are, except *big.Int.
 func Clone(v any) any {
-	var r0 any
-	return r0
+	seen := map[ident]reflect.Value{}
+	var clone func(reflect.Value) reflect.Value
+	clone = func(v reflect.Value) reflect.Value {
+		switch v.Kind() {
+		case reflect.Interface:
+			if v.IsNil() {
+				return v
+			}
+			return clone(v.Elem())
+		case reflect.Pointer:
+			if n, ok := v.Interface().(*big.Int); ok && n != nil {
+				return reflect.ValueOf(new(big.Int).Set(n))
+			}
+		case reflect.Map, reflect.Slice:
+			if v.IsNil() {
+				return v
+			}
+			id := identOf(v)
+			if done, ok := seen[id]; ok && done.Type() == v.Type() {
+				return done
+			}
+			if v.Kind() == reflect.Slice {
+				out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+				seen[id] = out
+				for i := range v.Len() {
+					out.Index(i).Set(clone(v.Index(i)))
+				}
+				return out
+			}
+			out := reflect.MakeMapWithSize(v.Type(), v.Len())
+			seen[id] = out
+			for it := v.MapRange(); it.Next(); {
+				out.SetMapIndex(it.Key(), clone(it.Value()))
+			}
+			return out
+		}
+		return v
+	}
+	if v == nil {
+		return nil
+	}
+	return clone(reflect.ValueOf(v)).Interface()
 }
 
 // DeepMerge merges source into a copy of target. Maps merge key by key; every other value
 // replaces what was there. Unsafe keys are dropped.
 func DeepMerge(target, source map[string]any) (map[string]any, error) {
-	var r0 map[string]any
-	var r1 error
-	return r0, r1
+	open := map[uintptr]bool{}
+	var merge func(target, source map[string]any) (map[string]any, error)
+	merge = func(target, source map[string]any) (map[string]any, error) {
+		out := map[string]any{}
+		for _, from := range []map[string]any{target, source} {
+			if len(from) == 0 {
+				continue
+			}
+			id := reflect.ValueOf(from).Pointer()
+			if open[id] {
+				return nil, fmt.Errorf("%w: deepMerge inputs must not contain circular references", errs.ErrInvalidArgValue)
+			}
+			open[id] = true
+			for _, k := range keys(from) {
+				if unsafeKey(k) {
+					continue
+				}
+				value := from[k]
+				if child, ok := value.(map[string]any); ok {
+					existing, _ := out[k].(map[string]any)
+					merged, err := merge(existing, child)
+					if err != nil {
+						return nil, err
+					}
+					value = merged
+				}
+				out[k] = value
+			}
+			delete(open, id)
+		}
+		return out, nil
+	}
+	return merge(target, source)
 }
 
 // ParsePath splits "a.b[0]" into its keys.
 func ParsePath(path string) []string {
-	var r0 []string
-	return r0
+	out := strings.FieldsFunc(path, func(r rune) bool { return r == '.' || r == '[' || r == ']' })
+	if out == nil {
+		return []string{}
+	}
+	return out
 }
 
 // own reads a property that v itself has, as Object.hasOwn sees it. Strings are indexed by
 // UTF-16 units, as in JavaScript.
 func own(v any, key string) (any, bool) {
-	var r0 any
-	var r1 bool
-	return r0, r1
+	switch v := v.(type) {
+	case map[string]any:
+		child, ok := v[key]
+		return child, ok
+	case []any:
+		if key == "length" {
+			return len(v), true
+		}
+		if i, ok := index(key); ok && i < len(v) {
+			return v[i], true
+		}
+	case string:
+		units := utf16.Encode([]rune(v))
+		if key == "length" {
+			return len(units), true
+		}
+		if i, ok := index(key); ok && i < len(units) {
+			return string(utf16.Decode(units[i : i+1])), true
+		}
+	}
+	return nil, false
 }
 
 // Get returns the value at path, or fallback when the path does not exist.
 func Get(v any, path []string, fallback any) any {
-	var r0 any
-	return r0
+	for _, key := range path {
+		child, ok := own(v, key)
+		if !ok {
+			return fallback
+		}
+		v = child
+	}
+	return v
 }
 
 // Has reports whether every key of path exists.
 func Has(v any, path []string) bool {
-	var r0 bool
-	return r0
+	for _, key := range path {
+		if _, isString := v.(string); isString {
+			return false
+		}
+		child, ok := own(v, key)
+		if !ok {
+			return false
+		}
+		v = child
+	}
+	return len(path) > 0
 }
 
 // scalar reports whether v is what JavaScript calls a primitive.
 func scalar(v any) bool {
-	var r0 bool
-	return r0
+	switch v.(type) {
+	case nil, bool, string, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, *big.Int:
+		return true
+	}
+	return false
 }
 
 func checkWrite(v any, path []string) error {
-	var r0 error
-	return r0
+	switch v.(type) {
+	case map[string]any, []any:
+	default:
+		if v == nil || scalar(v) {
+			return fmt.Errorf("%w: obj must be a map or a slice, received %T", errs.ErrInvalidArgType, v)
+		}
+	}
+	if len(path) == 0 {
+		return fmt.Errorf("%w: path must contain at least one key", errs.ErrInvalidArgValue)
+	}
+	if i := slices.IndexFunc(path, unsafeKey); i >= 0 {
+		return fmt.Errorf("%w: path must not contain the unsafe key %q", errs.ErrUnsafeKey, path[i])
+	}
+	return nil
 }
 
 func crossing(path []string, depth int) error {
-	var r0 error
-	return r0
+	at := strings.Join(path[:depth], ".")
+	if at == "" {
+		at = "(root)"
+	}
+	return fmt.Errorf("%w: path crosses a value that is no map or slice at %q", errs.ErrInvalidArgType, at)
 }
 
 // Set returns a copy of v with value written at path. Only the containers on the path are
 // copied. Missing containers are created: a slice before an index, a map otherwise.
 func Set(v any, path []string, value any) (any, error) {
-	var r0 any
-	var r1 error
-	return r0, r1
+	if err := checkWrite(v, path); err != nil {
+		return nil, err
+	}
+	var write func(node any, depth int) (any, error)
+	write = func(node any, depth int) (any, error) {
+		key := path[depth]
+		i, isIndex := index(key)
+		switch node.(type) {
+		case map[string]any, []any:
+		default:
+			if !scalar(node) {
+				return nil, crossing(path, depth)
+			}
+			node = map[string]any{}
+			if isIndex {
+				node = []any{}
+			}
+		}
+		child := value
+		if depth < len(path)-1 {
+			existing, _ := own(node, key)
+			var err error
+			if child, err = write(existing, depth+1); err != nil {
+				return nil, err
+			}
+		}
+		if list, ok := node.([]any); ok {
+			if !isIndex {
+				return nil, fmt.Errorf("%w: a slice has no key %q", errs.ErrInvalidArgValue, key)
+			}
+			if i-len(list) > maxIndexGap {
+				return nil, fmt.Errorf("%w: index %s is too far past the end", errs.ErrOutOfRange, key)
+			}
+			out := make([]any, max(len(list), i+1))
+			copy(out, list)
+			out[i] = child
+			return out, nil
+		}
+		m := node.(map[string]any)
+		out := make(map[string]any, len(m)+1)
+		for k, v := range m {
+			out[k] = v
+		}
+		out[key] = child
+		return out, nil
+	}
+	return write(v, 0)
 }
 
 // Delete returns a copy of v without the value at path. A slice element is removed, not
 // left empty. A path that does not exist changes nothing.
 func Delete(v any, path []string) (any, error) {
-	var r0 any
-	var r1 error
-	return r0, r1
+	if err := checkWrite(v, path); err != nil {
+		return nil, err
+	}
+	var remove func(node any, depth int) (any, error)
+	remove = func(node any, depth int) (any, error) {
+		key := path[depth]
+		switch node.(type) {
+		case map[string]any, []any:
+		default:
+			return nil, crossing(path, depth)
+		}
+		next, ok := own(node, key)
+		last := depth == len(path)-1
+		if ok && !last && (next == nil || scalar(next)) {
+			ok = false
+		}
+		if ok && !last {
+			var err error
+			if next, err = remove(next, depth+1); err != nil {
+				return nil, err
+			}
+		}
+		if list, isList := node.([]any); isList {
+			out := slices.Clone(list)
+			if !ok {
+				return out, nil
+			}
+			i, isIndex := index(key)
+			if !isIndex {
+				return nil, fmt.Errorf("%w: the length of a slice cannot be deleted", errs.ErrInvalidArgType)
+			}
+			if last {
+				return slices.Delete(out, i, i+1), nil
+			}
+			out[i] = next
+			return out, nil
+		}
+		m := node.(map[string]any)
+		out := make(map[string]any, len(m))
+		for k, v := range m {
+			out[k] = v
+		}
+		switch {
+		case !ok:
+		case last:
+			delete(out, key)
+		default:
+			out[key] = next
+		}
+		return out, nil
+	}
+	return remove(v, 0)
 }
 
 // number is the exact value of a Go number; nan is set instead for NaN.
 func number(v any) (n *big.Float, nan, ok bool) {
-	var r0 *big.Float
-	var r1 bool
-	var r2 bool
-	return r0, r1, r2
+	r := reflect.ValueOf(v)
+	switch {
+	case r.CanInt():
+		return new(big.Float).SetInt64(r.Int()), false, true
+	case r.CanUint():
+		return new(big.Float).SetUint64(r.Uint()), false, true
+	case r.CanFloat():
+		f := r.Float()
+		if math.IsNaN(f) {
+			return nil, true, true
+		}
+		return big.NewFloat(f), false, true
+	}
+	return nil, false, false
 }
 
 // Equal compares deeply. Numbers of any Go type are one kind, as in JavaScript, and NaN
 // equals NaN; *big.Int stands for bigint and equals only another *big.Int.
 func Equal(a, b any) bool {
-	var r0 bool
-	return r0
+	seen := map[[2]ident]bool{}
+	var equal func(a, b any) bool
+	equal = func(a, b any) bool {
+		if x, xNaN, ok := number(a); ok {
+			y, yNaN, ok := number(b)
+			return ok && xNaN == yNaN && (xNaN || x.Cmp(y) == 0)
+		}
+		if a == nil || b == nil {
+			return a == nil && b == nil
+		}
+		x, y := reflect.ValueOf(a), reflect.ValueOf(b)
+		if x.Type() != y.Type() {
+			return false
+		}
+		switch a := a.(type) {
+		case time.Time:
+			return a.Equal(b.(time.Time))
+		case *regexp.Regexp:
+			return a.String() == b.(*regexp.Regexp).String()
+		case *big.Int:
+			return a.Cmp(b.(*big.Int)) == 0
+		}
+		switch x.Kind() {
+		case reflect.Map, reflect.Slice:
+			if x.Len() != y.Len() {
+				return false
+			}
+			pair := [2]ident{identOf(x), identOf(y)}
+			if seen[pair] {
+				return true
+			}
+			seen[pair] = true
+			if x.Kind() == reflect.Slice {
+				for i := range x.Len() {
+					if !equal(x.Index(i).Interface(), y.Index(i).Interface()) {
+						return false
+					}
+				}
+				return true
+			}
+			for it := x.MapRange(); it.Next(); {
+				other := y.MapIndex(it.Key())
+				if !other.IsValid() || !equal(it.Value().Interface(), other.Interface()) {
+					return false
+				}
+			}
+			return true
+		}
+		return reflect.DeepEqual(a, b)
+	}
+	return equal(a, b)
 }
 
 // IsEmpty reports whether v is nil or an empty string, slice or map.
 func IsEmpty(v any) bool {
-	var r0 bool
-	return r0
+	if v == nil {
+		return true
+	}
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.String, reflect.Slice, reflect.Map:
+		return r.Len() == 0
+	}
+	return false
 }
 
 // limits applies the defaults of the delimiter and depth options and checks the depth.
 func limits(delimiter string, depth int) (string, int, error) {
-	var r0 string
-	var r1 int
-	var r2 error
-	return r0, r1, r2
+	if delimiter == "" {
+		delimiter = "."
+	}
+	if depth == 0 {
+		depth = defaultDepth
+	}
+	if depth < 1 || depth > maxDepth {
+		return "", 0, fmt.Errorf("%w: MaxDepth must be from 1 through %d, received %d", errs.ErrOutOfRange, maxDepth, depth)
+	}
+	return delimiter, depth, nil
 }
 
 func join(prefix, delimiter, key string) string {
-	var r0 string
-	return r0
+	if prefix == "" {
+		return key
+	}
+	return prefix + delimiter + key
 }
 
 // FlattenOptions configures Flatten. The zero value uses "." and a depth of 32.
@@ -191,9 +540,60 @@ type FlattenOptions struct {
 
 // Flatten turns nested maps into one map with joined keys. Unsafe keys are dropped.
 func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
-	var r0 map[string]any
-	var r1 error
-	return r0, r1
+	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	open := map[ident]bool{}
+	var visit func(node any, prefix string, depth int) error
+	put := func(value any, key string, depth int) error {
+		_, isMap := value.(map[string]any)
+		_, isList := value.([]any)
+		if depth < limit && (isMap || o.Arrays && isList) {
+			return visit(value, key, depth+1)
+		}
+		out[key] = value
+		return nil
+	}
+	visit = func(node any, prefix string, depth int) error {
+		id := identOf(reflect.ValueOf(node))
+		if open[id] {
+			return fmt.Errorf("%w: obj must not contain circular references", errs.ErrInvalidArgValue)
+		}
+		open[id] = true
+		defer delete(open, id)
+		if list, ok := node.([]any); ok {
+			if len(list) == 0 || depth >= limit {
+				out[prefix] = list
+				return nil
+			}
+			for i, value := range list {
+				if err := put(value, join(prefix, delimiter, strconv.Itoa(i)), depth); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		m := node.(map[string]any)
+		if len(m) == 0 && prefix != "" {
+			out[prefix] = map[string]any{}
+			return nil
+		}
+		for _, k := range keys(m) {
+			if unsafeKey(k) {
+				continue
+			}
+			if err := put(m[k], join(prefix, delimiter, k), depth); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := visit(m, "", 0); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // UnflattenOptions configures Unflatten. The zero value uses "." and a depth of 32.
@@ -205,9 +605,40 @@ type UnflattenOptions struct {
 // Unflatten rebuilds nested maps from joined keys. As upstream does, it writes into a map
 // that the input holds as a value when another key leads into it.
 func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
-	var r0 map[string]any
-	var r1 error
-	return r0, r1
+	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
+	if err != nil {
+		return nil, err
+	}
+	root := map[string]any{}
+	for _, full := range keys(m) {
+		parts := strings.Split(full, delimiter)
+		if len(parts) > limit+1 {
+			return nil, fmt.Errorf("%w: key %q exceeds MaxDepth %d", errs.ErrOutOfRange, full, limit)
+		}
+		if i := slices.IndexFunc(parts, unsafeKey); i >= 0 {
+			return nil, fmt.Errorf("%w: key %q must not contain the unsafe segment %q", errs.ErrUnsafeKey, full, parts[i])
+		}
+		conflict := fmt.Errorf("%w: conflicting path at %q", errs.ErrInvalidArgValue, full)
+		cursor := root
+		for _, part := range parts[:len(parts)-1] {
+			existing, has := cursor[part]
+			next, isMap := existing.(map[string]any)
+			if has && !isMap {
+				return nil, conflict
+			}
+			if next == nil {
+				next = map[string]any{}
+				cursor[part] = next
+			}
+			cursor = next
+		}
+		leaf := parts[len(parts)-1]
+		if _, isMap := cursor[leaf].(map[string]any); isMap {
+			return nil, conflict
+		}
+		cursor[leaf] = m[full]
+	}
+	return root, nil
 }
 
 // Kind says how a key differs.
@@ -236,7 +667,51 @@ type DiffOptions struct {
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
 // down to MaxDepth; everything else with Equal. Unsafe keys are ignored.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
-	var r0 []Change
-	var r1 error
-	return r0, r1
+	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
+	if err != nil {
+		return nil, err
+	}
+	changes := []Change{}
+	seen := map[[2]uintptr]bool{}
+	var walk func(left, right map[string]any, prefix string, depth int)
+	walk = func(left, right map[string]any, prefix string, depth int) {
+		pair := [2]uintptr{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
+		if pair[0] == pair[1] || seen[pair] {
+			return
+		}
+		seen[pair] = true
+		var all []string
+		for k := range left {
+			if !unsafeKey(k) {
+				all = append(all, k)
+			}
+		}
+		for k := range right {
+			if _, ok := left[k]; !ok && !unsafeKey(k) {
+				all = append(all, k)
+			}
+		}
+		slices.SortFunc(all, jsdata.Compare)
+		for _, k := range all {
+			path := join(prefix, delimiter, k)
+			old, inLeft := left[k]
+			now, inRight := right[k]
+			switch {
+			case !inLeft:
+				changes = append(changes, Change{Path: path, Kind: Added, After: now})
+			case !inRight:
+				changes = append(changes, Change{Path: path, Kind: Removed, Before: old})
+			default:
+				oldMap, a := old.(map[string]any)
+				newMap, b := now.(map[string]any)
+				if depth < limit && a && b {
+					walk(oldMap, newMap, path, depth+1)
+				} else if !Equal(old, now) {
+					changes = append(changes, Change{Path: path, Kind: Changed, Before: old, After: now})
+				}
+			}
+		}
+	}
+	walk(before, after, "", 0)
+	return changes, nil
 }
