@@ -334,3 +334,22 @@ func TestInvalidParity(t *testing.T) {
 		return err, true
 	})
 }
+
+func TestBatchStuckSource(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancelCause(t.Context())
+		defer cancel(nil)
+		time.AfterFunc(time.Second, func() { cancel(errBoom) })
+		stuck := stream.Values(func(func(int) bool) { time.Sleep(time.Hour) })
+		seq, err := stream.Batch(ctx, stuck, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		_, failed := drain(seq)
+		if len(failed) != 1 || failed[0] != errBoom || time.Since(start) != time.Second {
+			t.Errorf("errors = %v after %v, want the cause after 1s", failed, time.Since(start))
+		}
+		time.Sleep(time.Hour) // let the source return
+	})
+}
