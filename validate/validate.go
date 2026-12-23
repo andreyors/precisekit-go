@@ -1,0 +1,129 @@
+package validate
+
+import (
+	"slices"
+	"strings"
+	"unicode/utf16"
+
+	"github.com/andreyors/precisekit-go/internal/uni"
+	"github.com/andreyors/precisekit-go/internal/whatwg"
+)
+
+// Limits of an address, counted in UTF-16 code units as the original counts them.
+const (
+	maxEmail     = 254
+	maxLocalPart = 64
+)
+
+// Limits of a number checked by IsValidLuhn.
+const (
+	minLuhnDigits = 2
+	maxLuhnDigits = 64
+	maxLuhnLength = 128
+)
+
+// IsEmail reports whether s looks like local@domain.tld. It is a pragmatic syntax check, not
+// RFC 5322, and cannot tell whether the mailbox exists.
+func IsEmail(s string) bool {
+	local, domain, found := strings.Cut(s, "@")
+	if !found || length(s) > maxEmail || strings.Contains(domain, "@") || strings.ContainsFunc(s, uni.IsSpace) {
+		return false
+	}
+	// The last label needs two code points and something before its dot.
+	dot := strings.LastIndexByte(domain, '.')
+	if local == "" || dot < 1 || len([]rune(domain[dot+1:])) < 2 {
+		return false
+	}
+	return length(local) <= maxLocalPart &&
+		!strings.HasPrefix(local, ".") && !strings.HasSuffix(local, ".") && !strings.Contains(local, "..") &&
+		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, "..")
+}
+
+// length counts the UTF-16 code units of s.
+func length(s string) int {
+	n := 0
+	for _, r := range s {
+		n += utf16.RuneLen(r)
+	}
+	return n
+}
+
+// IsURL reports whether s is an absolute URL with an allowed protocol and a host; a file URL
+// needs no host. Protocols are written with their colon. Without any argument "http:" and
+// "https:" are allowed; an empty, non-nil list allows nothing.
+func IsURL(s string, protocols ...string) bool {
+	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s {
+		return false
+	}
+	if protocols == nil {
+		protocols = []string{"http:", "https:"}
+	}
+	u, ok := whatwg.Parse(s)
+	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file")
+}
+
+// IsUUID reports whether s is an RFC 9562 UUID of version 1 to 8, in either case.
+func IsUUID(s string) bool {
+	_, ok := version(s)
+	return ok
+}
+
+// IsUUIDVersion reports whether s is a UUID of the given version.
+func IsUUIDVersion(s string, wanted int) bool {
+	got, ok := version(s)
+	return ok && got == wanted
+}
+
+// version returns the version digit of a UUID.
+func version(s string) (int, bool) {
+	const length, versionAt, variantAt = 36, 14, 19
+	if len(s) != length {
+		return 0, false
+	}
+	for i := range length {
+		switch c := s[i]; {
+		case i == 8 || i == 13 || i == 18 || i == 23:
+			if c != '-' {
+				return 0, false
+			}
+		case i == versionAt:
+			if c < '1' || c > '8' {
+				return 0, false
+			}
+		case i == variantAt:
+			if !strings.ContainsRune("89abAB", rune(c)) {
+				return 0, false
+			}
+		default:
+			if !strings.ContainsRune("0123456789abcdefABCDEF", rune(c)) {
+				return 0, false
+			}
+		}
+	}
+	return int(s[versionAt] - '0'), true
+}
+
+// IsValidLuhn reports whether s is a number with a valid Luhn check digit: 2 to 64 ASCII
+// digits, which spaces and hyphens may separate, in at most 128 characters.
+func IsValidLuhn(s string) bool {
+	if len(s) > maxLuhnLength {
+		return false
+	}
+	digits, sum, double := 0, 0, false
+	for i := len(s) - 1; i >= 0; i-- {
+		switch c := s[i]; {
+		case c >= '0' && c <= '9':
+			digit := int(c - '0')
+			if double {
+				digit *= 2
+				if digit > 9 {
+					digit -= 9
+				}
+			}
+			digits, sum, double = digits+1, sum+digit, !double
+		case c != ' ' && c != '-':
+			return false
+		}
+	}
+	return digits >= minLuhnDigits && digits <= maxLuhnDigits && sum%10 == 0
+}
