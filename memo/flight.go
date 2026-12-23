@@ -2,12 +2,16 @@ package memo
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
+
+// ErrNoResult is the error of a shared call whose load ended without returning.
+var ErrNoResult = errors.New("precisekit: load ended without returning")
 
 // flight is one call of a load function, which any number of callers wait for.
 type flight[V any] struct {
@@ -20,12 +24,13 @@ type flight[V any] struct {
 // context of load keeps the values of ctx but is never cancelled, since the result is
 // shared.
 func fly[V any](ctx context.Context, load func(context.Context) (V, error), settled func(*flight[V])) *flight[V] {
-	f := &flight[V]{done: make(chan struct{})}
+	// The error stands if load ends its goroutine, as runtime.Goexit does.
+	f := &flight[V]{done: make(chan struct{}), err: ErrNoResult}
 	ctx = context.WithoutCancel(ctx)
 	go func() {
 		defer close(f.done)
+		defer settled(f)
 		f.value, f.err = load(ctx)
-		settled(f)
 	}()
 	return f
 }
