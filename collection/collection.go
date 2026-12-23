@@ -1,12 +1,15 @@
 // Package collection ports the array helpers of precisekit that the slices and maps packages
-// lack. Values are identified as JavaScript's Set does: NaN equals NaN and -0 is 0.
+// lack. Values are identified as JavaScript's Set does: NaN equals NaN, -0 is 0, and maps
+// and slices are equal only to themselves.
 package collection
 
 import (
 	"fmt"
 	"math"
 	"math/big"
+	"reflect"
 	"strconv"
+	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -22,46 +25,81 @@ const (
 // set remembers values as JavaScript's Set does.
 type set[T comparable] struct {
 	seen map[T]struct{}
+	refs map[ref]struct{}
 	nan  bool
+}
+
+// ref is what tells apart maps and slices, which JavaScript compares by reference.
+type ref struct {
+	pointer unsafe.Pointer
+	length  int
+	kind    reflect.Type
 }
 
 func newSet[T comparable](size int) *set[T] { return &set[T]{seen: make(map[T]struct{}, size)} }
 
-func isNaN[T comparable](v T) bool {
-	switch f := any(v).(type) {
-	case float64:
-		return f != f
-	case float32:
-		return f != f
+// reflected returns the value of v unless it is of a type that needs no special care.
+func reflected[T comparable](v T) (reflect.Value, bool) {
+	switch any(v).(type) {
+	case nil, string, bool, int, int64:
+		return reflect.Value{}, false
 	}
-	return false
+	return reflect.ValueOf(v), true
 }
 
-func (s *set[T]) has(v T) bool {
-	if isNaN(v) {
-		return s.nan
-	}
-	_, ok := s.seen[v]
-	return ok
+func isNaN[T comparable](v T) bool {
+	r, ok := reflected(v)
+	return ok && r.CanFloat() && math.IsNaN(r.Float())
 }
 
 // add reports whether v was new.
-func (s *set[T]) add(v T) bool {
-	if s.has(v) {
-		return false
+func (s *set[T]) add(v T) bool { return s.look(v, true) }
+
+func (s *set[T]) has(v T) bool { return !s.look(v, false) }
+
+// look reports whether v is absent, and stores it if asked to.
+func (s *set[T]) look(v T, store bool) (absent bool) {
+	if r, ok := reflected(v); ok {
+		switch {
+		case r.CanFloat() && math.IsNaN(r.Float()):
+			absent = !s.nan
+			s.nan = s.nan || store
+			return absent
+		case !r.Comparable():
+			return s.lookRef(r, store)
+		}
 	}
-	if isNaN(v) {
-		s.nan = true
-	} else {
+	_, found := s.seen[v]
+	if !found && store {
 		s.seen[v] = struct{}{}
 	}
-	return true
+	return !found
+}
+
+// lookRef is look for a value Go cannot compare. One without a reference, an empty slice
+// included, equals nothing.
+func (s *set[T]) lookRef(v reflect.Value, store bool) bool {
+	if kind := v.Kind(); kind != reflect.Map && (kind != reflect.Slice || v.Cap() == 0) {
+		return true
+	}
+	id := ref{pointer: v.UnsafePointer(), kind: v.Type()}
+	if v.Kind() == reflect.Slice {
+		id.length = v.Len()
+	}
+	_, found := s.refs[id]
+	if !found && store {
+		if s.refs == nil {
+			s.refs = map[ref]struct{}{}
+		}
+		s.refs[id] = struct{}{}
+	}
+	return !found
 }
 
 // positiveZero turns -0 into 0, as storing it in a JavaScript Set does.
 func positiveZero[T comparable](v T) T {
-	if f, ok := any(v).(float64); ok && f == 0 {
-		return any(float64(0)).(T)
+	if r, ok := reflected(v); ok && r.CanFloat() && r.Float() == 0 {
+		return reflect.Zero(r.Type()).Interface().(T)
 	}
 	return v
 }
@@ -158,11 +196,22 @@ func FindIndexes[T any](items []T, predicate func(T) bool) []int {
 	return out
 }
 
-// CountBy counts the items of each key.
+// CountBy counts the items of each key. As in all of CountBy, KeyBy and GroupBy, -0 is
+// the key 0, and all NaN keys are one entry, which only ranging over the map can reach.
+// A key that Go cannot hash, such as a slice in an any, panics.
 func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 	out := map[K]int{}
+	var nan K
+	nans := 0
 	for _, v := range items {
-		out[key(v)]++
+		if k := key(v); isNaN(k) {
+			nan, nans = k, nans+1
+		} else {
+			out[positiveZero(k)]++
+		}
+	}
+	if nans > 0 {
+		out[nan] = nans
 	}
 	return out
 }
@@ -170,8 +219,18 @@ func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 // KeyBy maps each key to its last item.
 func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 	out := map[K]T{}
+	var nan K
+	var last T
+	found := false
 	for _, v := range items {
-		out[key(v)] = v
+		if k := key(v); isNaN(k) {
+			nan, last, found = k, v, true
+		} else {
+			out[positiveZero(k)] = v
+		}
+	}
+	if found {
+		out[nan] = last
 	}
 	return out
 }
@@ -179,9 +238,18 @@ func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 // GroupBy collects the items of each key in order.
 func GroupBy[T any, K comparable](items []T, key func(T) K) map[K][]T {
 	out := map[K][]T{}
+	var nan K
+	var group []T
 	for _, v := range items {
-		k := key(v)
-		out[k] = append(out[k], v)
+		if k := key(v); isNaN(k) {
+			nan, group = k, append(group, v)
+		} else {
+			k = positiveZero(k)
+			out[k] = append(out[k], v)
+		}
+	}
+	if group != nil {
+		out[nan] = group
 	}
 	return out
 }
