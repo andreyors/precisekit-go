@@ -68,6 +68,7 @@ func FuzzAggregatesAndClamp(f *testing.F) {
 	f.Add([]byte{})
 	f.Add([]byte{0, 1, 0, 255, 255, 2, 0, 7, 1})
 	f.Add([]byte{0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0})
+	f.Add([]byte{0, 2, 0, 0, 0, 0, 0, 0, 0}) // the mean 2/3 rounds up
 	reached := fuzztest.RequireKinds(f, "none", "odd count", "even count")
 	f.Fuzz(func(t *testing.T, data []byte) {
 		values, exact := smallValues(data)
