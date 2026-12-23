@@ -123,6 +123,7 @@ in `errs`, tested with `errors.Is`.
 - A CSV delimiter is one rune of the Basic Multilingual Plane.
 - A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
   or an empty delimiter cannot happen.
+- A redacted `length` larger than the list is refused; upstream grows the list.
 
 ## Not covered
 
