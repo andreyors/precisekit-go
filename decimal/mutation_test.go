@@ -121,7 +121,6 @@ func TestMutationPow(t *testing.T) {
 			// an exponent of 4*MaxExponent first.
 			{"1.7", 1_048_576, nil}, {"1.7", 1_048_577, errs.ErrOverflow},
 			{"1.5", 1_200_000, nil}, {"1.5", 1_200_001, errs.ErrOverflow},
-			{"0.1", 1_200_001, errs.ErrOverflow},
 		} {
 			if _, err := dec(t, c.base).Pow(decimal.FromInt(c.times), 0); !errors.Is(err, c.want) {
 				t.Errorf("Pow(%s, %d) error = %v, want %v", c.base, c.times, err, c.want)
@@ -165,6 +164,24 @@ func TestMutationPow(t *testing.T) {
 			if err != nil || got.String() != want {
 				t.Errorf("Pow at %d = %v, %v; want %s", precision, got, err, want)
 			}
+		}
+	})
+	t.Run("given an exact power far below the smallest magnitude, when raised past the work limit, then it is a signed zero", func(t *testing.T) {
+		for _, c := range []struct {
+			base     string
+			times    int64
+			negative bool
+		}{{"0.1", 1_200_001, false}, {"-0.1", 1_200_001, true}, {"0.5", 10_000_000, false}} {
+			got, err := dec(t, c.base).Pow(decimal.FromInt(c.times), 0)
+			if err != nil || !got.IsZero() || got.Signbit() != c.negative {
+				t.Errorf("Pow(%s, %d) = %.20s, %v; want zero, negative %v", c.base, c.times, got, err, c.negative)
+			}
+		}
+	})
+	t.Run("given an in-range exact power past the work limit, when refused, then the error does not call it too large", func(t *testing.T) {
+		_, err := dec(t, "1.7").Pow(decimal.FromInt(1_048_577), 0)
+		if !errors.Is(err, errs.ErrOverflow) || strings.Contains(err.Error(), "exceeds the supported magnitude") {
+			t.Errorf("Pow error = %v", err)
 		}
 	})
 }
