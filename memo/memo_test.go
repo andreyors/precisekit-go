@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -390,4 +391,27 @@ func TestInvalidParity(t *testing.T) {
 		}
 		return err, true
 	})
+}
+
+func TestLoadThatExits(t *testing.T) {
+	exit := func(context.Context) (int, error) { runtime.Goexit(); return 0, nil }
+	load := func(context.Context) (int, error) { return 1, nil }
+	cache, err := memo.NewAsyncCache[string, int](memo.Unbounded, memo.Forever)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var group memo.Group[string, int]
+	for name, get := range map[string]func(context.Context, string, func(context.Context) (int, error)) (int, error){
+		"group": group.Do, "cache": cache.Get,
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			if v, err := get(t.Context(), name, exit); err == nil {
+				t.Errorf("%s: load that exits returned %d, nil", name, v)
+			}
+			synctest.Wait()
+			if v, err := get(t.Context(), name, load); v != 1 || err != nil {
+				t.Errorf("%s: next call = %d, %v, want a new load", name, v, err)
+			}
+		})
+	}
 }
