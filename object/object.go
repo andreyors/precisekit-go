@@ -627,7 +627,8 @@ type DiffOptions struct {
 }
 
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
-// down to MaxDepth; everything else with Equal. Unsafe keys are ignored.
+// down to MaxDepth; everything else with Equal. Unsafe keys are ignored. As upstream does,
+// a pair of maps is compared once, so a pair reached by two paths is reported at the first.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {

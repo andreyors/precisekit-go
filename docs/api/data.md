@@ -94,6 +94,9 @@ in `errs`, tested with `errors.Is`.
 5. An allowed origin that does not parse stops the redirect check: later origins are not
    looked at.
 6. `unflattenObject` writes into a map that the input holds, so it changes the input.
+7. `diffObjects` compares each pair of objects once, so a pair reached by two paths is
+   reported under the first path only: a change behind a shared object can be missing from
+   the second.
 
 ## Differences that need your approval
 
@@ -101,7 +104,17 @@ in `errs`, tested with `errors.Is`.
   This fixes callback order, `Diff` order and which of two problems is reported.
 - `query.Build` takes ordered `Field` values, not a map.
 - `null` and `undefined` are both `nil`.
-- `object.Set` refuses a named key on a list, and an index more than 65536 past the end.
+- `object.Set` refuses a named key on a list, and a path that would create more than 65536
+  empty list elements in one call.
+- `jsonsafe.Parse` reports text nested deeper than 10000 levels as out of range, the limit
+  of `encoding/json`, whether or not it is otherwise valid.
+- The `collection` set functions compare maps and slices by reference. Separate empty
+  slices with no capacity, and other values Go cannot compare (functions, structs holding
+  slices), equal nothing, not even themselves.
+- `CountBy`, `KeyBy` and `GroupBy` use the key itself, not `String(key)`. All NaN keys are
+  one entry, which only ranging over the map can reach. A key Go cannot hash panics.
+- `redact.Fields` redacts a list's `length` before its elements, which changes the order in
+  which `Mask` is called.
 - `object.Clone` returns functions, channels, pointers and structs as they are; upstream
   throws for functions and symbols.
 - `redact.Options.Patterns` are Go `regexp` (RE2): no lookahead or backreferences, and
@@ -113,11 +126,13 @@ in `errs`, tested with `errors.Is`.
 
 ## Not covered
 
-- Parity is the recorded calls only (32,876 compared). 217 recorded calls cannot be
+- Parity is the recorded calls only (32,876 compared). 237 recorded calls cannot be
   expressed by the Go types: non-object arguments, non-integer limits, a named write on a
-  list, a non-string input.
+  list, a non-string input or a non-list given to `flattenDeep`.
 - Redirect and logging parity relies on `internal/whatwg`; hosts beyond the recorded
   hostile inputs and fuzzed pieces were not compared with Node.
 - Fuzzing checks properties of the Go code; it does not call the original.
 - Redaction patterns were compared only for the recorded patterns.
-- Very large inputs and memory use were not measured.
+- Very large inputs and memory use were not measured, apart from the cases above.
+  `csv.ParseRecords` still grows with rows times distinct header names, as upstream does;
+  lower `MaxBytes` or `MaxRows` for untrusted input.
