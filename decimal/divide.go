@@ -1,0 +1,302 @@
+package decimal
+
+import (
+	"fmt"
+	"math"
+	"math/big"
+	"strconv"
+	"strings"
+
+	"github.com/andreyors/precisekit-go/errs"
+)
+
+func checkPrecision(precision int) error {
+	if precision < 1 || precision > MaxPrecision {
+		return fmt.Errorf("%w: precision %d, want 1 to %d", errs.ErrOutOfRange, precision, MaxPrecision)
+	}
+	return nil
+}
+
+// Quo returns d / o rounded to precision significant digits, 1 to MaxPrecision. A quotient
+// that fits is exact.
+func (d Decimal) Quo(o Decimal, precision int, mode RoundingMode) (Decimal, error) {
+	if err := checkPrecision(precision); err != nil {
+		return Decimal{}, err
+	}
+	if err := checkMode(mode); err != nil {
+		return Decimal{}, err
+	}
+	if o.IsZero() {
+		return Decimal{}, fmt.Errorf("%w", errs.ErrDivisionByZero)
+	}
+	neg := d.neg != o.neg
+	if d.IsZero() {
+		return Decimal{neg: neg}, nil
+	}
+	return quo(d, o, neg, precision, mode)
+}
+
+// quo divides two non-zero values.
+func quo(d, o Decimal, neg bool, precision int, mode RoundingMode) (Decimal, error) {
+	// Scale so that the integer quotient has precision+1 or precision+2 digits.
+	shift := precision + 1 + digitCount(o.coef) - digitCount(d.coef)
+	numerator, denominator := d.coef, o.coef
+	if shift > 0 {
+		numerator = new(big.Int).Mul(numerator, pow10(shift))
+	} else if shift < 0 {
+		denominator = new(big.Int).Mul(denominator, pow10(-shift))
+	}
+	quotient, remainder := new(big.Int).QuoRem(numerator, denominator, new(big.Int))
+	exact := remainder.Sign() == 0
+	drop := digitCount(quotient) - precision
+	unit := pow10(drop)
+	kept, rest := new(big.Int).QuoRem(quotient, unit, new(big.Int))
+	if rest.Sign() != 0 || !exact {
+		half := rest.Lsh(rest, 1).Cmp(unit)
+		if half == 0 && !exact {
+			half = 1
+		}
+		if mode.roundsAway(neg, half, kept.Bit(0) == 1) {
+			kept.Add(kept, big.NewInt(1))
+		}
+	}
+	return settle(neg, kept, d.exp-o.exp-shift+drop)
+}
+
+// Sqrt returns the square root of d rounded half-up to precision significant digits. A
+// negative d is errs.ErrOutOfRange; a zero keeps its sign.
+func (d Decimal) Sqrt(precision int) (Decimal, error) {
+	if err := checkPrecision(precision); err != nil {
+		return Decimal{}, err
+	}
+	switch d.Sign() {
+	case -1:
+		return Decimal{}, fmt.Errorf("%w: square root of a negative number", errs.ErrOutOfRange)
+	case 0:
+		return d, nil
+	}
+	digits, exp := d.trimmed()
+	if exp%2 != 0 {
+		digits += "0"
+		exp--
+	}
+	c, _ := new(big.Int).SetString(digits, 10)
+	half := exp / 2
+	var root Decimal
+	var err error
+	if rootDigits := (len(digits) + 1) / 2; rootDigits <= precision {
+		shift := precision - rootDigits
+		scaled := new(big.Int).Mul(c, pow10(2*shift))
+		r := new(big.Int).Sqrt(scaled)
+		if scaled.Sub(scaled, new(big.Int).Mul(r, r)).Cmp(r) > 0 {
+			r.Add(r, big.NewInt(1))
+		}
+		root, err = settle(false, r, half-shift)
+	} else if root, err = settle(false, c.Sqrt(c), half); err == nil {
+		root, err = root.significant(precision)
+	}
+	if err != nil {
+		return Decimal{}, err
+	}
+	return root.withoutZeros(), nil
+}
+
+// withoutZeros moves trailing zeros of the coefficient into the exponent, so that they do
+// not pile up over repeated multiplications.
+func (d Decimal) withoutZeros() Decimal {
+	if d.IsZero() {
+		return d
+	}
+	digits := d.coef.String()
+	short := strings.TrimRight(digits, "0")
+	if len(short) == len(digits) {
+		return d
+	}
+	c, _ := new(big.Int).SetString(short, 10)
+	return Decimal{coef: c, exp: d.exp + len(digits) - len(short), neg: d.neg}
+}
+
+// significant rounds d half-up to precision significant digits.
+func (d Decimal) significant(precision int) (Decimal, error) {
+	if d.IsZero() {
+		return d, nil
+	}
+	drop := digitCount(d.coef) - precision
+	if drop <= 0 {
+		return d, nil
+	}
+	unit := pow10(drop)
+	kept, rest := new(big.Int).QuoRem(d.coef, unit, new(big.Int))
+	if rest.Lsh(rest, 1).Cmp(unit) >= 0 {
+		kept.Add(kept, big.NewInt(1))
+	}
+	return settle(d.neg, kept, d.exp+drop)
+}
+
+// maxExactBits bounds the coefficient an exact power may build.
+const maxExactBits = 1 << 22
+
+// Pow returns d raised to an integer exponent. A precision of 0 asks for the exact value,
+// which needs a non-negative exponent; otherwise a result with more digits than precision is
+// rounded half-up to them. A fractional exponent, or one beyond the float64 range, is
+// errs.ErrInvalidArgValue; 0 to a negative power is errs.ErrDivisionByZero.
+func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
+	times, err := exponent.times()
+	if err != nil {
+		return Decimal{}, err
+	}
+	reciprocal := exponent.Sign() < 0
+	if precision == 0 && reciprocal {
+		return Decimal{}, fmt.Errorf("%w: a negative exponent needs a precision", errs.ErrInvalidArgValue)
+	}
+	if precision != 0 {
+		if err := checkPrecision(precision); err != nil {
+			return Decimal{}, err
+		}
+	}
+	// Above 2^53 every float64 is even.
+	neg := d.neg && math.Mod(times, 2) != 0
+	switch {
+	case times == 0:
+		return FromInt(1), nil
+	case d.IsZero() && reciprocal:
+		return Decimal{}, fmt.Errorf("%w: zero to a negative power", errs.ErrDivisionByZero)
+	case d.IsZero():
+		return Decimal{neg: neg}, nil
+	}
+	base := d.Abs().withoutZeros()
+	if precision != 0 {
+		return powRounded(base, times, reciprocal, neg, precision)
+	}
+	if times*float64(base.coef.BitLen()-1) > maxExactBits || math.Abs(times*float64(base.exp)) > 4*MaxExponent {
+		switch size := times * base.log10(); {
+		case size < -MaxExponent:
+			return Decimal{neg: neg}, nil
+		case size >= MaxExponent+1:
+			return Decimal{}, tooLarge()
+		}
+		return Decimal{}, fmt.Errorf("%w: an exact power may not need more than %d coefficient bits or %d decimal places; pass a precision", errs.ErrOverflow, maxExactBits, 4*MaxExponent)
+	}
+	n := int64(times)
+	return settle(neg, new(big.Int).Exp(base.coef, big.NewInt(n), nil), base.exp*int(n))
+}
+
+// log10 approximates the base-10 logarithm of |d|, for d != 0.
+func (d Decimal) log10() float64 {
+	digits := d.coef.String()
+	lead := digits[:min(len(digits), 17)]
+	n, _ := strconv.ParseFloat(lead, 64) // only digits
+	return math.Log10(n) + float64(len(digits)-len(lead)+d.exp)
+}
+
+// times returns |exponent| as the original computes with it: the nearest float64.
+func (exponent Decimal) times() (float64, error) {
+	if !exponent.IsInteger() {
+		return 0, fmt.Errorf("%w: pow exponent must be an integer", errs.ErrInvalidArgValue)
+	}
+	if exponent.IsZero() {
+		return 0, nil
+	}
+	f, err := exponent.Abs().Float64()
+	if err != nil {
+		return 0, fmt.Errorf("%w: pow exponent is too large", errs.ErrInvalidArgValue)
+	}
+	return f, nil
+}
+
+// powRounded raises base > 0 to times > 0, or takes the reciprocal of that. Intermediate
+// products are cut to a working width, so low never exceeds the true magnitude and high
+// stays above it; when both round alike the answer is known, otherwise the width doubles.
+// Results that are never cut are exact, so exact ties round exactly.
+func powRounded(base Decimal, times float64, reciprocal, neg bool, precision int) (Decimal, error) {
+	one := FromInt(1)
+	// The original adds the length of the exponent as text, which is short past 1e21.
+	guard := len(strconv.FormatFloat(times, 'f', 0, 64))
+	if times >= 1e21 {
+		guard = len(strconv.FormatFloat(times, 'g', -1, 64))
+	}
+	errorFactor, _ := new(big.Float).SetFloat64(times).Int(nil)
+	errorFactor.Lsh(errorFactor, 2).Add(errorFactor, big.NewInt(4))
+	finish := func(value Decimal) (Decimal, error) {
+		value.neg = neg
+		return value, nil
+	}
+	for width := precision + guard + 4; ; width *= 2 {
+		truncated := false
+		shrink := func(a, b Decimal) (Decimal, error) {
+			product, err := a.Mul(b)
+			if err != nil {
+				return Decimal{}, err
+			}
+			if product = product.withoutZeros(); product.IsZero() {
+				return product, nil
+			}
+			drop := digitCount(product.coef) - width
+			if drop <= 0 {
+				return product, nil
+			}
+			truncated = true
+			return settle(false, new(big.Int).Quo(product.coef, pow10(drop)), product.exp+drop)
+		}
+		low, square := one, base
+		var err error
+		for n := times; n > 0; n = math.Floor(n / 2) {
+			if math.Mod(n, 2) == 1 {
+				if low, err = shrink(low, square); err != nil {
+					return Decimal{}, err
+				}
+			}
+			if n > 1 {
+				if square, err = shrink(square, square); err != nil {
+					return Decimal{}, err
+				}
+			}
+		}
+		// bounded rounds value, or its reciprocal. The reciprocal of an underflowed value
+		// is out of range.
+		bounded := func(value, divisor Decimal) (Decimal, error) {
+			if !reciprocal {
+				return value.significant(precision)
+			}
+			if divisor.IsZero() {
+				return Decimal{}, tooLarge()
+			}
+			return quo(one, divisor, false, precision, HalfUp)
+		}
+		if !truncated {
+			// The original divides by an underflowed power and then drops the infinity it
+			// gets, which leaves a zero.
+			if reciprocal && low.IsZero() {
+				return finish(low)
+			}
+			result, err := bounded(low, low)
+			if err != nil {
+				return Decimal{}, err
+			}
+			return finish(result)
+		}
+		if low.IsZero() {
+			if reciprocal {
+				return Decimal{}, tooLarge()
+			}
+			return finish(low)
+		}
+		spread := new(big.Int).Mul(low.coef, errorFactor)
+		spread.Quo(spread, pow10(width-1)).Add(spread, big.NewInt(2))
+		high, err := settle(false, spread.Add(spread, low.coef), low.exp)
+		if err != nil {
+			return Decimal{}, err
+		}
+		lower, err := bounded(low, high)
+		if err != nil {
+			return Decimal{}, err
+		}
+		upper, err := bounded(high, low)
+		if err != nil {
+			return Decimal{}, err
+		}
+		if lower.Cmp(upper) == 0 || width > precision*8+400 {
+			return finish(lower)
+		}
+	}
+}

@@ -14,6 +14,9 @@ import (
 // pow10 is 10^n.
 func pow10(n int64) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(n), nil) }
 
+// bigLimit is 2^996578, the first magnitude the original refuses.
+func bigLimit() *big.Int { return new(big.Int).Lsh(big.NewInt(1), 996_578) }
+
 func TestFactorial(t *testing.T) {
 	t.Run("given a small n, when asked for n!, then it is exact", func(t *testing.T) {
 		for n, want := range map[int]float64{0: 1, 1: 1, 2: 2, 5: 120, 10: 3628800, 18: 6402373705728000} {
@@ -56,15 +59,15 @@ func TestFactorialBig(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a magnitude of 10^300000, when asked, then it overflows before the range check", func(t *testing.T) {
-		limit := pow10(300_000)
+	t.Run("given a magnitude of 2^996578, when asked, then it overflows before the range check", func(t *testing.T) {
+		limit := bigLimit()
 		for _, n := range []*big.Int{limit, new(big.Int).Neg(limit)} {
 			if _, err := FactorialBig(n); !errors.Is(err, errs.ErrOverflow) {
-				t.Errorf("FactorialBig(±10^300000) error = %v, want errs.ErrOverflow", err)
+				t.Errorf("FactorialBig(±2^996578) error = %v, want errs.ErrOverflow", err)
 			}
 		}
 		if _, err := FactorialBig(new(big.Int).Sub(limit, big.NewInt(1))); !errors.Is(err, errs.ErrOutOfRange) {
-			t.Errorf("FactorialBig(10^300000-1) error = %v, want errs.ErrOutOfRange", err)
+			t.Errorf("FactorialBig(2^996578-1) error = %v, want errs.ErrOutOfRange", err)
 		}
 	})
 	t.Run("given an argument, when computing, then it is left unchanged", func(t *testing.T) {

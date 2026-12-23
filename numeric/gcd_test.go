@@ -25,15 +25,15 @@ func TestGCD(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given an argument of 10^300000, when asked, then it overflows", func(t *testing.T) {
-		limit, one := pow10(300_000), big.NewInt(1)
+	t.Run("given an argument of 2^996578, when asked, then it overflows", func(t *testing.T) {
+		limit, one := bigLimit(), big.NewInt(1)
 		for _, args := range [][2]*big.Int{{limit, one}, {one, new(big.Int).Neg(limit)}} {
 			if _, err := GCD(args[0], args[1]); !errors.Is(err, errs.ErrOverflow) {
 				t.Errorf("GCD error = %v, want errs.ErrOverflow", err)
 			}
 		}
 		if got, err := GCD(new(big.Int).Sub(limit, one), one); err != nil || got.Cmp(one) != 0 {
-			t.Errorf("GCD(10^300000-1, 1) = %v, %v", got, err)
+			t.Errorf("GCD(2^996578-1, 1) = %v, %v", got, err)
 		}
 	})
 }
@@ -51,8 +51,8 @@ func TestLCM(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given arguments or a result of 10^300000, when asked, then it overflows", func(t *testing.T) {
-		limit, one := pow10(300_000), big.NewInt(1)
+	t.Run("given arguments or a result of 2^996578, when asked, then it overflows", func(t *testing.T) {
+		limit, one := bigLimit(), big.NewInt(1)
 		big1 := pow10(150_000)
 		big2 := new(big.Int).Add(big1, one)
 		for _, args := range [][2]*big.Int{{limit, one}, {one, limit}, {limit, new(big.Int)}, {big1, big2}} {

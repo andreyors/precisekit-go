@@ -53,8 +53,8 @@ func TestFibonacciBig(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a magnitude of 10^300000, when asked, then it overflows", func(t *testing.T) {
-		if _, err := FibonacciBig(pow10(300_000)); !errors.Is(err, errs.ErrOverflow) {
+	t.Run("given a magnitude of 2^996578, when asked, then it overflows", func(t *testing.T) {
+		if _, err := FibonacciBig(bigLimit()); !errors.Is(err, errs.ErrOverflow) {
 			t.Errorf("error = %v, want errs.ErrOverflow", err)
 		}
 	})
