@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # verify-red-green [base-rev] replays base..HEAD (default: whole history) and
-# checks that every "test:" commit compiles and fails on a test assertion, and
-# that the next "feat:" or "fix:" commit passes. It works on exported copies
-# and never touches the working tree.
+# checks that every "test:" or "test(scope):" commit compiles and fails on a test
+# assertion, and that the next "feat" or "fix" commit passes. "test(property):"
+# and "test(mutation):" add tests to finished code and are skipped. It works on
+# exported copies and never touches the working tree.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,10 +51,11 @@ pending=()
 for commit in $commits; do
 	subject=$(git log -1 --format=%s "$commit")
 	case $subject in
-	test:*)
+	"test(property):"* | "test(mutation):"*) ;;
+	test:* | "test("*"):"*)
 		pending+=("$commit")
 		;;
-	feat:* | fix:*)
+	feat:* | "feat("*"):"* | fix:* | "fix("*"):"*)
 		((${#pending[@]})) || continue
 		export_commit "$commit"
 		green=""
