@@ -2,7 +2,18 @@
 // encoding/csv about quotes, with limits, and with spreadsheet formula protection.
 package csv
 
-import ()
+import (
+	"fmt"
+	"math/big"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jsdata"
+	"github.com/andreyors/precisekit-go/internal/uni"
+)
 
 const (
 	defaultMaxBytes = 1 << 20
@@ -19,42 +30,96 @@ type Options struct {
 }
 
 func delimiterOf(d rune) (rune, error) {
-	var r0 rune
-	var r1 error
-	return r0, r1
+	if d == 0 {
+		return ',', nil
+	}
+	if d == '"' || d == '\r' || d == '\n' || !utf8.ValidRune(d) || d > 0xffff {
+		return 0, fmt.Errorf("%w: delimiter must be a single character other than quote or newline, received %q", errs.ErrInvalidArgValue, d)
+	}
+	return d, nil
 }
 
 // toString is String(value) in JavaScript.
 func toString(value any) string {
-	var r0 string
-	return r0
+	switch v := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return v
+	case float64:
+		return jsdata.Number(v)
+	case float32:
+		return jsdata.Number(float64(v))
+	case *big.Int:
+		return v.String()
+	case []any:
+		parts := make([]string, len(v))
+		for i, item := range v {
+			parts[i] = toString(item)
+		}
+		return strings.Join(parts, ",")
+	case map[string]any:
+		return "[object Object]"
+	}
+	return fmt.Sprint(value)
 }
 
 // runsAsFormula reports whether a spreadsheet would evaluate text: after any spaces it
 // starts with =, +, - or @, or the leading spaces hold a tab or a carriage return.
 func runsAsFormula(text string) bool {
-	var r0 bool
-	return r0
+	for _, r := range text {
+		switch {
+		case strings.ContainsRune("=+-@\t\r", r):
+			return true
+		case !uni.IsSpace(r):
+			return false
+		}
+	}
+	return false
 }
 
 func escape(value any, delimiter rune, protect bool) string {
-	var r0 string
-	return r0
+	var text string
+	switch v := value.(type) {
+	case nil:
+		return ""
+	case time.Time:
+		text, protect = jsdata.ISO(v), false
+	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, *big.Int:
+		text, protect = toString(v), false
+	default:
+		text = toString(v)
+	}
+	if protect && runsAsFormula(text) {
+		text = "'" + text
+	}
+	if strings.ContainsRune(text, delimiter) || strings.ContainsAny(text, "\"\n\r") {
+		return `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
+	}
+	return text
 }
 
 // EscapeCell writes one value as a cell. nil is empty, numbers and booleans stay
 // literal, and a time.Time is written in ISO 8601 with milliseconds.
 func EscapeCell(value any, o Options) (string, error) {
-	var r0 string
-	var r1 error
-	return r0, r1
+	delimiter, err := delimiterOf(o.Delimiter)
+	if err != nil {
+		return "", err
+	}
+	return escape(value, delimiter, !o.Unprotected), nil
 }
 
 // FormatRow writes values as one row without a line ending.
 func FormatRow(values []any, o Options) (string, error) {
-	var r0 string
-	var r1 error
-	return r0, r1
+	delimiter, err := delimiterOf(o.Delimiter)
+	if err != nil {
+		return "", err
+	}
+	cells := make([]string, len(values))
+	for i, v := range values {
+		cells[i] = escape(v, delimiter, !o.Unprotected)
+	}
+	return strings.Join(cells, string(delimiter)), nil
 }
 
 // ParseOptions configures Parse. The zero value separates with ",", strips a byte order
@@ -68,31 +133,143 @@ type ParseOptions struct {
 }
 
 func limit(name string, value, fallback int) (int, error) {
-	var r0 int
-	var r1 error
-	return r0, r1
+	if value == 0 {
+		return fallback, nil
+	}
+	if value < 0 {
+		return 0, fmt.Errorf("%w: %s must be positive, received %d", errs.ErrOutOfRange, name, value)
+	}
+	return value, nil
 }
 
 // Parse splits input into rows of fields. A quote may appear only in a quoted field.
 func Parse(input string, o ParseOptions) ([][]string, error) {
-	var r0 [][]string
-	var r1 error
-	return r0, r1
+	delimiter, err := delimiterOf(o.Delimiter)
+	if err != nil {
+		return nil, err
+	}
+	maxBytes, err := limit("MaxBytes", o.MaxBytes, defaultMaxBytes)
+	if err != nil {
+		return nil, err
+	}
+	maxRows, err := limit("MaxRows", o.MaxRows, defaultMaxRows)
+	if err != nil {
+		return nil, err
+	}
+	if len(input) > maxBytes {
+		return nil, fmt.Errorf("%w: input exceeds MaxBytes (%d > %d)", errs.ErrOutOfRange, len(input), maxBytes)
+	}
+	text := input
+	if !o.KeepBOM {
+		text = strings.TrimPrefix(text, bom)
+	}
+
+	rows := [][]string{}
+	var row []string
+	quoted := false
+	commit := func() error {
+		empty := !quoted && len(row) == 1 && row[0] == ""
+		if !o.SkipEmptyLines || !empty {
+			if len(rows) >= maxRows {
+				return fmt.Errorf("%w: input exceeds MaxRows (%d)", errs.ErrOutOfRange, maxRows)
+			}
+			rows = append(rows, row)
+		}
+		row, quoted = nil, false
+		return nil
+	}
+	ends := func(r rune) bool { return r == delimiter || r == '\n' || r == '\r' || r == '"' }
+
+	// expectField is set after a delimiter: at the end of input it stands for one more cell.
+	expectField := false
+	for i := 0; i < len(text); {
+		if text[i] == '"' {
+			quoted = true
+			field, n, err := quotedField(text[i:])
+			if err != nil {
+				return nil, err
+			}
+			row = append(row, field)
+			i += n
+		} else {
+			n := strings.IndexFunc(text[i:], ends)
+			if n < 0 {
+				n = len(text) - i
+			}
+			row = append(row, text[i:i+n])
+			i += n
+		}
+		expectField = false
+		if i >= len(text) {
+			if err := commit(); err != nil {
+				return nil, err
+			}
+			break
+		}
+		r, size := utf8.DecodeRuneInString(text[i:])
+		switch {
+		case r == delimiter:
+			expectField = true
+		case r == '\n' || r == '\r':
+			if strings.HasPrefix(text[i:], "\r\n") {
+				size = 2
+			}
+			if err := commit(); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, fmt.Errorf("%w: unexpected %q at byte %d", errs.ErrInvalidFormat, r, i)
+		}
+		i += size
+	}
+	if expectField {
+		row = append(row, "")
+		if err := commit(); err != nil {
+			return nil, err
+		}
+	}
+	return rows, nil
 }
 
 // quotedField reads the field that starts with the quote at s[0] and returns how many
 // bytes it took.
 func quotedField(s string) (string, int, error) {
-	var r0 string
-	var r1 int
-	var r2 error
-	return r0, r1, r2
+	var field strings.Builder
+	for i := 1; ; {
+		n := strings.IndexByte(s[i:], '"')
+		if n < 0 {
+			return "", 0, fmt.Errorf("%w: unterminated quoted CSV field %s", errs.ErrInvalidFormat, strconv.Quote(s[:min(len(s), 20)]))
+		}
+		field.WriteString(s[i : i+n])
+		i += n + 1
+		if i >= len(s) || s[i] != '"' {
+			return field.String(), i, nil
+		}
+		field.WriteByte('"')
+		i++
+	}
 }
 
 // ParseRecords reads the first row as names and returns every other row as a map. Missing
 // cells are empty, extra cells are dropped, and a repeated name keeps its last cell.
 func ParseRecords(input string, o ParseOptions) ([]map[string]string, error) {
-	var r0 []map[string]string
-	var r1 error
-	return r0, r1
+	rows, err := Parse(input, o)
+	if err != nil {
+		return nil, err
+	}
+	records := []map[string]string{}
+	if len(rows) == 0 {
+		return records, nil
+	}
+	for _, row := range rows[1:] {
+		record := make(map[string]string, len(rows[0]))
+		for i, name := range rows[0] {
+			record[name] = ""
+			if i < len(row) {
+				record[name] = row[i]
+			}
+		}
+		records = append(records, record)
+	}
+	return records, nil
 }
