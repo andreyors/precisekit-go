@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/dectext"
 )
 
 // maxStringLength is the longest text Parse reads.
@@ -17,7 +18,7 @@ const maxStringLength = 2*MaxExponent + 100
 // errs.ErrOverflow for a magnitude of 10^300001 or more, or for text of more than 600100
 // bytes, and errs.ErrUnderflow for a non-zero magnitude below 1e-300000.
 func Parse(s string) (Decimal, error) {
-	neg, whole, fraction, exponent, ok := split(s)
+	neg, whole, fraction, exponent, ok := dectext.Split(s)
 	if !ok {
 		return Decimal{}, fmt.Errorf("%w: %.40q", errs.ErrInvalidNumber, s)
 	}
@@ -39,47 +40,6 @@ func Parse(s string) (Decimal, error) {
 	}
 	coef, _ := new(big.Int).SetString(short, 10) // short holds only digits
 	return Decimal{coef: coef, exp: exp, neg: neg}, nil
-}
-
-// split checks the syntax of a number and returns its parts.
-func split(s string) (neg bool, whole, fraction string, exponent int, ok bool) {
-	if s != "" && (s[0] == '+' || s[0] == '-') {
-		neg, s = s[0] == '-', s[1:]
-	}
-	whole, s = leadingDigits(s)
-	if s != "" && s[0] == '.' {
-		fraction, s = leadingDigits(s[1:])
-	}
-	if whole == "" && fraction == "" {
-		return
-	}
-	if s != "" && (s[0] == 'e' || s[0] == 'E') {
-		s = s[1:]
-		down := false
-		if s != "" && (s[0] == '+' || s[0] == '-') {
-			down, s = s[0] == '-', s[1:]
-		}
-		var digits string
-		if digits, s = leadingDigits(s); digits == "" {
-			return
-		}
-		for _, c := range []byte(digits) {
-			// Past this the number is out of range anyway.
-			exponent = min(exponent*10+int(c-'0'), 1<<40)
-		}
-		if down {
-			exponent = -exponent
-		}
-	}
-	return neg, whole, fraction, exponent, s == ""
-}
-
-func leadingDigits(s string) (digits, rest string) {
-	i := 0
-	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
-		i++
-	}
-	return s[:i], s[i:]
 }
 
 // FromFloat returns the shortest decimal that reads back as f, so FromFloat(0.1) is 0.1.
@@ -115,17 +75,7 @@ func (d Decimal) Float64() (float64, error) {
 	if d.IsZero() {
 		return 0, nil
 	}
-	digits, exp := d.trimmed()
-	// strconv misreads an exponent above 10000, so shorten long coefficients first. No two
-	// float64 values need more than 800 digits to tell apart; a final 1 keeps the rest.
-	const keep = 800
-	if len(digits) > keep {
-		exp += len(digits) - keep - 1
-		digits = digits[:keep] + "1"
-	}
-	// Outside these bounds ParseFloat could only report the same.
-	exp = max(-2000, min(2000, exp))
-	f, err := strconv.ParseFloat(digits+"e"+strconv.Itoa(exp), 64)
+	f, err := dectext.Float(d.trimmed())
 	switch {
 	case err != nil:
 		return 0, fmt.Errorf("%w: result exceeds the largest float64", errs.ErrOverflow)

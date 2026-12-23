@@ -169,10 +169,24 @@ func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 		return powRounded(base, times, reciprocal, neg, precision)
 	}
 	if times*float64(base.coef.BitLen()-1) > maxExactBits || math.Abs(times*float64(base.exp)) > 4*MaxExponent {
-		return Decimal{}, tooLarge()
+		switch size := times * base.log10(); {
+		case size < -MaxExponent:
+			return Decimal{neg: neg}, nil
+		case size >= MaxExponent+1:
+			return Decimal{}, tooLarge()
+		}
+		return Decimal{}, fmt.Errorf("%w: an exact power may not need more than %d coefficient bits or %d decimal places; pass a precision", errs.ErrOverflow, maxExactBits, 4*MaxExponent)
 	}
 	n := int64(times)
 	return settle(neg, new(big.Int).Exp(base.coef, big.NewInt(n), nil), base.exp*int(n))
+}
+
+// log10 approximates the base-10 logarithm of |d|, for d != 0.
+func (d Decimal) log10() float64 {
+	digits := d.coef.String()
+	lead := digits[:min(len(digits), 17)]
+	n, _ := strconv.ParseFloat(lead, 64) // only digits
+	return math.Log10(n) + float64(len(digits)-len(lead)+d.exp)
 }
 
 // times returns |exponent| as the original computes with it: the nearest float64.

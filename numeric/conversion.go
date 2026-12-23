@@ -11,6 +11,7 @@ import (
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/dectext"
 )
 
 func unsafeInteger(f float64) bool { return f == math.Trunc(f) && math.Abs(f) > maxSafeInteger }
@@ -33,20 +34,24 @@ func ToNumber(s string) (float64, error) {
 }
 
 // toFloat returns the float64 nearest to the decimal text s, keeping the sign of a zero.
+// A value too small for a float64 is zero. Unlike decimal.Parse it reads text of any length.
 func toFloat(s string) (float64, error) {
-	d, err := decimal.Parse(s)
+	neg, whole, fraction, exponent, ok := dectext.Split(s)
+	if !ok {
+		return 0, errs.ErrInvalidNumber
+	}
+	significant := strings.TrimLeft(whole+fraction, "0")
 	var f float64
-	if err == nil {
-		f, err = d.Float64()
+	if significant != "" {
+		short := strings.TrimRight(significant, "0")
+		var err error
+		f, err = dectext.Float(short, exponent-len(fraction)+len(significant)-len(short))
+		if err != nil {
+			return 0, errs.ErrOverflow
+		}
 	}
-	switch {
-	case errors.Is(err, errs.ErrUnderflow):
-		f = 0
-	case err != nil:
-		return 0, err
-	}
-	if f == 0 && strings.HasPrefix(s, "-") {
-		f = math.Copysign(0, -1)
+	if neg {
+		f = -f
 	}
 	return f, nil
 }
@@ -88,8 +93,32 @@ func SafeToInteger(s string) (int64, bool) {
 // SafeToBigInt reads an optionally signed run of digits of any length, ignoring white space
 // around it.
 func SafeToBigInt(s string) (*big.Int, bool) {
-	// Base 10 takes no prefix and no underscores.
-	return new(big.Int).SetString(trim(s), 10)
+	text := trim(s)
+	digits := text
+	if digits != "" && (digits[0] == '+' || digits[0] == '-') {
+		digits = digits[1:]
+	}
+	if digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return nil, false
+	}
+	n := parseDigits(digits)
+	if text[0] == '-' {
+		n.Neg(n)
+	}
+	return n, true
+}
+
+// parseDigits reads a run of decimal digits. SetString alone takes quadratic time, so a
+// long run is read in halves, which costs as much as multiplying them.
+func parseDigits(digits string) *big.Int {
+	if len(digits) <= 2000 {
+		n, _ := new(big.Int).SetString(digits, 10) // only digits
+		return n
+	}
+	low := len(digits) / 2
+	n := parseDigits(digits[:len(digits)-low])
+	n.Mul(n, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(low)), nil))
+	return n.Add(n, parseDigits(digits[len(digits)-low:]))
 }
 
 // SafeToDecimalString normalizes a number to plain decimal notation, ignoring white space
