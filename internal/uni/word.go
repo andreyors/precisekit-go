@@ -35,26 +35,32 @@ const (
 // whether it holds a letter or a number.
 func WordSegments(s string) iter.Seq2[string, bool] {
 	return func(yield func(string, bool) bool) {
-		start, wordLike := 0, false
+		start, wordLike, ideograph := 0, false, false
 		// previous and last are the classes of the two code points before i, not counting
 		// those WB4 attaches to them; raw is the class of the code point just before i.
 		previous, last, raw := byte(wbEnd), byte(wbEnd), byte(wbEnd)
 		regional := 0
 		for i := 0; i < len(s); {
 			r, size := utf8.DecodeRuneInString(s[i:])
-			class := property(wordTable, r)
-			if r >= sBase && r < sBase+sCount {
-				class = wbHangul // only joins with the syllable right before it
-			}
+			class := wordClass(r)
 			attaches := (class == wbExtend || class == wbZWJ || class == wbFormat) &&
 				last != wbEnd && !isBreak(last)
 			if i > 0 && !attaches && wordBreak(previous, last, raw, class, r, s[i+size:], regional) {
-				if !yield(s[start:i], wordLike) {
+				if !yield(s[start:i], wordLike || ideograph) {
 					return
 				}
-				start, wordLike = i, false
+				start, wordLike, ideograph = i, false, false
+			}
+			// ICU forgets the word status when a mark follows a joiner, a Hangul syllable or a
+			// Hebrew letter with its apostrophe, and when an emoji is joined on.
+			if attaches && (last == wbExtendNumLet || last == wbHangul || previous == wbHebrew && last == wbSingleQuote) {
+				wordLike = false
+			}
+			if i > start && raw == wbZWJ && property(graphemeTable, r)&pictographic != 0 {
+				wordLike, ideograph = false, false
 			}
 			if !attaches {
+				ideograph = false // a join replaces the status of an ideographic mark before it
 				// Two joiners such as "__" count as a word, a single one does not.
 				wordLike = wordLike || i > start && last == wbExtendNumLet && class == wbExtendNumLet
 				previous, last = last, class
@@ -68,12 +74,12 @@ func WordSegments(s string) iter.Seq2[string, bool] {
 			case wbALetter, wbHebrew, wbNumeric, wbKatakana, wbHangul:
 				wordLike = true
 			}
-			wordLike = wordLike || unicode.Is(unicode.Ideographic, r)
+			ideograph = ideograph || unicode.Is(unicode.Ideographic, r)
 			raw = class
 			i += size
 		}
 		if s != "" {
-			yield(s[start:], wordLike)
+			yield(s[start:], wordLike || ideograph)
 		}
 	}
 }
@@ -90,10 +96,18 @@ func isMidNumber(class byte) bool {
 	return class == wbMidNum || class == wbMidNumLet || class == wbSingleQuote
 }
 
+// wordClass is the Word_Break value of r, with the Hangul syllables apart.
+func wordClass(r rune) byte {
+	if r >= sBase && r < sBase+sCount {
+		return wbHangul // only joins with the syllable right before it
+	}
+	return property(wordTable, r)
+}
+
 // following returns the class of the first code point of s that WB4 does not skip.
 func following(s string) byte {
 	for _, r := range s {
-		if class := property(wordTable, r); class != wbExtend && class != wbZWJ && class != wbFormat {
+		if class := wordClass(r); class != wbExtend && class != wbZWJ && class != wbFormat {
 			return class
 		}
 	}
