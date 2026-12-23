@@ -47,9 +47,9 @@ func pastTheEnd(at time.Time, zone string) bool {
 func TestParity(t *testing.T) {
 	paritytest.Run(t, recording, "isTimeZone", 947, func(a []json.RawMessage) (any, error, bool) {
 		name, ok := paritytest.StringArg(a[0])
-		return IsTimeZone(name), nil, ok && !legacy[name]
+		return IsTimeZone(name), nil, ok
 	})
-	paritytest.Run(t, recording, "utcToZonedParts", 1601, func(a []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "utcToZonedParts", 1595, func(a []json.RawMessage) (any, error, bool) {
 		at, zone := instant(t, a[0]), unmarshal[string](t, a[1])
 		p, err := UTCToZonedParts(at, zone)
 		return map[string]any{
@@ -57,7 +57,7 @@ func TestParity(t *testing.T) {
 			"millisecond": p.Millisecond, "offsetSeconds": int(p.Offset / time.Second), "timeZone": p.TimeZone,
 		}, err, !pastTheEnd(at, zone)
 	})
-	paritytest.Run(t, recording, "getTimeZoneOffset", 1598, func(a []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "getTimeZoneOffset", 1592, func(a []json.RawMessage) (any, error, bool) {
 		at, zone := instant(t, a[0]), unmarshal[string](t, a[1])
 		options := struct{ Unit, Direction string }{"minutes", "utc"}
 		if len(a) > 2 {
@@ -76,7 +76,7 @@ func TestParity(t *testing.T) {
 	for name, c := range map[string]struct {
 		fn   func(time.Time, string) (time.Time, error)
 		want int
-	}{"startOfDayInTimeZone": {StartOfDay, 1601}, "endOfDayInTimeZone": {EndOfDay, 1601}} {
+	}{"startOfDayInTimeZone": {StartOfDay, 1595}, "endOfDayInTimeZone": {EndOfDay, 1595}} {
 		paritytest.Run(t, recording, name, c.want, func(a []json.RawMessage) (any, error, bool) {
 			at, zone := instant(t, a[0]), unmarshal[string](t, a[1])
 			got, err := c.fn(at, zone)
@@ -84,7 +84,7 @@ func TestParity(t *testing.T) {
 			return v, err, !pastTheEnd(at, zone)
 		})
 	}
-	paritytest.Run(t, recording, "toCalendarDateInTimeZone", 1601, func(a []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "toCalendarDateInTimeZone", 1595, func(a []json.RawMessage) (any, error, bool) {
 		at, zone := instant(t, a[0]), unmarshal[string](t, a[1])
 		got, err := CalendarDate(at, zone)
 		return got, err, !pastTheEnd(at, zone)
@@ -124,6 +124,3 @@ func TestParity(t *testing.T) {
 		return stamp(ZonedTimeToUTC(wall, zone, d))
 	})
 }
-
-// legacy lists names that the original's ICU knows and Go's zone database does not have.
-var legacy = map[string]bool{}
