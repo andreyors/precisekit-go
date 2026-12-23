@@ -2,6 +2,7 @@ package uni
 
 import (
 	"iter"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -26,7 +27,8 @@ const (
 	wbNumeric
 	wbExtendNumLet
 	wbSpace
-	wbEnd // no code point: the start or the end of the text
+	wbEnd    // no code point: the start or the end of the text
+	wbHangul // a precomposed Hangul syllable, which ICU keeps apart from other letters
 )
 
 // WordSegments splits s at the word boundaries of UAX #29 and reports for each segment
@@ -41,6 +43,9 @@ func WordSegments(s string) iter.Seq2[string, bool] {
 		for i := 0; i < len(s); {
 			r, size := utf8.DecodeRuneInString(s[i:])
 			class := property(wordTable, r)
+			if r >= sBase && r < sBase+sCount {
+				class = wbHangul // only joins with the syllable right before it
+			}
 			attaches := (class == wbExtend || class == wbZWJ || class == wbFormat) &&
 				last != wbEnd && !isBreak(last)
 			if i > 0 && !attaches && wordBreak(previous, last, raw, class, r, s[i+size:], regional) {
@@ -50,6 +55,8 @@ func WordSegments(s string) iter.Seq2[string, bool] {
 				start, wordLike = i, false
 			}
 			if !attaches {
+				// Two joiners such as "__" count as a word, a single one does not.
+				wordLike = wordLike || i > start && last == wbExtendNumLet && class == wbExtendNumLet
 				previous, last = last, class
 				if class == wbRegional {
 					regional++
@@ -58,9 +65,10 @@ func WordSegments(s string) iter.Seq2[string, bool] {
 				}
 			}
 			switch class {
-			case wbALetter, wbHebrew, wbNumeric, wbKatakana:
+			case wbALetter, wbHebrew, wbNumeric, wbKatakana, wbHangul:
 				wordLike = true
 			}
+			wordLike = wordLike || unicode.Is(unicode.Ideographic, r)
 			raw = class
 			i += size
 		}
@@ -101,8 +109,9 @@ func wordBreak(previous, last, raw, class byte, r rune, rest string, regional in
 		return false
 	case isBreak(raw) || isBreak(class): // WB3a, WB3b
 		return true
-	case raw == wbZWJ && property(graphemeTable, r)&pictographic != 0, // WB3c
-		raw == wbSpace && class == wbSpace: // WB3d
+	case raw == wbHangul && class == wbHangul,
+		raw == wbZWJ && property(graphemeTable, r)&pictographic != 0, // WB3c
+		raw == wbSpace && class == wbSpace:                           // WB3d
 		return false
 	case isLetter(last) && (isLetter(class) || class == wbNumeric), // WB5, WB9
 		isLetter(last) && isMidLetter(class) && isLetter(following(rest)),                                                // WB6

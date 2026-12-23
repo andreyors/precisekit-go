@@ -239,10 +239,23 @@ func properties(b *bytes.Buffer) {
 	ranges(b, "graphemeTable", "holds Grapheme_Cluster_Break in bits 0-3, Indic_Conjunct_Break in bits 4-5 and Extended_Pictographic in bit 6.", grapheme)
 
 	word := make([]byte, codePoints)
-	classes("WordBreakProperty.txt", word, 0,
-		"CR", "LF", "Newline", "Extend", "ZWJ", "Regional_Indicator", "Format", "Katakana", "Hebrew_Letter", "ALetter",
-		"Single_Quote", "Double_Quote", "MidNumLet", "MidLetter", "MidNum", "Numeric", "ExtendNumLet", "WSegSpace")
-	ranges(b, "wordTable", "is Word_Break.", word)
+	words := []string{"CR", "LF", "Newline", "Extend", "ZWJ", "Regional_Indicator", "Format", "Katakana", "Hebrew_Letter", "ALetter",
+		"Single_Quote", "Double_Quote", "MidNumLet", "MidLetter", "MidNum", "Numeric", "ExtendNumLet", "WSegSpace"}
+	classes("WordBreakProperty.txt", word, 0, words...)
+	// Like ICU, treat the letters of the scripts that need a dictionary (Line_Break SA)
+	// and have no Word_Break value as letters.
+	letter := byte(slices.Index(words, "ALetter") + 1)
+	read("LineBreak.txt", func(f []string) {
+		if f[1] != "SA" {
+			return
+		}
+		each(f[0], func(r rune) {
+			if word[r] == 0 {
+				word[r] = letter
+			}
+		})
+	})
+	ranges(b, "wordTable", "is Word_Break, with the letters of Line_Break SA as ALetter.", word)
 
 	casing := make([]byte, codePoints)
 	property("DerivedCoreProperties.txt", "Cased", casing, 1)
