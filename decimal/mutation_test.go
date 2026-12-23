@@ -237,4 +237,18 @@ func TestMutationPow(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a base next to 1 past the work limit, when its size decides the error, then it is judged from the difference to 1", func(t *testing.T) {
+		for _, c := range []struct {
+			base, times string
+			workLimit   bool
+		}{
+			{"0.9999999999999999", "5e21", true},     // about 1e-217147, in range
+			{"1.0000000000000000001", "1e26", false}, // about 1e4342945, too large
+		} {
+			_, err := dec(t, c.base).Pow(dec(t, c.times), 0)
+			if !errors.Is(err, errs.ErrOverflow) || strings.Contains(err.Error(), "pass a precision") != c.workLimit {
+				t.Errorf("Pow(%s, %s) error = %v", c.base, c.times, err)
+			}
+		}
+	})
 }
