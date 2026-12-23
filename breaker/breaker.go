@@ -90,20 +90,20 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 	}
 	returned := false
 	defer func() {
-		if !returned { // fn panicked: free the probe, record nothing
+		if !returned { // fn or ShouldRecordFailure panicked: free the probe, record nothing
 			b.finish(probe, epoch, func() {})
 		}
 	}()
 	err = fn(ctx)
-	returned = true
+	record := func() {}
 	switch {
 	case err == nil:
-		b.finish(probe, epoch, func() { b.succeeded(probe) })
+		record = func() { b.succeeded(probe) }
 	case b.options.ShouldRecordFailure(err):
-		b.finish(probe, epoch, func() { b.failed(probe) })
-	default:
-		b.finish(probe, epoch, func() {})
+		record = func() { b.failed(probe) }
 	}
+	returned = true
+	b.finish(probe, epoch, record)
 	return err
 }
 
