@@ -140,7 +140,7 @@ func (c *AsyncCache[K, V]) flight(ctx context.Context, key K, load func(context.
 	defer c.mu.Unlock()
 	now := jstimer.Now()
 	if held, element := c.store.get(key); element != nil {
-		if jstimer.Since(held.started) < c.ttl {
+		if jstimer.Between(held.started, now) < c.ttl {
 			c.store.order.MoveToBack(element)
 			return held.flight
 		}
