@@ -1,0 +1,342 @@
+package object
+
+import (
+	"encoding/json"
+	"errors"
+	"math"
+	"math/big"
+	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jsdata"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
+)
+
+const recording = "testdata/parity/data.jsonl"
+
+func value(t *testing.T, raw json.RawMessage) any {
+	v, err := paritytest.Decode(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func path(t *testing.T, raw json.RawMessage) []string {
+	switch p := value(t, raw).(type) {
+	case string:
+		return ParsePath(p)
+	case []any:
+		out := []string{}
+		for _, part := range p {
+			if f, ok := part.(float64); ok {
+				out = append(out, jsdata.Number(f))
+			} else {
+				out = append(out, part.(string))
+			}
+		}
+		return out
+	}
+	t.Fatalf("path %s", raw)
+	return nil
+}
+
+// namedOnList reports a write of a named property on a list, which a Go slice cannot hold.
+func namedOnList(v any, path []string) bool {
+	for _, key := range path {
+		switch node := v.(type) {
+		case []any:
+			i, err := strconv.Atoi(key)
+			if err != nil || strconv.Itoa(i) != key || i < 0 {
+				return true
+			}
+			if i >= len(node) {
+				return false
+			}
+			v = node[i]
+		case map[string]any:
+			v = node[key]
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+func run(t *testing.T, fn string, want int, call paritytest.Call) {
+	t.Run(fn, func(t *testing.T) { paritytest.Run(t, recording, fn, want, call) })
+}
+
+// objects reads the first n arguments, which Go types as objects.
+func objects(t *testing.T, args []json.RawMessage, n int) ([]map[string]any, bool) {
+	out := make([]map[string]any, n)
+	for i := range out {
+		m, ok := value(t, args[i]).(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		out[i] = m
+	}
+	return out, true
+}
+
+type options struct {
+	Delimiter     string
+	MaxDepth      *float64
+	FlattenArrays bool
+}
+
+// read decodes an options argument; ok is false for a depth that is not an int.
+func read(t *testing.T, args []json.RawMessage, at int) (delimiter string, maxDepth int, arrays, ok bool) {
+	var o options
+	if at < len(args) {
+		if err := json.Unmarshal(args[at], &o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if o.MaxDepth != nil {
+		if *o.MaxDepth != math.Trunc(*o.MaxDepth) {
+			return "", 0, false, false
+		}
+		maxDepth = int(*o.MaxDepth)
+	}
+	return o.Delimiter, maxDepth, o.FlattenArrays, true
+}
+
+func TestParity(t *testing.T) {
+	run(t, "getByPath", 910, func(a []json.RawMessage) (any, error, bool) {
+		var fallback any
+		if len(a) > 2 {
+			fallback = value(t, a[2])
+		}
+		return Get(value(t, a[0]), path(t, a[1]), fallback), nil, true
+	})
+	run(t, "hasByPath", 900, func(a []json.RawMessage) (any, error, bool) {
+		return Has(value(t, a[0]), path(t, a[1])), nil, true
+	})
+	run(t, "setByPath", 1187, func(a []json.RawMessage) (any, error, bool) {
+		in, keys := value(t, a[0]), path(t, a[1])
+		got, err := Set(in, keys, value(t, a[2]))
+		return got, err, !namedOnList(in, keys) || errors.Is(err, errs.ErrUnsafeKey)
+	})
+	run(t, "deleteByPath", 1202, func(a []json.RawMessage) (any, error, bool) {
+		got, err := Delete(value(t, a[0]), path(t, a[1]))
+		return got, err, true
+	})
+	run(t, "deepMerge", 482, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 2)
+		if !ok {
+			return nil, nil, false
+		}
+		got, err := DeepMerge(m[0], m[1])
+		return got, err, true
+	})
+	run(t, "deepEqual", 908, func(a []json.RawMessage) (any, error, bool) {
+		return Equal(value(t, a[0]), value(t, a[1])), nil, true
+	})
+	run(t, "isEmpty", 12, func(a []json.RawMessage) (any, error, bool) {
+		return IsEmpty(value(t, a[0])), nil, true
+	})
+	keys := func(raw json.RawMessage) []string {
+		var k []string
+		if err := json.Unmarshal(raw, &k); err != nil {
+			t.Fatal(err)
+		}
+		return k
+	}
+	run(t, "pick", 300, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 1)
+		return Pick(m[0], keys(a[1])...), nil, ok
+	})
+	run(t, "omit", 300, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 1)
+		return Omit(m[0], keys(a[1])...), nil, ok
+	})
+	run(t, "mapValues", 300, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 1)
+		return MapValues(m[0], func(v any, k string) []any { return []any{k, v} }), nil, ok
+	})
+	run(t, "flattenObject", 852, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 1)
+		delimiter, depth, arrays, fits := read(t, a, 1)
+		if !ok || !fits {
+			return nil, nil, false
+		}
+		got, err := Flatten(m[0], FlattenOptions{Delimiter: delimiter, MaxDepth: depth, Arrays: arrays})
+		return got, err, true
+	})
+	run(t, "unflattenObject", 843, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 1)
+		delimiter, depth, _, fits := read(t, a, 1)
+		if !ok || !fits {
+			return nil, nil, false
+		}
+		got, err := Unflatten(m[0], UnflattenOptions{Delimiter: delimiter, MaxDepth: depth})
+		return got, err, true
+	})
+	run(t, "diffObjects", 840, func(a []json.RawMessage) (any, error, bool) {
+		m, ok := objects(t, a, 2)
+		delimiter, depth, _, fits := read(t, a, 2)
+		if !ok || !fits {
+			return nil, nil, false
+		}
+		changes, err := Diff(m[0], m[1], DiffOptions{Delimiter: delimiter, MaxDepth: depth})
+		got := []any{}
+		for _, c := range changes {
+			entry := map[string]any{"path": c.Path, "kind": string(c.Kind)}
+			if c.Kind != Added {
+				entry["before"] = c.Before
+			}
+			if c.Kind != Removed {
+				entry["after"] = c.After
+			}
+			got = append(got, entry)
+		}
+		return got, err, true
+	})
+}
+
+type object = map[string]any
+
+func TestEqual(t *testing.T) {
+	at := time.Unix(10, 0)
+	cyclic := func() object {
+		m := object{}
+		m["self"] = m
+		return m
+	}
+	for name, c := range map[string]struct {
+		a, b any
+		want bool
+	}{
+		"int and float":        {1, 1.0, true},
+		"int and other int":    {int64(1) << 62, int64(1)<<62 + 1, false},
+		"uint and int":         {uint(3), int32(3), true},
+		"big ints":             {big.NewInt(5), big.NewInt(5), true},
+		"big and number":       {big.NewInt(5), 5, false},
+		"times":                {at, at.UTC(), true},
+		"other times":          {at, at.Add(1), false},
+		"regexps":              {regexp.MustCompile("a+"), regexp.MustCompile("a+"), true},
+		"other regexps":        {regexp.MustCompile("a+"), regexp.MustCompile("b"), false},
+		"typed slices":         {[]int{1}, []int{1}, true},
+		"other types":          {[]int{1}, []any{1}, false},
+		"cycles":               {cyclic(), cyclic(), true},
+		"nil and empty object": {object(nil), object{}, true},
+		"string and number":    {"1", 1, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := Equal(c.a, c.b); got != c.want {
+				t.Errorf("Equal = %v", got)
+			}
+		})
+	}
+}
+
+func TestClone(t *testing.T) {
+	t.Run("given a cyclic structure, then a detached copy with the same shape", func(t *testing.T) {
+		list := []any{1, nil}
+		in := object{"list": list, "n": nil}
+		list[1] = in
+		got := Clone(in)
+		out, ok := got.(object)
+		if !ok {
+			t.Fatalf("Clone = %T", got)
+		}
+		copied := out["list"].([]any)
+		if &copied[0] == &list[0] || reflect.ValueOf(copied[1]).Pointer() != reflect.ValueOf(out).Pointer() || copied[0] != 1 {
+			t.Fatal("not a detached copy")
+		}
+		if Clone("x") != "x" {
+			t.Fatal("scalar changed")
+		}
+	})
+}
+
+func TestPaths(t *testing.T) {
+	t.Run("given a write, then untouched branches are shared and the input stays", func(t *testing.T) {
+		shared := object{"k": 1}
+		in := object{"a": object{"b": 1}, "s": shared}
+		got, err := Set(in, ParsePath("a.c[1]"), 2)
+		want := object{"a": object{"b": 1, "c": []any{nil, 2}}, "s": shared}
+		if err != nil || !reflect.DeepEqual(got, want) || len(in["a"].(object)) != 1 {
+			t.Fatalf("Set = %v, %v", got, err)
+		}
+	})
+	t.Run("given an unsafe key, then rejected", func(t *testing.T) {
+		for _, key := range []string{"__proto__", "constructor", "prototype"} {
+			_, errSet := Set(object{}, []string{"a", key}, 1)
+			_, errDelete := Delete(object{}, []string{key})
+			if !errors.Is(errSet, errs.ErrUnsafeKey) || !errors.Is(errDelete, errs.ErrUnsafeKey) {
+				t.Errorf("%s: %v, %v", key, errSet, errDelete)
+			}
+		}
+	})
+	t.Run("given a value that is not plain data on the way, then rejected", func(t *testing.T) {
+		for _, in := range []any{1, nil, object{"a": time.Time{}}, object{"a": []string{}}} {
+			if _, err := Set(in, []string{"a", "b"}, 1); !errors.Is(err, errs.ErrInvalidArgType) {
+				t.Errorf("Set(%v) error = %v", in, err)
+			}
+		}
+	})
+	t.Run("given a huge index, then rejected before anything is allocated", func(t *testing.T) {
+		if _, err := Set([]any{}, []string{"999999999"}, 1); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Fatalf("error = %v", err)
+		}
+		got, err := Set([]any{}, []string{"65536"}, 1)
+		if err != nil || len(got.([]any)) != 65537 {
+			t.Fatalf("Set at the limit: %v", err)
+		}
+	})
+	t.Run("given a list and a key that is no index, then rejected", func(t *testing.T) {
+		for _, key := range []string{"x", "01", "-1", "length"} {
+			if _, err := Set([]any{1}, []string{key}, 1); !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("Set(%q) error = %v", key, err)
+			}
+		}
+	})
+}
+
+func TestMergeFlattenDiff(t *testing.T) {
+	loop := object{}
+	loop["self"] = loop
+	list := []any{nil}
+	list[0] = list
+	t.Run("given a cycle, then merge and flatten report it", func(t *testing.T) {
+		if _, err := DeepMerge(loop, object{}); !errors.Is(err, errs.ErrInvalidArgValue) {
+			t.Errorf("DeepMerge error = %v", err)
+		}
+		for _, in := range []object{loop, {"l": list}} {
+			if _, err := Flatten(in, FlattenOptions{Arrays: true}); !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("Flatten error = %v", err)
+			}
+		}
+		changes, err := Diff(loop, object{"self": object{"self": loop}}, DiffOptions{})
+		if err != nil || len(changes) != 0 {
+			t.Errorf("Diff = %v, %v", changes, err)
+		}
+	})
+	t.Run("given depth limits, then 1 and 100 work and 101 and -1 fail", func(t *testing.T) {
+		for depth, ok := range map[int]bool{-1: false, 1: true, 100: true, 101: false} {
+			_, e1 := Flatten(object{}, FlattenOptions{MaxDepth: depth})
+			_, e2 := Unflatten(object{}, UnflattenOptions{MaxDepth: depth})
+			_, e3 := Diff(object{}, object{}, DiffOptions{MaxDepth: depth})
+			for _, err := range []error{e1, e2, e3} {
+				if ok != (err == nil) || !ok && !errors.Is(err, errs.ErrOutOfRange) {
+					t.Errorf("depth %d: %v", depth, err)
+				}
+			}
+		}
+	})
+	t.Run("given a plain object inside the input, then unflatten writes into it, as upstream does", func(t *testing.T) {
+		inner := object{}
+		got, err := Unflatten(object{"a": inner, "a.b": 1}, UnflattenOptions{})
+		if err != nil || inner["b"] != 1 || !slices.Equal([]any{got["a"].(object)["b"]}, []any{1}) {
+			t.Fatalf("Unflatten = %v, %v; inner %v", got, err, inner)
+		}
+	})
+}
