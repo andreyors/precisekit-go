@@ -145,4 +145,10 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow = %.20s, %v; want 3", got, err)
 		}
 	})
+	t.Run("given a truncated power past the width limit, when its reciprocal is rounded, then it matches the original", func(t *testing.T) {
+		got, err := decimal.FromInt(3).Pow(decimal.FromInt(-100_000), 5)
+		if want := newDec(t, big.NewInt(74_908), -47_717); err != nil || got.Cmp(want) != 0 {
+			t.Errorf("Pow exponent = %d, %v; want 7.4908e-47713", got.Exponent(), err)
+		}
+	})
 }
