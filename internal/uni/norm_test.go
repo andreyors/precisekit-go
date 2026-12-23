@@ -91,6 +91,32 @@ func TestNormalizationConformance(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given code points just past the Hangul ranges, when composed, then they stay apart", func(t *testing.T) {
+		for _, in := range []string{"\u1113\u1161", "\u1100\u1176", "\ud7a4\u11a8", "\uac00\u11a7", "\uac00\u11c3"} {
+			if got := NFC(in); got != in {
+				t.Errorf("NFC(%+q) = %+q", in, got)
+			}
+		}
+	})
+	t.Run("given a NUL before marks, when composed, then it is kept", func(t *testing.T) {
+		if got, want := NFC("\x00e\u0301"), "\x00\u00e9"; got != want {
+			t.Errorf("NFC = %+q, want %+q", got, want)
+		}
+	})
+	t.Run("given marks, when composed for IDNA, then old and new classes order them", func(t *testing.T) {
+		for in, want := range map[string]string{
+			"e\u0300":             "\u00e8",
+			"e\u0301":             "\u00e9",
+			"a\u0301\u0334":       "\u00e1\u0334",
+			"a\u0301\u0323":       "\u1ea1\u0301",
+			"a\u05c9\u05c8":       "a\u05c8\u05c9",
+			"a\u1ade\u0301\u0323": "\u1ea1\u1ade\u0301",
+		} {
+			if got := IDNANFC(in); got != want {
+				t.Errorf("IDNANFC(%+q) = %+q, want %+q", in, got, want)
+			}
+		}
+	})
 	t.Run("given bytes that are not UTF-8, when normalised, then they are kept", func(t *testing.T) {
 		in := "e\xff\u0301\xed\xa0\x80A\u030a"
 		if got, want := NFC(in), "e\xff\u0301\xed\xa0\x80\u00c5"; got != want {

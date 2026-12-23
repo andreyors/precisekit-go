@@ -25,6 +25,16 @@ func split(s string) (got []string) {
 	return got
 }
 
+func TestRegionalIndicatorRuns(t *testing.T) {
+	t.Run("given five regional indicators, when split, then they pair from the start", func(t *testing.T) {
+		got := split("\U0001F1FA\U0001F1F8\U0001F1FA\U0001F1F8\U0001F1FA")
+		want := []string{"\U0001F1FA\U0001F1F8", "\U0001F1FA\U0001F1F8", "\U0001F1FA"}
+		if !slices.Equal(got, want) {
+			t.Errorf("got %+q, want %+q", got, want)
+		}
+	})
+}
+
 func TestGraphemeConformance(t *testing.T) {
 	t.Run("given the official test file, when split, then every cluster agrees", func(t *testing.T) {
 		rows, failed := 0, 0

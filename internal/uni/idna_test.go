@@ -10,6 +10,11 @@ func TestIDNAProperties(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a code point, when asked whether it is a mark, then its category answers", func(t *testing.T) {
+		if !IsMark(0x301) || IsMark('a') {
+			t.Error("IsMark")
+		}
+	})
 	t.Run("given a code point, when mapped for IDNA, then the table answers", func(t *testing.T) {
 		for _, c := range []struct {
 			r      rune

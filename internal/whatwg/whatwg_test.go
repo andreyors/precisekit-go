@@ -3,7 +3,9 @@ package whatwg
 import (
 	"bufio"
 	"encoding/json"
+	"math"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -60,7 +62,7 @@ func TestParse(t *testing.T) {
 				}
 			}
 		}
-		if rows != 2500 || failed > 0 {
+		if rows != 9000 || failed > 0 {
 			t.Errorf("%d rows, %d failures", rows, failed)
 		}
 	})
@@ -73,6 +75,97 @@ func TestParse(t *testing.T) {
 		u.Username, u.Password, u.Query, u.Fragment = "", "", &query, nil
 		if got, want := u.Href(), "https://example.com/p?x=2"; got != want {
 			t.Errorf("Href = %q, want %q", got, want)
+		}
+	})
+}
+
+// codec is one label and its Punycode, recorded with Node's punycode module.
+type codec struct {
+	Label   *string `json:"label"`
+	Encoded string  `json:"encoded"`
+}
+
+func readCodecs(t *testing.T) []codec {
+	t.Helper()
+	f, err := os.Open("testdata/punycode.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	lines := bufio.NewScanner(f)
+	lines.Buffer(nil, 1<<20)
+	var rows []codec
+	for lines.Scan() {
+		var row codec
+		if err := json.Unmarshal(lines.Bytes(), &row); err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func TestPunycode(t *testing.T) {
+	t.Run("given labels recorded from Node, when encoded and decoded, then both directions agree", func(t *testing.T) {
+		rows := readCodecs(t)
+		if len(rows) != 1200 {
+			t.Fatalf("%d rows", len(rows))
+		}
+		for i, row := range rows {
+			if row.Label == nil {
+				if got, ok := punyDecode(row.Encoded); ok {
+					t.Errorf("punyDecode(%q) = %q, want an error", row.Encoded, got)
+				}
+				continue
+			}
+			if got := punyEncode(*row.Label); i < len(rows)/2 && got != row.Encoded {
+				t.Errorf("punyEncode(%q) = %q, want %q", *row.Label, got, row.Encoded)
+			}
+			if got, ok := punyDecode(row.Encoded); !ok || got != *row.Label {
+				t.Errorf("punyDecode(%q) = %q, %v, want %q", row.Encoded, got, ok, *row.Label)
+			}
+		}
+	})
+	t.Run("given the examples of RFC 3492, when encoded, then the section 7 labels result", func(t *testing.T) {
+		vectors := map[string]string{
+			"ليهمابتكلموشعربي؟":      "egbpdaj6bu4bxfgehfvwxn",
+			"他们为什么不说中文":              "ihqwcrb4cv8a8dqg056pqjye",
+			"他們爲什麽不說中文":              "ihqwctvzc91f659drss3x8bo0yb",
+			"Pročprostěnemluvíčesky": "Proprostnemluvesky-uyb24dma41a",
+			"למההםפשוטלאמדבריםעברית": "4dbcagdahymbxekheh6e0a7fei0b",
+			"यहलोगहिन्दीक्योंनहींबोलसकतेहैं":           "i1baa7eci9glrd9b2ae1bj0hfcgg6iyaf8o0a1dig0cd",
+			"なぜみんな日本語を話してくれないのか":                       "n8jok5ay5dzabd5bym9f0cm5685rrjetr6pdxa",
+			"세계의모든사람들이한국어를이해한다면얼마나좋을까":                 "989aomsvi5e83db1d2a355cv1e0vak1dwrv93d5xbh15a0dt30a5jpsd879ccm6fea98c",
+			"почемужеонинеговорятпорусски":             "b1abfaaepdrnnbgefbadotcwatmq2g4l",
+			"PorquénopuedensimplementehablarenEspañol": "PorqunopuedensimplementehablarenEspaol-fmd56a",
+			"TạisaohọkhôngthểchỉnóitiếngViệt":          "TisaohkhngthchnitingVit-kjcr8268qyxafd2f1b9g",
+			"3年B組金八先生":                  "3B-ww4c5e180e575a65lsy2b",
+			"安室奈美恵-with-SUPER-MONKEYS":  "-with-SUPER-MONKEYS-pc58ag80a8qai00g7n9n",
+			"Hello-Another-Way-それぞれの場所": "Hello-Another-Way--fc4qua05auwb3674vfr0b",
+			"ひとつ屋根の下2":                  "2-u9tlzr9756bt3uc0v",
+			"MajiでKoiする5秒前":             "MajiKoi5-783gue6qz075azm5e",
+			"パフィーdeルンバ":                 "de-jg4avhby1noc0d",
+			"そのスピードで":                   "d9juau41awczczp",
+			"\u0080":                    "a",
+			"-> $1.00 <-":               "-> $1.00 <--",
+		}
+		for label, want := range vectors {
+			if got := punyEncode(label); got != want {
+				t.Errorf("punyEncode(%q) = %q, want %q", label, got, want)
+			}
+			if got, ok := punyDecode(want); !ok || got != label {
+				t.Errorf("punyDecode(%q) = %q, %v, want %q", want, got, ok, label)
+			}
+		}
+	})
+	t.Run("given a delta of exactly 2^31-1, when decoded, then it is not an overflow", func(t *testing.T) {
+		// The quotient and remainder of 2^31-1 by 3001 give the code point and the position
+		// whose delta is exactly the largest one that RFC 3492 allows.
+		const basic, delta = 3000, math.MaxInt32
+		q, r := delta/(basic+1), delta%(basic+1)
+		label := strings.Repeat("a", r) + string(rune(128+q)) + strings.Repeat("a", basic-r)
+		if got, ok := punyDecode(punyEncode(label)); !ok || got != label {
+			t.Errorf("punyDecode failed: %v", ok)
 		}
 	})
 }
