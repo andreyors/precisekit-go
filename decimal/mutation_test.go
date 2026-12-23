@@ -150,6 +150,37 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow exponent = %d, %v; want 7.4908e-47713", got.Exponent(), err)
 		}
 	})
+	t.Run("given an exponent of 1e21, when raised, then its length as text is that of the exponential form", func(t *testing.T) {
+		// floor(1.5^(1e-21) * 10^600) + 1, from the series of ln 1.5 and exp.
+		scale := tenTo(700)
+		logarithm := new(big.Int)
+		for k, power := int64(1), new(big.Int).Quo(scale, big.NewInt(5)); power.Sign() > 0; k, power = k+2, power.Quo(power, big.NewInt(25)) {
+			logarithm.Add(logarithm, new(big.Int).Quo(power, big.NewInt(k)))
+		}
+		x := logarithm.Lsh(logarithm, 1).Quo(logarithm, tenTo(21))
+		base := new(big.Int).Set(scale)
+		for k, term := int64(1), new(big.Int).Set(scale); term.Sign() != 0; k++ {
+			term.Mul(term, x).Quo(term, scale).Quo(term, big.NewInt(k))
+			base.Add(base, term)
+		}
+		base.Quo(base, tenTo(100)).Add(base, big.NewInt(1))
+		got, err := newDec(t, base, -600).Pow(newDec(t, big.NewInt(1), 21), 1)
+		if err != nil || got.String() != "2" {
+			t.Errorf("Pow = %v, %v; want 2", got, err)
+		}
+	})
+	t.Run("given reciprocals next to the tie 1.5, when the working width decides them, then they match the original", func(t *testing.T) {
+		// base is the 900-place number below 1/sqrt(1.5 + offset*1e-769). Each offset tells
+		// apart a different working width or error bound.
+		for offset, want := range map[int64]string{1815: "2", 1794: "1", 1682: "1", 1528: "1", 198: "1"} {
+			tie := new(big.Int).Mul(big.NewInt(15), tenTo(768))
+			root := new(big.Int).Quo(tenTo(2569), tie.Add(tie, big.NewInt(offset)))
+			got, err := newDec(t, root.Sqrt(root), -900).Pow(decimal.FromInt(-2), 1)
+			if err != nil || got.String() != want {
+				t.Errorf("Pow at offset %d = %v, %v; want %s", offset, got, err, want)
+			}
+		}
+	})
 	t.Run("given a reciprocal just above a tie, when the width limit is reached first, then it rounds down as the original does", func(t *testing.T) {
 		// 1/base^-2 is above 2.00…05 by about 1e-999. Both precisions double their width
 		// to about 8*precision+400 digits: 720 for 40, which is not past the limit and so
