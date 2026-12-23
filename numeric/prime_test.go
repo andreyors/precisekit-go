@@ -87,3 +87,18 @@ func TestIsPrimeParity(t *testing.T) {
 		return nil, nil, false
 	})
 }
+
+// The proof below provenBound holds only for the first primes as bases, and a wrong base
+// changes the answer for too few numbers to show up in the scenarios above.
+func TestWitnesses(t *testing.T) {
+	next := int64(2)
+	for i, base := range witnesses {
+		for !trialDivision(next) {
+			next++
+		}
+		if base != uint64(next) {
+			t.Fatalf("witnesses[%d] = %d, want the prime %d", i, base, next)
+		}
+		next++
+	}
+}
