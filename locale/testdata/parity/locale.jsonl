@@ -51073,3 +51073,5 @@
 {"fn":"formatInTimeZone","args":[-12220200000000,"UTC","en-US",{"dateStyle":"long"}],"ok":"October 4, 1582"}
 {"fn":"formatInTimeZone","args":[-12219336000000,"UTC","en-US",{"dateStyle":"long"}],"ok":"October 14, 1582"}
 {"fn":"formatInTimeZone","args":[-12219249600000,"UTC","en-US",{"dateStyle":"long"}],"ok":"October 15, 1582"}
+{"fn":"formatDate","args":[0,"Pp",{"timeZone":"UTC"}],"ok":"01/01/1970, 12:00 AM"}
+{"fn":"formatDate","args":[0,"Ppp",{"timeZone":"UTC"}],"ok":"01/01/1970, 12:00:00 AM"}

@@ -329,4 +329,5 @@ for (const year of [1967, 1968, 1969, 1970]) {
   }
 }
 for (const day of [4, 14, 15]) record("formatInTimeZone", inZone, Date.UTC(1582, 9, day, 12), "UTC", "en-US", { dateStyle: "long" });
+for (const pattern of ["Pp", "Ppp"]) record("formatDate", formatDate, 0, pattern, { timeZone: "UTC" });
 save("locale/testdata/parity/locale.jsonl");
