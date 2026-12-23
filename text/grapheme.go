@@ -84,8 +84,7 @@ func Shorten(text string, startLength, endLength int, separator string) (string,
 	}
 	chars := graphemes(text)
 	// Subtract instead of adding, so that large lengths cannot overflow.
-	if startLength >= len(chars) || endLength >= len(chars)-startLength ||
-		len(graphemes(separator)) >= len(chars)-startLength-endLength {
+	if startLength >= len(chars) || len(graphemes(separator)) >= len(chars)-startLength-endLength {
 		return text, nil
 	}
 	return strings.Join(chars[:startLength], "") + separator + strings.Join(chars[len(chars)-endLength:], ""), nil

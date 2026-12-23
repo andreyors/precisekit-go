@@ -80,7 +80,9 @@ For you to decide; each is what the original does.
 4. `IsValidLuhn` accepts leading and trailing separators (`- 0 0 -`).
 5. `Record` reports an unsafe schema key with an empty path, so the caller cannot tell which
    field it was.
-6. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
+6. `IsURL` accepts `xn--` labels that are not valid Punycode, such as `http://xn--a`, when the
+   whole domain is ASCII, because Node does not check them.
+7. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
 
 ## Accepted differences (need your approval)
 
