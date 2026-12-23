@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -280,4 +282,56 @@ func TestProbeFreedWhenClassifierPanics(t *testing.T) {
 			t.Errorf("next probe: %v, want it to run", err)
 		}
 	})
+}
+
+func TestChangesDeliveredInOrder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var mu sync.Mutex
+		var got []breaker.State
+		options := breaker.Defaults()
+		options.OnStateChange = func(c breaker.Change) {
+			if c.To == breaker.Open {
+				time.Sleep(time.Second) // a slow listener
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			got = append(got, c.To)
+		}
+		b, err := breaker.New(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		go b.Trip()
+		synctest.Wait()
+		b.Reset()
+		time.Sleep(time.Minute)
+		mu.Lock()
+		defer mu.Unlock()
+		if !slices.Equal(got, []breaker.State{breaker.Open, breaker.Closed}) {
+			t.Errorf("delivered %v, want open then closed", got)
+		}
+	})
+}
+
+func TestChangesDeliveredAfterListenerPanics(t *testing.T) {
+	var got []breaker.State
+	options := breaker.Defaults()
+	options.OnStateChange = func(c breaker.Change) {
+		if c.To == breaker.Open {
+			panic("listener")
+		}
+		got = append(got, c.To)
+	}
+	b, err := breaker.New(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() { _ = recover() }()
+		b.Trip()
+	}()
+	b.Reset()
+	if !slices.Equal(got, []breaker.State{breaker.Closed}) {
+		t.Errorf("delivered %v, want closed", got)
+	}
 }
