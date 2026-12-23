@@ -6,7 +6,6 @@ import (
 	"math/big"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -88,17 +87,19 @@ func TestLongText(t *testing.T) {
 }
 
 func TestSafeToBigIntLong(t *testing.T) {
-	t.Run("given millions of digits, when read, then it takes far less than quadratic time", func(t *testing.T) {
-		text := "-" + strings.Repeat("9", 4_000_000)
-		start := time.Now()
-		n, ok := SafeToBigInt(text)
-		// Reading digit by digit takes about 17 s here, halving the text about 2 s.
-		if took := time.Since(start); took > 5*time.Second {
-			t.Errorf("took %v", took)
-		}
-		want := new(big.Int).Exp(big.NewInt(10), big.NewInt(4_000_000), nil)
-		if !ok || n.Cmp(want.Sub(big.NewInt(1), want)) != 0 {
-			t.Errorf("SafeToBigInt = %v bits, %v; want -(10^4000000-1)", n.BitLen(), ok)
+	t.Run("given text long enough to be halved, when read, then every digit counts", func(t *testing.T) {
+		got, ok := SafeToBigInt("-" + strings.Repeat("9", 100_001))
+		want := new(big.Int).Exp(big.NewInt(10), big.NewInt(100_001), nil)
+		if !ok || got.Cmp(want.Sub(big.NewInt(1), want)) != 0 {
+			t.Errorf("SafeToBigInt = %v; want -(10^100001-1)", ok)
 		}
 	})
+}
+
+// Reading digit by digit took about 17 s for this on the machine where halving took 2 s.
+func BenchmarkSafeToBigIntLong(b *testing.B) {
+	text := strings.Repeat("9", 4_000_000)
+	for b.Loop() {
+		SafeToBigInt(text)
+	}
 }

@@ -41,19 +41,20 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 	if options.Timeout <= 0 || options.MaxAttempts < 1 || options.Interval < 0 {
 		return zero, fmt.Errorf("%w: Timeout and MaxAttempts must be positive and Interval non-negative", errs.ErrOutOfRange)
 	}
-	var deadline time.Time // zero without a timeout
+	var left func() time.Duration // of the timeout; nil without one
 	if options.Timeout != Forever {
-		deadline = time.Now().Add(options.Timeout)
+		start := jstimer.Now()
+		left = func() time.Duration { return options.Timeout - jstimer.Since(start) }
 	}
 	timedOut := fmt.Errorf("%w: polling timed out after %v", errs.ErrTimeout, options.Timeout)
 	for attempt := 0; ; attempt++ {
 		if ctx.Err() != nil {
 			return zero, context.Cause(ctx)
 		}
-		if !deadline.IsZero() && time.Until(deadline) <= 0 {
+		if left != nil && left() <= 0 {
 			return zero, timedOut
 		}
-		value, done, err := call(ctx, deadline, attempt, fn, timedOut)
+		value, done, err := call(ctx, left, attempt, fn, timedOut)
 		switch {
 		case err != nil:
 			return zero, err
@@ -69,8 +70,8 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 		if pause < 0 {
 			return zero, fmt.Errorf("%w: interval must be non-negative, received %v", errs.ErrOutOfRange, pause)
 		}
-		if !deadline.IsZero() {
-			if remaining := time.Until(deadline); remaining <= 0 || pause >= remaining {
+		if left != nil {
+			if remaining := left(); remaining <= 0 || pause >= remaining {
 				if remaining > 0 {
 					if err := timing.Wait(ctx, remaining); err != nil {
 						return zero, err
@@ -88,8 +89,8 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 }
 
 // call runs one attempt, giving up at the deadline.
-func call[T any](ctx context.Context, deadline time.Time, attempt int, fn func(context.Context, int) (T, bool, error), timedOut error) (T, bool, error) {
-	if deadline.IsZero() {
+func call[T any](ctx context.Context, left func() time.Duration, attempt int, fn func(context.Context, int) (T, bool, error), timedOut error) (T, bool, error) {
+	if left == nil {
 		return fn(ctx, attempt)
 	}
 	var zero T
@@ -101,7 +102,7 @@ func call[T any](ctx context.Context, deadline time.Time, attempt int, fn func(c
 		err   error
 	}
 	results := make(chan result, 1) // buffered, so an abandoned attempt can still finish
-	timer := time.NewTimer(jstimer.Delay(time.Until(deadline)))
+	timer := time.NewTimer(jstimer.Delay(left()))
 	defer timer.Stop()
 	go func() {
 		value, done, err := fn(inner, attempt)

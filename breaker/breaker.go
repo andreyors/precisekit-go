@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
 // State is where a Breaker stands.
@@ -87,16 +88,17 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 		return context.Cause(ctx)
 	}
 	probe, epoch, err := b.admit()
-	b.notify()
 	if err != nil {
+		b.notify()
 		return err
 	}
 	returned := false
 	defer func() {
-		if !returned { // fn or ShouldRecordFailure panicked: free the probe, record nothing
+		if !returned { // fn, ShouldRecordFailure or OnStateChange panicked: free the probe, record nothing
 			b.finish(probe, epoch, func() {})
 		}
 	}()
+	b.notify() // may panic, so only once the probe is sure to be freed
 	err = fn(ctx)
 	record := func() {}
 	switch {
@@ -160,7 +162,7 @@ func (b *Breaker) failed(probe bool) {
 
 // cool moves an open circuit to half-open once the pause is over.
 func (b *Breaker) cool() {
-	if b.snapshot.State == Open && !time.Now().Before(b.snapshot.NextAttemptAt) {
+	if b.snapshot.State == Open && jstimer.Since(b.snapshot.NextAttemptAt.Add(-b.options.ResetTimeout)) >= b.options.ResetTimeout {
 		b.snapshot.NextAttemptAt = time.Time{}
 		b.snapshot.SuccessCount = 0
 		b.probes = 0
@@ -170,7 +172,7 @@ func (b *Breaker) cool() {
 
 func (b *Breaker) open() {
 	b.epoch++
-	b.snapshot.NextAttemptAt = time.Now().Add(b.options.ResetTimeout)
+	b.snapshot.NextAttemptAt = jstimer.Now().Add(b.options.ResetTimeout)
 	b.snapshot.SuccessCount = 0
 	b.probes = 0
 	b.move(Open)
@@ -188,7 +190,7 @@ func (b *Breaker) move(to State) {
 		return
 	}
 	if b.options.OnStateChange != nil {
-		b.changes = append(b.changes, Change{From: b.snapshot.State, To: to, At: time.Now()})
+		b.changes = append(b.changes, Change{From: b.snapshot.State, To: to, At: jstimer.Now()})
 	}
 	b.snapshot.State = to
 }

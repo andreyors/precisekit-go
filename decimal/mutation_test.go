@@ -215,4 +215,41 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow error = %v", err)
 		}
 	})
+	t.Run("given an exact power just inside the smallest magnitude, when past the work limit, then it is refused, not zeroed", func(t *testing.T) {
+		// Both lead at exactly 1e-300000, where a float64 logarithm lands a hair below.
+		for _, c := range []struct {
+			base  string
+			times int64
+		}{{"0.25118864315095802", 500_000}, {"0.31622776601683794", 600_000}} {
+			got, err := dec(t, c.base).Pow(decimal.FromInt(c.times), 0)
+			if !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("Pow(%s, %d) = zero %v, %v; want the work limit", c.base, c.times, got.IsZero(), err)
+			}
+		}
+	})
+	t.Run("given a base just below 1, when its tiny exact power is past the work limit, then it is zero", func(t *testing.T) {
+		for _, c := range []struct{ base, times string }{
+			{"0.9999999999999999", "1e22"}, {"0.99999999999999999999", "1e27"}, {"-0.9999999999999999", "1e22"},
+		} {
+			got, err := dec(t, c.base).Pow(dec(t, c.times), 0)
+			if err != nil || !got.IsZero() || got.Signbit() {
+				t.Errorf("Pow(%s, %s) = %.20s, %v; want zero", c.base, c.times, got, err)
+			}
+		}
+	})
+	t.Run("given a base next to 1 past the work limit, when its size decides the error, then it is judged from the difference to 1", func(t *testing.T) {
+		for _, c := range []struct {
+			base, times string
+			workLimit   bool
+		}{
+			{"0.9999999999999999", "5e21", true},     // about 1e-217147, in range
+			{"1.0000000000000000001", "1e22", true},  // about 1e434, in range
+			{"1.0000000000000000001", "1e26", false}, // about 1e4342945, too large
+		} {
+			_, err := dec(t, c.base).Pow(dec(t, c.times), 0)
+			if !errors.Is(err, errs.ErrOverflow) || strings.Contains(err.Error(), "pass a precision") != c.workLimit {
+				t.Errorf("Pow(%s, %s) error = %v", c.base, c.times, err)
+			}
+		}
+	})
 }

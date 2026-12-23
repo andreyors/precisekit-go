@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
 // BucketOptions configures a Bucket. Start from DefaultBucketOptions.
@@ -58,7 +59,7 @@ func NewBucket(options BucketOptions) (*Bucket, error) {
 			return nil, fmt.Errorf("%w: invalid %s in %+v", errs.ErrOutOfRange, check.name, options)
 		}
 	}
-	return &Bucket{options: options, tokens: options.InitialTokens, refilled: time.Now()}, nil
+	return &Bucket{options: options, tokens: options.InitialTokens, refilled: jstimer.Now()}, nil
 }
 
 func finite(v float64) error {
@@ -129,8 +130,8 @@ func (b *Bucket) take(cost float64) bool {
 }
 
 func (b *Bucket) refill() {
-	now := time.Now()
-	if elapsed := now.Sub(b.refilled); elapsed > 0 {
+	now := jstimer.Now()
+	if elapsed := jstimer.Between(b.refilled, now); elapsed > 0 {
 		intervals := float64(elapsed) / float64(b.options.RefillInterval)
 		b.tokens = min(b.options.Capacity, b.tokens+float64(intervals*b.options.RefillTokens)) // float64 forbids a fused multiply-add
 		b.refilled = now

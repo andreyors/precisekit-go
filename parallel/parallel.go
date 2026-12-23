@@ -134,6 +134,9 @@ func run(ctx context.Context, n, concurrency int, task func(context.Context, int
 			if returned {
 				return
 			}
+			if p := recover(); p != nil {
+				panic(p)
+			}
 			// The goroutine is ending: another takes over the items that are left.
 			finish(exited(i))
 			if next, ok := claim(); ok {
