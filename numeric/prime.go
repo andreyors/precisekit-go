@@ -1,19 +1,105 @@
 package numeric
 
-import "math/big"
+import (
+	"fmt"
+	"math"
+	"math/big"
+)
 
-// MaxPrimeBits is the size of the largest integer IsPrime tests.
-const MaxPrimeBits = 2048
+const (
+	// MaxPrimeBits is the size of the largest integer IsPrime tests.
+	MaxPrimeBits = 2048
+	// trialDivisionLimit is the size below which IsPrime divides instead of using Miller-Rabin.
+	trialDivisionLimit = 1_000_000
+	// maxSafeInteger is the largest integer a float64 holds with no neighbour rounding to it.
+	maxSafeInteger = 1<<53 - 1
+)
+
+// witnesses are the Miller-Rabin bases. The first provenWitnesses of them decide
+// primality for certain below provenBound.
+var witnesses = [...]uint64{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71}
+
+const provenWitnesses = 13
+
+var provenBound, _ = new(big.Int).SetString("3317044064679887385961981", 10)
 
 // IsPrime reports whether n is prime; everything below 2 is not. Up to about 3.3e24 the
 // answer is a proof. Beyond that it is a strong probable-prime test over 20 fixed bases,
 // which a deliberately constructed composite can pass.
 func IsPrime(n *big.Int) (bool, error) {
-	return false, nil
+	switch {
+	case n.Sign() <= 0:
+		return false, nil
+	case n.BitLen() > MaxPrimeBits:
+		return false, fmt.Errorf("%w: a primality test takes at most %d bits", ErrOutOfRange, MaxPrimeBits)
+	case n.IsInt64() && n.Int64() < trialDivisionLimit:
+		return trialDivision(n.Int64()), nil
+	}
+	return millerRabin(n), nil
 }
 
 // IsPrimeFloat is IsPrime for a float64. NaN, infinities, fractions and integers above
 // 2^53-1 are not prime.
 func IsPrimeFloat(n float64) bool {
+	// NaN fails the first test, and +Inf the second.
+	if n != math.Trunc(n) || n <= 1 || n > maxSafeInteger {
+		return false
+	}
+	// At most 53 bits, so IsPrime cannot fail.
+	prime, _ := IsPrime(big.NewInt(int64(n)))
+	return prime
+}
+
+func trialDivision(n int64) bool {
+	if n <= 3 {
+		return n > 1
+	}
+	if n%2 == 0 || n%3 == 0 {
+		return false
+	}
+	for i := int64(5); i*i <= n; i += 6 {
+		if n%i == 0 || n%(i+2) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// millerRabin tests n >= trialDivisionLimit. It is not big.Int.ProbablyPrime, whose bases
+// differ, so that both libraries agree even on composites built to fool the test.
+func millerRabin(n *big.Int) bool {
+	base, rest := new(big.Int), new(big.Int)
+	for _, p := range witnesses {
+		if rest.Rem(n, base.SetUint64(p)).Sign() == 0 {
+			return false
+		}
+	}
+	minusOne := new(big.Int).Sub(n, big.NewInt(1))
+	s := minusOne.TrailingZeroBits()
+	d := new(big.Int).Rsh(minusOne, s)
+	bases := witnesses[:]
+	if n.Cmp(provenBound) < 0 {
+		bases = bases[:provenWitnesses]
+	}
+	x := new(big.Int)
+	for _, a := range bases {
+		if !strongProbablePrime(x.Exp(base.SetUint64(a), d, n), n, minusOne, s) {
+			return false
+		}
+	}
+	return true
+}
+
+// strongProbablePrime squares x = a^d mod n up to s-1 times, looking for -1.
+func strongProbablePrime(x, n, minusOne *big.Int, s uint) bool {
+	if x.IsUint64() && x.Uint64() == 1 || x.Cmp(minusOne) == 0 {
+		return true
+	}
+	for range s - 1 {
+		x.Rem(x.Mul(x, x), n)
+		if x.Cmp(minusOne) == 0 {
+			return true
+		}
+	}
 	return false
 }
