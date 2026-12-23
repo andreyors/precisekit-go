@@ -89,16 +89,16 @@ func TestLongText(t *testing.T) {
 
 func TestSafeToBigIntLong(t *testing.T) {
 	t.Run("given millions of digits, when read, then it takes far less than quadratic time", func(t *testing.T) {
-		text := "-" + strings.Repeat("9", 2_000_000)
+		text := "-" + strings.Repeat("9", 4_000_000)
 		start := time.Now()
 		n, ok := SafeToBigInt(text)
-		// Reading digit by digit takes over 12 s here, halving the text under 1 s.
+		// Reading digit by digit takes about 17 s here, halving the text about 2 s.
 		if took := time.Since(start); took > 5*time.Second {
 			t.Errorf("took %v", took)
 		}
-		want := new(big.Int).Exp(big.NewInt(10), big.NewInt(2_000_000), nil)
+		want := new(big.Int).Exp(big.NewInt(10), big.NewInt(4_000_000), nil)
 		if !ok || n.Cmp(want.Sub(big.NewInt(1), want)) != 0 {
-			t.Errorf("SafeToBigInt = %v bits, %v; want -(10^2000000-1)", n.BitLen(), ok)
+			t.Errorf("SafeToBigInt = %v bits, %v; want -(10^4000000-1)", n.BitLen(), ok)
 		}
 	})
 }
