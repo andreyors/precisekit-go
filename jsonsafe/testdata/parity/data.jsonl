@@ -1,0 +1,1287 @@
+{"fn":"$meta","node":"26.15.1","icu":"78.3","tz":"2026e","unicode":"17.0"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["-0"],"ok":{"$num":"-0"}}
+{"fn":"safeJsonParse","args":["1e400"],"ok":{"$num":"Infinity"}}
+{"fn":"safeJsonParse","args":["-1e400"],"ok":{"$num":"-Infinity"}}
+{"fn":"safeJsonParse","args":["1e-400"],"ok":0}
+{"fn":"safeJsonParse","args":["01"],"error":"Unexpected number in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1."],"error":"Unterminated fractional number in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".5"],"error":"Unexpected token '.', \".5\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["NaN"],"error":"\"NaN\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["'a'"],"error":"Unexpected token ''', \"'a'\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[1,]"],"error":"Unexpected token ']', \"[1,]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"a\":1,\"a\":2}"],"ok":{"a":2}}
+{"fn":"safeJsonParse","args":["﻿1"],"error":"Unexpected token '﻿', \"﻿1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" \t\r\n1 "],"ok":1}
+{"fn":"safeJsonParse","args":["1 2"],"error":"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"\\u0041\""],"ok":"A"}
+{"fn":"safeJsonParse","args":["\"a\nb\""],"error":"Bad control character in string literal in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{a:1}"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"x\":1}}"],"ok":{"__proto__":{"x":1}}}
+{"fn":"safeJsonParse","args":["9007199254740993"],"ok":9007199254740992}
+{"fn":"safeJsonParse","args":["[[[[1]]]]"],"ok":[[[[1]]]]}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[]]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"b\":1}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[1,[2]]}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":1}],"ok":1}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["[[]]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"b\":1}}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[1,[2]]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["[[]]",{"maxDepth":2}],"ok":[[]]}
+{"fn":"safeJsonParse","args":["{\"a\":{\"b\":1}}",{"maxDepth":2}],"ok":{"a":{"b":1}}}
+{"fn":"safeJsonParse","args":["{\"a\":[1,[2]]}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":-1}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":-1}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[]]",{"maxDepth":-1}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"b\":1}}",{"maxDepth":-1}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[1,[2]]}",{"maxDepth":-1}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":1.5}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1.5}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[]]",{"maxDepth":1.5}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"b\":1}}",{"maxDepth":1.5}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[1,[2]]}",{"maxDepth":1.5}],"error":"maxDepth must be a non-negative safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxBytes":1}],"ok":1}
+{"fn":"safeJsonParse","args":["\"é\"",{"maxBytes":1}],"error":"JSON input exceeds maxBytes","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[1,2]",{"maxBytes":1}],"error":"JSON input exceeds maxBytes","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{",{"maxBytes":1}],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1",{"maxBytes":2}],"ok":1}
+{"fn":"safeJsonParse","args":["\"é\"",{"maxBytes":2}],"error":"JSON input exceeds maxBytes","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[1,2]",{"maxBytes":2}],"error":"JSON input exceeds maxBytes","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{",{"maxBytes":2}],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1",{"maxBytes":4}],"ok":1}
+{"fn":"safeJsonParse","args":["\"é\"",{"maxBytes":4}],"ok":"é"}
+{"fn":"safeJsonParse","args":["[1,2]",{"maxBytes":4}],"error":"JSON input exceeds maxBytes","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{",{"maxBytes":4}],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1",{"maxBytes":-1}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["\"é\"",{"maxBytes":-1}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[1,2]",{"maxBytes":-1}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{",{"maxBytes":-1}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxBytes":1.5}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["\"é\"",{"maxBytes":1.5}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[1,2]",{"maxBytes":1.5}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{",{"maxBytes":1.5}],"error":"maxBytes must be a positive safe integer","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"x"}],"error":"protoPolicy must be \"preserve\", \"strip\", or \"reject\"","error_type":"RangeError","code":"ERR_INVALID_ARG_VALUE"}
+{"fn":"safeJsonParse","args":["{\"__proto__\":1,\"a\":2}",{"protoPolicy":"preserve"}],"ok":{"__proto__":1,"a":2}}
+{"fn":"safeJsonParse","args":["{\"a\":{\"constructor\":{\"prototype\":1}}}",{"protoPolicy":"preserve"}],"ok":{"a":{"constructor":{"prototype":1}}}}
+{"fn":"safeJsonParse","args":["[{\"prototype\":[]}]",{"protoPolicy":"preserve"}],"ok":[{"prototype":[]}]}
+{"fn":"safeJsonParse","args":["{\"a\":1}",{"protoPolicy":"preserve"}],"ok":{"a":1}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[[[1]]],\"a\":1}",{"protoPolicy":"preserve","maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"__proto__\":1,\"a\":2}",{"protoPolicy":"strip"}],"ok":{"a":2}}
+{"fn":"safeJsonParse","args":["{\"a\":{\"constructor\":{\"prototype\":1}}}",{"protoPolicy":"strip"}],"ok":{"a":{}}}
+{"fn":"safeJsonParse","args":["[{\"prototype\":[]}]",{"protoPolicy":"strip"}],"ok":[{}]}
+{"fn":"safeJsonParse","args":["{\"a\":1}",{"protoPolicy":"strip"}],"ok":{"a":1}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[[[1]]],\"a\":1}",{"protoPolicy":"strip","maxDepth":2}],"ok":{"a":1}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":1,\"a\":2}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: __proto__","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"constructor\":{\"prototype\":1}}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["[{\"prototype\":[]}]",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["{\"a\":1}",{"protoPolicy":"reject"}],"ok":{"a":1}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[[[1]]],\"a\":1}",{"protoPolicy":"reject","maxDepth":2}],"error":"Disallowed JSON property: __proto__","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"constructor\":null}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["[\"x\"]"],"ok":["x"]}
+{"fn":"safeJsonParse","args":["{\"__proto__\":1.1805916207174113e+21}"],"ok":{"__proto__":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"0\":{},\"b\":{\"1\":[{\"1\":1.5,\"constructor\":\"x\"}]}}"],"ok":{"0":{},"b":{"1":[{"1":1.5,"constructor":"x"}]}}}
+{"fn":"safeJsonParse","args":["{\"constructor\":1.1805916207174113e+21,\"toString\":[]}"],"ok":{"constructor":1.1805916207174113e+21,"toString":[]}}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"preserve"}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["[\"\",\"x\",false]",{"protoPolicy":"reject"}],"ok":["","x",false]}
+{"fn":"safeJsonParse","args":["{\"0\":{},\"__proto__\":1.1805916207174113e+21}"],"ok":{"0":{},"__proto__":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["[{\"0\":[{\"2\":1,\"c\":-1},null,1],\"c\":{},\"d\":1},1.5]",{"protoPolicy":"strip"}],"ok":[{"0":[{"2":1,"c":-1},null,1],"c":{},"d":1},1.5]}
+{"fn":"safeJsonParse","args":["[{\"2\":[{\"2\":1.5},1]}]"],"ok":[{"2":[{"2":1.5},1]}]}
+{"fn":"safeJsonParse","args":["{\"2\":\"x\",\"c\":{\"constructor\":{\"1\":1},\"length\":\"x\"}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["-1",{"protoPolicy":"strip"}],"ok":-1}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"c\":\"\"}",{"protoPolicy":"strip"}],"ok":{"c":""}}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"strip"}],"ok":1}
+{"fn":"safeJsonParse","args":["[\"\"]"],"ok":[""]}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"strip"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"reject"}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"c\":\"\"}"],"ok":{"c":""}}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"preserve"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"reject"}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"a.b\":{\"constructor\":null,\"length\":1.5,\"prototype\":[1.5,null,true]},\"c\":\"\",\"constructor\":1}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["[1.5]"],"ok":[1.5]}
+{"fn":"safeJsonParse","args":["[null,{\"prototype\":1.5},[\"\"]]"],"ok":[null,{"prototype":1.5},[""]]}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"reject"}],"ok":true}
+{"fn":"safeJsonParse","args":["{\"a\":1.1805916207174113e+21,\"a.b\":1,\"toString\":1.1805916207174113e+21}"],"ok":{"a":1.1805916207174113e+21,"a.b":1,"toString":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["{\"c\":null,\"length\":-1}"],"ok":{"c":null,"length":-1}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"preserve"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["{\"2\":1.1805916207174113e+21,\"a.b\":{\"__proto__\":{},\"constructor\":[]}}"],"ok":{"2":1.1805916207174113e+21,"a.b":{"__proto__":{},"constructor":[]}}}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["{\"1\":1,\"a\":1.5,\"toString\":\"x\"}",{"protoPolicy":"strip"}],"ok":{"1":1,"a":1.5,"toString":"x"}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[true]",{"protoPolicy":"reject"}],"ok":[true]}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["\"abc\""],"ok":"abc"}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"reject"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["{\"a.b\":1}"],"ok":{"a.b":1}}
+{"fn":"safeJsonParse","args":["[{},{},\"\"]"],"ok":[{},{},""]}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["[null,0,{}]",{"protoPolicy":"preserve"}],"ok":[null,0,{}]}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"reject"}],"ok":1}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"preserve"}],"ok":null}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["[{\"1\":false,\"__proto__\":{\"__proto__\":[[false,1]]}},-1]"],"ok":[{"1":false,"__proto__":{"__proto__":[[false,1]]}},-1]}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["[[],{\"2\":{\"__proto__\":{\"__proto__\":{\"2\":null,\"b\":\"abc\"},\"toString\":[]},\"b\":0,\"constructor\":0},\"d\":{\"d\":\"\"}},{\"0\":{\"a\":0,\"constructor\":[[],0],\"d\":1},\"c\":[{\"2\":true,\"a\":{\"a.b\":\"\",\"b\":0,\"toString\":0},\"a.b\":null},0,[]]}]"],"ok":[[],{"2":{"__proto__":{"__proto__":{"2":null,"b":"abc"},"toString":[]},"b":0,"constructor":0},"d":{"d":""}},{"0":{"a":0,"constructor":[[],0],"d":1},"c":[{"2":true,"a":{"a.b":"","b":0,"toString":0},"a.b":null},0,[]]}]}
+{"fn":"safeJsonParse","args":["[0]",{"protoPolicy":"reject"}],"ok":[0]}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["[{},1.5,0]",{"protoPolicy":"strip"}],"ok":[{},1.5,0]}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"0\":\"x\"}",{"protoPolicy":"preserve"}],"ok":{"0":"x"}}
+{"fn":"safeJsonParse","args":["{\"1\":{\"0\":[],\"2\":[null]},\"constructor\":{\"2\":[\"\"],\"b\":null},\"prototype\":0}",{"protoPolicy":"preserve"}],"ok":{"1":{"0":[],"2":[null]},"constructor":{"2":[""],"b":null},"prototype":0}}
+{"fn":"safeJsonParse","args":["{\"1\":{\"b\":{\"constructor\":{\"2\":{\"c\":false,\"length\":null},\"a.b\":\"\"},\"prototype\":[\"x\"]}},\"__proto__\":1.1805916207174113e+21,\"d\":[[]]}",{"protoPolicy":"strip"}],"ok":{"1":{"b":{}},"d":[[]]}}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"a\":{\"1\":{\"1\":-1},\"d\":1},\"length\":{}},\"d\":[],\"toString\":{\"d\":0,\"prototype\":{\"constructor\":[{},{},\"\"],\"prototype\":{\"0\":{\"1\":1,\"c\":false},\"toString\":null}}}}"],"ok":{"__proto__":{"a":{"1":{"1":-1},"d":1},"length":{}},"d":[],"toString":{"d":0,"prototype":{"constructor":[{},{},""],"prototype":{"0":{"1":1,"c":false},"toString":null}}}}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"a.b\":[{\"d\":1.5},{\"__proto__\":{\"constructor\":{\"0\":1.5,\"1\":1,\"a.b\":null},\"toString\":\"x\"},\"a.b\":{\"0\":{\"b\":null},\"b\":-1,\"constructor\":{\"0\":0,\"1\":1,\"constructor\":null}},\"constructor\":[{\"c\":false,\"prototype\":null},{\"a\":null,\"constructor\":0,\"d\":\"abc\"}]}]}",{"protoPolicy":"strip"}],"ok":{"a.b":[{"d":1.5},{"a.b":{"0":{"b":null},"b":-1}}]}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"2\":\"\",\"b\":{\"c\":{},\"toString\":true},\"d\":0}"],"ok":{"2":"","b":{"c":{},"toString":true},"d":0}}
+{"fn":"safeJsonParse","args":["{\"a\":\"x\",\"prototype\":{}}"],"ok":{"a":"x","prototype":{}}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{},\"a\":\"x\"}"],"ok":{"__proto__":{},"a":"x"}}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["1.5",{"protoPolicy":"strip"}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{\"constructor\":{\"a\":null,\"toString\":0}}"],"ok":{"constructor":{"a":null,"toString":0}}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["[1,[null,-1,-1]]"],"ok":[1,[null,-1,-1]]}
+{"fn":"safeJsonParse","args":["[false,{\"1\":{\"constructor\":1.1805916207174113e+21,\"length\":-1},\"prototype\":[{\"0\":null,\"2\":1}]},{\"a.b\":1.1805916207174113e+21,\"prototype\":\"abc\"}]",{"protoPolicy":"preserve"}],"ok":[false,{"1":{"constructor":1.1805916207174113e+21,"length":-1},"prototype":[{"0":null,"2":1}]},{"a.b":1.1805916207174113e+21,"prototype":"abc"}]}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"2\":\"\",\"b\":0}",{"protoPolicy":"preserve"}],"ok":{"2":"","b":0}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"2\":[]}}"],"ok":{"__proto__":{"2":[]}}}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"strip"}],"ok":1}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"d\":{\"__proto__\":{\"__proto__\":[\"abc\"],\"prototype\":{\"a\":{\"0\":\"\",\"length\":1},\"b\":[\"x\",1]}},\"prototype\":{\"a.b\":\"abc\"}},\"toString\":\"abc\"}",{"protoPolicy":"strip"}],"ok":{"d":{},"toString":"abc"}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[[{\"length\":[{\"d\":null,\"prototype\":\"x\"},[true,true],1],\"prototype\":1.5},{\"a.b\":1.1805916207174113e+21}],{\"2\":0,\"d\":0}]"],"ok":[[{"length":[{"d":null,"prototype":"x"},[true,true],1],"prototype":1.5},{"a.b":1.1805916207174113e+21}],{"2":0,"d":0}]}
+{"fn":"safeJsonParse","args":["[{\"a.b\":true},{},\"abc\"]"],"ok":[{"a.b":true},{},"abc"]}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["[null,1,{}]"],"ok":[null,1,{}]}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"length\":[{\"0\":{\"b\":[]},\"b\":\"\",\"prototype\":[]}],\"toString\":{\"constructor\":[[{\"c\":-1}],[],-1]}}"],"ok":{"length":[{"0":{"b":[]},"b":"","prototype":[]}],"toString":{"constructor":[[{"c":-1}],[],-1]}}}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"reject"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"reject"}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"b\":[[1,0],null]}",{"protoPolicy":"preserve"}],"ok":{"b":[[1,0],null]}}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"reject"}],"ok":true}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"constructor\":{\"a\":{},\"c\":null,\"toString\":null},\"length\":1}"],"ok":{"a":{},"constructor":{"a":{},"c":null,"toString":null},"length":1}}
+{"fn":"safeJsonParse","args":["{\"__proto__\":false}"],"ok":{"__proto__":false}}
+{"fn":"safeJsonParse","args":["[null,1,\"x\"]"],"ok":[null,1,"x"]}
+{"fn":"safeJsonParse","args":["-1",{"protoPolicy":"strip"}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"__proto__\":false,\"c\":null}",{"protoPolicy":"strip"}],"ok":{"c":null}}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"b\":0,\"d\":{\"2\":1,\"constructor\":[1.5,true]}}"],"ok":{"b":0,"d":{"2":1,"constructor":[1.5,true]}}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"2\":\"abc\",\"c\":[{\"a.b\":{},\"b\":\"\",\"constructor\":[{}]},null,{}]}",{"protoPolicy":"preserve"}],"ok":{"2":"abc","c":[{"a.b":{},"b":"","constructor":[{}]},null,{}]}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"0\":1,\"prototype\":{\"a\":null},\"toString\":{\"0\":[\"\",1],\"1\":{},\"a\":{\"0\":{\"0\":{\"toString\":1},\"__proto__\":[],\"toString\":[1,\"\",1]}}}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"2\":1,\"constructor\":1,\"prototype\":-1}"],"ok":{"2":1,"constructor":1,"prototype":-1}}
+{"fn":"safeJsonParse","args":["{\"b\":false,\"length\":{\"__proto__\":0,\"b\":[{\"1\":[1,\"abc\",1],\"d\":false,\"length\":{\"0\":\"x\",\"d\":0}},1.5],\"d\":[]},\"toString\":null}"],"ok":{"b":false,"length":{"__proto__":0,"b":[{"1":[1,"abc",1],"d":false,"length":{"0":"x","d":0}},1.5],"d":[]},"toString":null}}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["[-1]"],"ok":[-1]}
+{"fn":"safeJsonParse","args":["{\"b\":{\"a\":false}}"],"ok":{"b":{"a":false}}}
+{"fn":"safeJsonParse","args":["{\"a\":\"abc\",\"c\":[false],\"d\":null}"],"ok":{"a":"abc","c":[false],"d":null}}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"strip"}],"ok":1}
+{"fn":"safeJsonParse","args":["[{\"__proto__\":true,\"constructor\":-1,\"toString\":{}}]",{"protoPolicy":"preserve"}],"ok":[{"__proto__":true,"constructor":-1,"toString":{}}]}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"0\":{\"toString\":0},\"a\":[{}]},\"d\":true}",{"protoPolicy":"strip"}],"ok":{"d":true}}
+{"fn":"safeJsonParse","args":["{\"2\":{\"length\":{}},\"b\":{\"length\":false}}",{"protoPolicy":"reject"}],"ok":{"2":{"length":{}},"b":{"length":false}}}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["{\"b\":1.1805916207174113e+21,\"length\":\"abc\"}"],"ok":{"b":1.1805916207174113e+21,"length":"abc"}}
+{"fn":"safeJsonParse","args":["[[],{\"b\":1.5}]"],"ok":[[],{"b":1.5}]}
+{"fn":"safeJsonParse","args":["-1",{"protoPolicy":"reject"}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"constructor\":null}",{"protoPolicy":"preserve"}],"ok":{"constructor":null}}
+{"fn":"safeJsonParse","args":["1.5",{"protoPolicy":"preserve"}],"ok":1.5}
+{"fn":"safeJsonParse","args":["\"abc\""],"ok":"abc"}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"reject"}],"ok":false}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"preserve"}],"ok":1}
+{"fn":"safeJsonParse","args":["{\"constructor\":\"abc\"}"],"ok":{"constructor":"abc"}}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"preserve"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["\"\"",{"protoPolicy":"reject"}],"ok":""}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"preserve"}],"ok":{}}
+{"fn":"safeJsonParse","args":["[null]"],"ok":[null]}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[]}"],"ok":{"__proto__":[]}}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"reject"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["[null,[{}]]",{"protoPolicy":"strip"}],"ok":[null,[{}]]}
+{"fn":"safeJsonParse","args":["{\"c\":1,\"constructor\":{\"length\":{},\"prototype\":null,\"toString\":-1}}"],"ok":{"c":1,"constructor":{"length":{},"prototype":null,"toString":-1}}}
+{"fn":"safeJsonParse","args":["{\"2\":{\"a.b\":{\"prototype\":[]}},\"a\":1.1805916207174113e+21}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["{\"a.b\":{\"1\":[false],\"2\":null,\"__proto__\":null},\"constructor\":[]}",{"protoPolicy":"strip"}],"ok":{"a.b":{"1":[false],"2":null}}}
+{"fn":"safeJsonParse","args":["{\"prototype\":{\"2\":null,\"length\":[],\"prototype\":\"abc\"}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["{\"2\":null,\"c\":[0,\"abc\"],\"constructor\":{\"0\":{\"a\":0,\"b\":1,\"length\":{\"__proto__\":[],\"a\":false,\"length\":1.1805916207174113e+21}},\"1\":{\"2\":{},\"a.b\":0},\"c\":0}}"],"ok":{"2":null,"c":[0,"abc"],"constructor":{"0":{"a":0,"b":1,"length":{"__proto__":[],"a":false,"length":1.1805916207174113e+21}},"1":{"2":{},"a.b":0},"c":0}}}
+{"fn":"safeJsonParse","args":["{\"a.b\":[{\"d\":[1.5,{\"prototype\":0}]},{\"1\":[{\"0\":true,\"__proto__\":1.5},{\"__proto__\":1}]}],\"c\":{\"b\":1},\"prototype\":{}}",{"protoPolicy":"strip"}],"ok":{"a.b":[{"d":[1.5,{}]},{"1":[{"0":true},{}]}],"c":{"b":1}}}
+{"fn":"safeJsonParse","args":["[\"\",{\"a.b\":{\"a\":0,\"d\":1},\"length\":false},false]"],"ok":["",{"a.b":{"a":0,"d":1},"length":false},false]}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"1\":{\"__proto__\":null},\"__proto__\":{\"a.b\":[[],\"abc\",[{\"1\":false,\"2\":1,\"a.b\":0}]]},\"constructor\":null}"],"ok":{"1":{"__proto__":null},"__proto__":{"a.b":[[],"abc",[{"1":false,"2":1,"a.b":0}]]},"constructor":null}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"0\":{\"1\":0},\"c\":1.5}",{"protoPolicy":"strip"}],"ok":{"0":{"1":0},"c":1.5}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"strip"}],"ok":true}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"preserve"}],"ok":true}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["[false,true]"],"ok":[false,true]}
+{"fn":"safeJsonParse","args":["[\"\",{\"a\":[null,null,\"abc\"],\"prototype\":{\"__proto__\":[1,null,\"x\"],\"c\":[]}}]"],"ok":["",{"a":[null,null,"abc"],"prototype":{"__proto__":[1,null,"x"],"c":[]}}]}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"reject"}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"d\":[[{},\"x\"],null,[]]}",{"protoPolicy":"reject"}],"ok":{"d":[[{},"x"],null,[]]}}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"preserve"}],"ok":true}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"reject"}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"2\":\"abc\",\"c\":1}",{"protoPolicy":"strip"}],"ok":{"2":"abc","c":1}}
+{"fn":"safeJsonParse","args":["[{},\"x\",true]"],"ok":[{},"x",true]}
+{"fn":"safeJsonParse","args":["[[],[{\"c\":false,\"d\":\"abc\",\"length\":0},\"abc\",{\"a\":true,\"b\":\"\",\"toString\":{}}],1.1805916207174113e+21]",{"protoPolicy":"strip"}],"ok":[[],[{"c":false,"d":"abc","length":0},"abc",{"a":true,"b":"","toString":{}}],1.1805916207174113e+21]}
+{"fn":"safeJsonParse","args":["{\"a\":{\"__proto__\":[[null,0,{}]],\"a.b\":true,\"b\":null},\"length\":{},\"toString\":{\"0\":\"x\"}}"],"ok":{"a":{"__proto__":[[null,0,{}]],"a.b":true,"b":null},"length":{},"toString":{"0":"x"}}}
+{"fn":"safeJsonParse","args":["{\"2\":true}"],"ok":{"2":true}}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"strip"}],"ok":1}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[1],\"constructor\":{\"prototype\":1},\"d\":true}"],"ok":{"__proto__":[1],"constructor":{"prototype":1},"d":true}}
+{"fn":"safeJsonParse","args":["{\"1\":\"abc\",\"a.b\":1.1805916207174113e+21}",{"protoPolicy":"reject"}],"ok":{"1":"abc","a.b":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"strip"}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"2\":\"x\"}"],"ok":{"2":"x"}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"protoPolicy":"reject"}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"2\":[]}",{"protoPolicy":"preserve"}],"ok":{"2":[]}}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"strip"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["[[[]]]"],"ok":[[[]]]}
+{"fn":"safeJsonParse","args":["-1",{"protoPolicy":"reject"}],"ok":-1}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"preserve"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"reject"}],"ok":1}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["{\"prototype\":{\"d\":{\"c\":[[1,0,0],{\"1\":0,\"a.b\":0,\"c\":0},[0]],\"prototype\":1}}}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"2\":{\"c\":{\"constructor\":{},\"toString\":null}},\"c\":0,\"toString\":null}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["-1"],"ok":-1}
+{"fn":"safeJsonParse","args":["[1.1805916207174113e+21,1,{\"prototype\":null}]",{"protoPolicy":"preserve"}],"ok":[1.1805916207174113e+21,1,{"prototype":null}]}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"reject"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"d\":-1},\"d\":[{},1],\"prototype\":{\"c\":false}}"],"ok":{"a":{"d":-1},"d":[{},1],"prototype":{"c":false}}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[1,[[]]]",{"protoPolicy":"preserve"}],"ok":[1,[[]]]}
+{"fn":"safeJsonParse","args":["[true,{\"toString\":{\"2\":1,\"b\":[[\"abc\",0],{\"1\":\"abc\",\"a\":0}]}},1]",{"protoPolicy":"reject"}],"ok":[true,{"toString":{"2":1,"b":[["abc",0],{"1":"abc","a":0}]}},1]}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"0\":{\"d\":1.5,\"toString\":null}},\"a\":{\"0\":{\"prototype\":null},\"a\":{\"a\":null,\"a.b\":{\"1\":[1.1805916207174113e+21],\"prototype\":false,\"toString\":true}},\"d\":1},\"b\":1.5}"],"ok":{"__proto__":{"0":{"d":1.5,"toString":null}},"a":{"0":{"prototype":null},"a":{"a":null,"a.b":{"1":[1.1805916207174113e+21],"prototype":false,"toString":true}},"d":1},"b":1.5}}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"preserve"}],"ok":null}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"2\":{\"2\":{\"0\":[]},\"constructor\":[[{\"prototype\":\"x\"}],[[null,-1]]],\"toString\":{\"__proto__\":false,\"prototype\":1.1805916207174113e+21,\"toString\":[[],null,{}]}},\"constructor\":-1}",{"protoPolicy":"preserve"}],"ok":{"2":{"2":{"0":[]},"constructor":[[{"prototype":"x"}],[[null,-1]]],"toString":{"__proto__":false,"prototype":1.1805916207174113e+21,"toString":[[],null,{}]}},"constructor":-1}}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["{\"prototype\":[0]}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"2\":1.1805916207174113e+21}",{"protoPolicy":"strip"}],"ok":{"2":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["\"abc\""],"ok":"abc"}
+{"fn":"safeJsonParse","args":["{\"a\":false,\"b\":{\"2\":{\"0\":\"\",\"constructor\":[[1.1805916207174113e+21],0]}}}"],"ok":{"a":false,"b":{"2":{"0":"","constructor":[[1.1805916207174113e+21],0]}}}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"0\":[[\"x\",true,{\"a.b\":[-1,1],\"d\":{\"prototype\":1}}],{\"0\":-1},true],\"prototype\":{}}",{"protoPolicy":"strip"}],"ok":{"0":[["x",true,{"a.b":[-1,1],"d":{}}],{"0":-1},true]}}
+{"fn":"safeJsonParse","args":["[{\"b\":{\"0\":{\"0\":null,\"2\":\"\",\"c\":false},\"2\":{\"__proto__\":1,\"a.b\":\"abc\",\"c\":{}}},\"constructor\":{\"__proto__\":0},\"toString\":{\"a\":[],\"b\":\"x\",\"constructor\":[]}}]",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["\"\"",{"protoPolicy":"preserve"}],"ok":""}
+{"fn":"safeJsonParse","args":["[{\"a\":{\"length\":false},\"a.b\":-1,\"prototype\":{\"__proto__\":null,\"c\":1}}]"],"ok":[{"a":{"length":false},"a.b":-1,"prototype":{"__proto__":null,"c":1}}]}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"strip"}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"strip"}],"ok":true}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"reject"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["{\"2\":0,\"constructor\":{\"c\":{\"1\":{\"2\":[]},\"b\":1.5}},\"d\":0}",{"protoPolicy":"preserve"}],"ok":{"2":0,"constructor":{"c":{"1":{"2":[]},"b":1.5}},"d":0}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["\"x\""],"ok":"x"}
+{"fn":"safeJsonParse","args":["\"\"",{"protoPolicy":"preserve"}],"ok":""}
+{"fn":"safeJsonParse","args":["{\"__proto__\":[null,-1,\"\"]}"],"ok":{"__proto__":[null,-1,""]}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"reject"}],"ok":0}
+{"fn":"safeJsonParse","args":["-1"],"ok":-1}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["\"\"",{"protoPolicy":"strip"}],"ok":""}
+{"fn":"safeJsonParse","args":["[0,false,true]"],"ok":[0,false,true]}
+{"fn":"safeJsonParse","args":["{\"a\":{\"constructor\":{}},\"constructor\":{\"0\":1.1805916207174113e+21,\"2\":1.1805916207174113e+21,\"d\":1.5}}",{"protoPolicy":"preserve"}],"ok":{"a":{"constructor":{}},"constructor":{"0":1.1805916207174113e+21,"2":1.1805916207174113e+21,"d":1.5}}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"reject"}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"0\":{\"0\":{},\"prototype\":\"x\"},\"a.b\":null}"],"ok":{"0":{"0":{},"prototype":"x"},"a.b":null}}
+{"fn":"safeJsonParse","args":["[{\"2\":1,\"prototype\":{\"0\":null,\"a\":null,\"length\":0}},{\"b\":false},[{\"2\":\"\",\"d\":null,\"prototype\":{\"length\":\"x\"}},0,1]]",{"protoPolicy":"preserve"}],"ok":[{"2":1,"prototype":{"0":null,"a":null,"length":0}},{"b":false},[{"2":"","d":null,"prototype":{"length":"x"}},0,1]]}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"reject"}],"ok":false}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"preserve"}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{},\"length\":null}"],"ok":{"__proto__":{},"length":null}}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"d\":[true,[\"x\",{\"1\":\"abc\",\"a.b\":\"abc\"}],[{}]]}"],"ok":{"a":{},"d":[true,["x",{"1":"abc","a.b":"abc"}],[{}]]}}
+{"fn":"safeJsonParse","args":["{\"toString\":{\"a.b\":-1}}",{"protoPolicy":"reject"}],"ok":{"toString":{"a.b":-1}}}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"reject"}],"ok":true}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["-1",{"protoPolicy":"reject"}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"c\":[{\"1\":{}},\"x\"]}"],"ok":{"c":[{"1":{}},"x"]}}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"a.b\":\"x\",\"constructor\":null,\"d\":[{\"1\":[false]},{},{\"__proto__\":{\"b\":null},\"b\":[],\"length\":0}]}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["{\"0\":[]}"],"ok":{"0":[]}}
+{"fn":"safeJsonParse","args":["{\"d\":true,\"prototype\":{\"a\":true,\"d\":null,\"toString\":{\"c\":\"x\"}}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"2\":{\"a\":-1,\"b\":[\"\"]},\"c\":0}"],"ok":{"2":{"a":-1,"b":[""]},"c":0}}
+{"fn":"safeJsonParse","args":["{\"a.b\":1.1805916207174113e+21,\"b\":null,\"constructor\":{\"0\":\"x\",\"a.b\":\"\",\"prototype\":{\"a.b\":{},\"c\":[1.1805916207174113e+21,{}],\"prototype\":[false,{},{}]}}}"],"ok":{"a.b":1.1805916207174113e+21,"b":null,"constructor":{"0":"x","a.b":"","prototype":{"a.b":{},"c":[1.1805916207174113e+21,{}],"prototype":[false,{},{}]}}}}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"strip"}],"ok":null}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"preserve"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"reject"}],"ok":{}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"a.b\":0}",{"protoPolicy":"reject"}],"ok":{"a.b":0}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["[\"abc\"]"],"ok":["abc"]}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"preserve"}],"ok":[]}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"strip"}],"ok":false}
+{"fn":"safeJsonParse","args":["1.5"],"ok":1.5}
+{"fn":"safeJsonParse","args":["{\"0\":{\"0\":{},\"a.b\":{},\"b\":\"abc\"}}"],"ok":{"0":{"0":{},"a.b":{},"b":"abc"}}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"protoPolicy":"reject"}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"strip"}],"ok":1}
+{"fn":"safeJsonParse","args":["[1,\"\",{}]"],"ok":[1,"",{}]}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"constructor\":-1,\"prototype\":[false]}"],"ok":{"constructor":-1,"prototype":[false]}}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"preserve"}],"ok":null}
+{"fn":"safeJsonParse","args":["[[false,[{}],1],[1,{\"1\":[],\"a\":0,\"toString\":[{\"0\":1,\"a.b\":1,\"prototype\":0}]},{\"d\":\"\",\"toString\":[[1.5,\"abc\",0],0,[\"abc\",false]]}],[]]",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"c\":[{\"toString\":[-1]}]}",{"protoPolicy":"preserve"}],"ok":{"c":[{"toString":[-1]}]}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21"],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"reject"}],"ok":[]}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"preserve"}],"ok":[]}
+{"fn":"safeJsonParse","args":["[-1]",{"protoPolicy":"reject"}],"ok":[-1]}
+{"fn":"safeJsonParse","args":["false"],"ok":false}
+{"fn":"safeJsonParse","args":["{\"length\":[null]}",{"protoPolicy":"reject"}],"ok":{"length":[null]}}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"reject"}],"ok":[]}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"strip"}],"ok":false}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"c\":-1}"],"ok":{"c":-1}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"protoPolicy":"reject"}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"__proto__\":-1}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["[[null,false],{\"__proto__\":[null]}]",{"protoPolicy":"preserve"}],"ok":[[null,false],{"__proto__":[null]}]}
+{"fn":"safeJsonParse","args":["{\"0\":{\"__proto__\":{}},\"d\":\"abc\",\"length\":null}"],"ok":{"0":{"__proto__":{}},"d":"abc","length":null}}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"strip"}],"ok":{}}
+{"fn":"safeJsonParse","args":["[{\"a.b\":1,\"c\":{\"b\":1,\"prototype\":[null,{\"a.b\":1.1805916207174113e+21,\"length\":1}]}},true]",{"protoPolicy":"strip"}],"ok":[{"a.b":1,"c":{"b":1}},true]}
+{"fn":"safeJsonParse","args":["{\"constructor\":{\"a\":null,\"c\":true}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: constructor","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["1.5",{"protoPolicy":"strip"}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{\"prototype\":\"abc\"}"],"ok":{"prototype":"abc"}}
+{"fn":"safeJsonParse","args":["{\"0\":[1.5,[{\"2\":\"\",\"constructor\":{\"a.b\":1.5,\"c\":1},\"length\":{\"constructor\":\"x\",\"d\":\"\"}}],{\"length\":null,\"prototype\":[1.1805916207174113e+21,[0,1,false],0],\"toString\":[[true],{},[\"x\",1]]}],\"1\":0,\"a.b\":{}}",{"protoPolicy":"reject"}],"error":"Disallowed JSON property: prototype","error_type":"TypeError","code":"ERR_UNSAFE_KEY"}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["\"x\"",{"protoPolicy":"strip"}],"ok":"x"}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"strip"}],"ok":null}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["[{},{\"1\":{\"toString\":1}},{\"a\":false,\"a.b\":{\"__proto__\":\"abc\",\"b\":{\"a\":{\"1\":0,\"c\":\"abc\",\"length\":\"\"},\"b\":[1.1805916207174113e+21,1,-1],\"c\":{\"0\":null,\"c\":0}},\"d\":null}}]",{"protoPolicy":"preserve"}],"ok":[{},{"1":{"toString":1}},{"a":false,"a.b":{"__proto__":"abc","b":{"a":{"1":0,"c":"abc","length":""},"b":[1.1805916207174113e+21,1,-1],"c":{"0":null,"c":0}},"d":null}}]}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["[{},null,true]",{"protoPolicy":"reject"}],"ok":[{},null,true]}
+{"fn":"safeJsonParse","args":["{}",{"protoPolicy":"preserve"}],"ok":{}}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["[-1,{\"2\":[],\"b\":false}]"],"ok":[-1,{"2":[],"b":false}]}
+{"fn":"safeJsonParse","args":["[1,[[-1,-1,[]]],{}]"],"ok":[1,[[-1,-1,[]]],{}]}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"b\":true}"],"ok":{"b":true}}
+{"fn":"safeJsonParse","args":["{\"c\":-1}",{"protoPolicy":"strip"}],"ok":{"c":-1}}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"strip"}],"ok":[]}
+{"fn":"safeJsonParse","args":["null",{"protoPolicy":"reject"}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"0\":0,\"constructor\":0}"],"ok":{"0":0,"constructor":0}}
+{"fn":"safeJsonParse","args":["{\"constructor\":{}}",{"protoPolicy":"preserve"}],"ok":{"constructor":{}}}
+{"fn":"safeJsonParse","args":["\"\""],"ok":""}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"protoPolicy":"preserve"}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"reject"}],"ok":1}
+{"fn":"safeJsonParse","args":["[{\"a\":[{\"0\":[1,1,1]},true,[]]}]"],"ok":[{"a":[{"0":[1,1,1]},true,[]]}]}
+{"fn":"safeJsonParse","args":["[{\"2\":\"abc\"},[]]",{"protoPolicy":"preserve"}],"ok":[{"2":"abc"},[]]}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"reject"}],"ok":1}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"protoPolicy":"preserve"}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["\"\"",{"protoPolicy":"strip"}],"ok":""}
+{"fn":"safeJsonParse","args":["{}"],"ok":{}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["0"],"ok":0}
+{"fn":"safeJsonParse","args":["{\"a\":\"x\",\"constructor\":{},\"length\":{\"1\":{\"0\":0}}}"],"ok":{"a":"x","constructor":{},"length":{"1":{"0":0}}}}
+{"fn":"safeJsonParse","args":["[\"abc\",{\"0\":{\"b\":\"abc\"},\"2\":1,\"prototype\":[{\"2\":{\"length\":1.1805916207174113e+21}},{\"constructor\":null,\"toString\":[\"abc\"]}]}]",{"protoPolicy":"preserve"}],"ok":["abc",{"0":{"b":"abc"},"2":1,"prototype":[{"2":{"length":1.1805916207174113e+21}},{"constructor":null,"toString":["abc"]}]}]}
+{"fn":"safeJsonParse","args":["[]",{"protoPolicy":"preserve"}],"ok":[]}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"d\":{\"a\":[{\"a.b\":{\"d\":false,\"length\":\"abc\"},\"b\":{},\"prototype\":{}},{},[1.1805916207174113e+21,{\"__proto__\":\"\",\"a\":1},{\"__proto__\":\"abc\",\"a\":false,\"d\":1.1805916207174113e+21}]]}}",{"protoPolicy":"preserve"}],"ok":{"d":{"a":[{"a.b":{"d":false,"length":"abc"},"b":{},"prototype":{}},{},[1.1805916207174113e+21,{"__proto__":"","a":1},{"__proto__":"abc","a":false,"d":1.1805916207174113e+21}]]}}}
+{"fn":"safeJsonParse","args":["false",{"protoPolicy":"preserve"}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"2\":-1,\"a.b\":\"\"}"],"ok":{"2":-1,"a.b":""}}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"preserve"}],"ok":0}
+{"fn":"safeJsonParse","args":["[\"abc\",{\"c\":false}]"],"ok":["abc",{"c":false}]}
+{"fn":"safeJsonParse","args":["{\"b\":true}"],"ok":{"b":true}}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["1",{"protoPolicy":"reject"}],"ok":1}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"__proto__\":\"\",\"a\":{\"a\":{\"1\":\"x\",\"2\":null,\"c\":\"abc\"}}},\"a.b\":\"abc\",\"prototype\":[{\"0\":[\"x\",{\"b\":false}],\"__proto__\":\"\",\"constructor\":[]}]}"],"ok":{"__proto__":{"__proto__":"","a":{"a":{"1":"x","2":null,"c":"abc"}}},"a.b":"abc","prototype":[{"0":["x",{"b":false}],"__proto__":"","constructor":[]}]}}
+{"fn":"safeJsonParse","args":["true",{"protoPolicy":"reject"}],"ok":true}
+{"fn":"safeJsonParse","args":["{\"constructor\":-1,\"length\":null}",{"protoPolicy":"preserve"}],"ok":{"constructor":-1,"length":null}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"protoPolicy":"reject"}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"strip"}],"ok":0}
+{"fn":"safeJsonParse","args":["[]"],"ok":[]}
+{"fn":"safeJsonParse","args":["0",{"protoPolicy":"reject"}],"ok":0}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["{\"a\":0,\"c\":0,\"toString\":[]}",{"protoPolicy":"strip"}],"ok":{"a":0,"c":0,"toString":[]}}
+{"fn":"safeJsonParse","args":["{\"0\":[false],\"b\":{\"1\":{\"a\":{\"1\":1.5,\"length\":1.1805916207174113e+21},\"c\":{\"0\":[],\"__proto__\":1,\"d\":1.5}},\"constructor\":{\"a.b\":{\"__proto__\":{\"b\":0,\"d\":true}},\"b\":\"x\"},\"d\":0}}"],"ok":{"0":[false],"b":{"1":{"a":{"1":1.5,"length":1.1805916207174113e+21},"c":{"0":[],"__proto__":1,"d":1.5}},"constructor":{"a.b":{"__proto__":{"b":0,"d":true}},"b":"x"},"d":0}}}
+{"fn":"safeJsonParse","args":["{\"a.b\":{\"0\":-1,\"2\":1,\"prototype\":null}}"],"ok":{"a.b":{"0":-1,"2":1,"prototype":null}}}
+{"fn":"safeJsonParse","args":["1"],"ok":1}
+{"fn":"safeJsonParse","args":["{\"__proto__\":{\"2\":{\"prototype\":{\"prototype\":null,\"toString\":{\"length\":0}}},\"b\":false,\"length\":1}}"],"ok":{"__proto__":{"2":{"prototype":{"prototype":null,"toString":{"length":0}}},"b":false,"length":1}}}
+{"fn":"safeJsonParse","args":["{\"d\":{\"__proto__\":{\"a.b\":{\"a\":{\"b\":\"\",\"constructor\":1.1805916207174113e+21}}},\"b\":\"\"},\"prototype\":\"\"}"],"ok":{"d":{"__proto__":{"a.b":{"a":{"b":"","constructor":1.1805916207174113e+21}}},"b":""},"prototype":""}}
+{"fn":"safeJsonParse","args":["[0]",{"protoPolicy":"preserve"}],"ok":[0]}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":2}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"a\":[{},false,false],\"c\":\"abc\",\"d\":[0,[{},{\"a\":{},\"c\":{\"b\":-1,\"d\":\"abc\",\"e\":0}}]]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":4}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"c\":1}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":0,\"d\":1}",{"maxDepth":1}],"ok":{"a":0,"d":1}}
+{"fn":"safeJsonParse","args":["{\"b\":{\"b\":{\"a\":false,\"c\":{\"b\":-1,\"c\":{}}},\"c\":[[],[]]}}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":3}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"d\":0}",{"maxDepth":1}],"ok":{"d":0}}
+{"fn":"safeJsonParse","args":["[{\"d\":{\"a\":{\"d\":{\"b\":0},\"e\":1},\"b\":{\"b\":null},\"d\":0}},{\"a\":true,\"d\":null},[[null,{}],1.1805916207174113e+21]]",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"b\":1}",{"maxDepth":1}],"ok":{"b":1}}
+{"fn":"safeJsonParse","args":["[-1]",{"maxDepth":4}],"ok":[-1]}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":3}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["{\"d\":[]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":1}],"ok":null}
+{"fn":"safeJsonParse","args":["[{\"d\":{},\"e\":null},{\"a\":1,\"c\":false}]",{"maxDepth":3}],"ok":[{"d":{},"e":null},{"a":1,"c":false}]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["[0,1,{\"c\":0,\"d\":0}]",{"maxDepth":4}],"ok":[0,1,{"c":0,"d":0}]}
+{"fn":"safeJsonParse","args":["[[],{\"d\":{},\"e\":{\"a\":{\"c\":true},\"e\":{\"d\":{\"c\":1.5,\"e\":0}}}}]",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":2}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["[true,\"abc\"]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[\"\",1],\"x\"]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[{\"e\":1.1805916207174113e+21}],\"b\":{\"e\":[[[\"x\"],[1.1805916207174113e+21,null,1.5]],{}]}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":3}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"a\":{\"e\":false},\"b\":{\"a\":[{\"b\":null,\"c\":null}],\"c\":{\"c\":{\"c\":\"x\"}}},\"e\":[0,{\"b\":1.1805916207174113e+21,\"e\":{\"e\":null}},[]]}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["[0,{}]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":1}],"ok":"x"}
+{"fn":"safeJsonParse","args":["{\"c\":null,\"d\":[{},\"x\",1.5],\"e\":{}}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":0}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"d\":[]}",{"maxDepth":4}],"ok":{"d":[]}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[{\"b\":[[{\"a\":null,\"d\":\"\"},{\"b\":null},1.1805916207174113e+21],{\"c\":{\"b\":1.1805916207174113e+21,\"c\":null}}],\"e\":{\"d\":1.5,\"e\":false}},[0]]",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":1}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"c\":{\"b\":{},\"d\":0}}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":0}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["{\"c\":[\"\"],\"d\":true}",{"maxDepth":4}],"ok":{"c":[""],"d":true}}
+{"fn":"safeJsonParse","args":["{\"b\":[],\"d\":\"\"}",{"maxDepth":3}],"ok":{"b":[],"d":""}}
+{"fn":"safeJsonParse","args":["[1.5]",{"maxDepth":1}],"ok":[1.5]}
+{"fn":"safeJsonParse","args":["{\"d\":[[[{\"b\":-1,\"c\":1.1805916207174113e+21},{},\"\"]],1.1805916207174113e+21]}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":1,\"d\":[false,-1],\"e\":[[[[1.1805916207174113e+21,-1],0,0]]]}",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"e\":{\"a\":[null,{\"b\":{\"c\":1,\"d\":true},\"d\":1},\"x\"],\"d\":{\"c\":1,\"e\":[]}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[{},false]",{"maxDepth":4}],"ok":[{},false]}
+{"fn":"safeJsonParse","args":["{\"a\":1,\"d\":\"x\"}",{"maxDepth":2}],"ok":{"a":1,"d":"x"}}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":0}],"ok":false}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":1}],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":0}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"d\":-1,\"e\":\"x\"}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":1}],"ok":""}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":0}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"c\":[[null,1.5]]}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[\"x\"],\"b\":[0,{}],\"d\":{\"e\":{\"b\":[],\"d\":{\"b\":false,\"c\":1.5,\"e\":[1.5,1.5]}}}}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"b\":0,\"d\":[],\"e\":[false]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[1.5],[{},0,1],\"abc\"]",{"maxDepth":4}],"ok":[[1.5],[{},0,1],"abc"]}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":1}],"ok":null}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":2}],"ok":"x"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":3}],"ok":[]}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":3}],"ok":""}
+{"fn":"safeJsonParse","args":["{\"a\":[],\"b\":{\"a\":{\"c\":{\"b\":1}}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":1}],"ok":1}
+{"fn":"safeJsonParse","args":["{\"c\":1}",{"maxDepth":2}],"ok":{"c":1}}
+{"fn":"safeJsonParse","args":["{\"e\":{\"a\":{},\"c\":-1,\"e\":1}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[false]",{"maxDepth":4}],"ok":[false]}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":3}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"c\":1.1805916207174113e+21}",{"maxDepth":2}],"ok":{"c":1.1805916207174113e+21}}
+{"fn":"safeJsonParse","args":["{\"b\":{\"b\":{\"d\":[\"\"]}}}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"b\":{\"c\":{}}}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":0}],"ok":0}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["[false,null,\"abc\"]",{"maxDepth":4}],"ok":[false,null,"abc"]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":0}],"ok":""}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["[true]",{"maxDepth":1}],"ok":[true]}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":0}],"ok":""}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["[1.1805916207174113e+21]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":0}],"ok":false}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":4}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"c\":false}",{"maxDepth":4}],"ok":{"c":false}}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":4}],"ok":1}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":4}],"ok":"x"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"a\":false,\"e\":[{\"b\":null}]},\"b\":{},\"d\":1}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"c\":null,\"e\":1.1805916207174113e+21},\"c\":{},\"d\":[0,[{},{\"a\":{\"a\":\"x\",\"d\":1.1805916207174113e+21,\"e\":0}}]]}",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":2}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":2}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"b\":1,\"d\":[false,{},{}]}",{"maxDepth":3}],"ok":{"b":1,"d":[false,{},{}]}}
+{"fn":"safeJsonParse","args":["{\"c\":-1,\"e\":1}",{"maxDepth":2}],"ok":{"c":-1,"e":1}}
+{"fn":"safeJsonParse","args":["[\"\",\"\",{\"c\":{\"c\":\"x\",\"d\":1}}]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[{\"a\":{\"d\":{\"a\":{\"a\":0,\"b\":0,\"d\":null},\"b\":[]},\"e\":1.5},\"c\":[[[]],{\"d\":0},{\"d\":{},\"e\":null}]}]",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"c\":{},\"d\":[0]}",{"maxDepth":3}],"ok":{"c":{},"d":[0]}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["[1.1805916207174113e+21,{}]",{"maxDepth":3}],"ok":[1.1805916207174113e+21,{}]}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":0}],"ok":"x"}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":3}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["[[],1.1805916207174113e+21]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":3}],"ok":1}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":2}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":3}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"a\":{\"a\":\"\",\"b\":{}},\"b\":{\"b\":[{\"a\":\"\"},-1,{\"a\":null,\"d\":{\"b\":1.1805916207174113e+21,\"c\":\"abc\",\"d\":-1},\"e\":{}}]},\"d\":[]}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"a\":{}},\"b\":0}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"d\":{\"b\":{\"c\":{}},\"d\":[1]},\"e\":1}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[],{\"b\":{\"e\":1}}]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":2}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["[1.5,1.5]",{"maxDepth":4}],"ok":[1.5,1.5]}
+{"fn":"safeJsonParse","args":["[{},\"\"]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[0,false,true]",{"maxDepth":4}],"ok":[0,false,true]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"c\":\"\",\"d\":[0]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":0}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"c\":{}}",{"maxDepth":3}],"ok":{"c":{}}}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":0}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{\"a\":{\"d\":{\"d\":0,\"e\":{\"c\":{}}}},\"d\":null}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":0}],"ok":"x"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["[-1]",{"maxDepth":3}],"ok":[-1]}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":2}],"ok":null}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":2}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"a\":{\"a\":{\"d\":0,\"e\":1.1805916207174113e+21},\"b\":{},\"c\":[[{\"a\":\"\",\"c\":null,\"d\":0},{\"d\":-1,\"e\":\"\"},\"x\"],[{\"a\":1},{\"c\":null},{\"b\":1.5,\"d\":0}],[{},{\"a\":\"\"},{}]]},\"e\":1}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":4}],"ok":false}
+{"fn":"safeJsonParse","args":["[true,{},{}]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":2}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[1.1805916207174113e+21,[{\"a\":0,\"e\":{}},{\"b\":1.1805916207174113e+21,\"c\":0,\"e\":{\"a\":{\"a\":false,\"c\":null}}},{}],{}]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":1}],"ok":true}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"c\":{\"e\":{}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":0}],"ok":0}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":1}],"ok":0}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":4}],"ok":true}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"e\":1.5}",{"maxDepth":2}],"ok":{"e":1.5}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":1}],"ok":{}}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[1]]",{"maxDepth":2}],"ok":[[1]]}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["[[],[0]]",{"maxDepth":4}],"ok":[[],[0]]}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":1}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"d\":{\"b\":[{\"b\":{\"c\":null,\"d\":-1}},1,[]],\"e\":false}}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"a\":{},\"b\":1.1805916207174113e+21}}",{"maxDepth":4}],"ok":{"a":{"a":{},"b":1.1805916207174113e+21}}}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"e\":\"abc\"}",{"maxDepth":2}],"ok":{"e":"abc"}}
+{"fn":"safeJsonParse","args":["[false]",{"maxDepth":4}],"ok":[false]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["[1,\"x\"]",{"maxDepth":1}],"ok":[1,"x"]}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":4}],"ok":true}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":2}],"ok":""}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":3}],"ok":true}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":2}],"ok":false}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":1}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":3}],"ok":true}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":4}],"ok":true}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":1}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":1}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":4}],"ok":true}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"d\":0,\"e\":0}",{"maxDepth":3}],"ok":{"d":0,"e":0}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":0,\"b\":1,\"d\":0}",{"maxDepth":1}],"ok":{"a":0,"b":1,"d":0}}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":2}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{\"b\":\"x\"}",{"maxDepth":3}],"ok":{"b":"x"}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":3}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["[\"\",{\"d\":\"abc\"},-1]",{"maxDepth":2}],"ok":["",{"d":"abc"},-1]}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":4}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":2}],"ok":"x"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"b\":[-1],\"e\":true}",{"maxDepth":2}],"ok":{"b":[-1],"e":true}}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":2}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"b\":{\"b\":{},\"e\":null},\"c\":{}}",{"maxDepth":4}],"ok":{"b":{"b":{},"e":null},"c":{}}}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":1}],"ok":1.5}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":4}],"ok":""}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"d\":[],\"e\":null}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":1}],"ok":0}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":3}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["[{\"a\":{\"b\":null,\"d\":{\"c\":{\"e\":\"\"},\"e\":{}}},\"e\":{}}]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":1}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"d\":-1}",{"maxDepth":3}],"ok":{"d":-1}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":0}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":3}],"ok":1}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":3}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[{\"e\":{}},-1]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"b\":{\"b\":{\"a\":1.1805916207174113e+21,\"b\":\"\",\"d\":\"x\"}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[-1,1.1805916207174113e+21]",{"maxDepth":4}],"ok":[-1,1.1805916207174113e+21]}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":1}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["[{\"c\":[false,{},\"\"]},[{\"d\":1.1805916207174113e+21}],[{},[],[{\"a\":[null,1.1805916207174113e+21,1.1805916207174113e+21],\"c\":false,\"d\":-1},0,\"\"]]]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":\"abc\",\"c\":0}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"b\":{\"a\":[],\"d\":{}}}",{"maxDepth":4}],"ok":{"b":{"a":[],"d":{}}}}
+{"fn":"safeJsonParse","args":["{\"c\":[{\"e\":{}}]}",{"maxDepth":4}],"ok":{"c":[{"e":{}}]}}
+{"fn":"safeJsonParse","args":["[{}]",{"maxDepth":2}],"ok":[{}]}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":4}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"b\":{\"e\":{\"d\":[null],\"e\":{\"a\":{\"a\":null,\"b\":1.1805916207174113e+21},\"e\":{\"d\":1.5,\"e\":null}}}},\"d\":1.1805916207174113e+21}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":3}],"ok":1.5}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":1}],"ok":true}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":0}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["[{\"b\":\"\",\"d\":false},[0,{\"a\":{},\"e\":true},{\"a\":[],\"d\":null,\"e\":[]}]]",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":4}],"ok":false}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":2}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["[null,null,[{},{\"d\":{},\"e\":{\"d\":{\"a\":null,\"e\":\"x\"},\"e\":null}}]]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[1]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[-1,{\"d\":[[],1.1805916207174113e+21,[-1,\"x\"]]}]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"c\":{\"d\":[]}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":1}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["[{},{}]",{"maxDepth":4}],"ok":[{},{}]}
+{"fn":"safeJsonParse","args":["[1.5,0]",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":4}],"ok":[]}
+{"fn":"safeJsonParse","args":["[{\"e\":0},false,{\"b\":{\"e\":{\"c\":{\"d\":\"x\",\"e\":1.5},\"e\":[1]}},\"c\":{\"b\":[\"\",{\"e\":1},true],\"e\":{\"b\":-1}}}]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[],-1]",{"maxDepth":3}],"ok":[[],-1]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"a\":1.5,\"b\":{\"c\":{\"a\":[{\"c\":0,\"d\":null},[]]},\"d\":1}}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":1}],"ok":null}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":0}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"a\":1,\"c\":\"\"}",{"maxDepth":3}],"ok":{"a":1,"c":""}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["[{\"b\":{\"e\":{}},\"d\":null,\"e\":{\"b\":[]}},true,[{\"a\":1,\"c\":0},[],{\"a\":[-1],\"d\":[{\"a\":1.1805916207174113e+21,\"d\":null},{\"c\":1},{}],\"e\":1.1805916207174113e+21}]]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["[-1,-1]",{"maxDepth":1}],"ok":[-1,-1]}
+{"fn":"safeJsonParse","args":["[{\"b\":{\"d\":[[]]},\"d\":[true,1.1805916207174113e+21]}]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":3}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"b\":[{},-1],\"e\":{\"a\":{}}}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"d\":{\"a\":null,\"e\":0},\"e\":{\"b\":[1.5]}}}",{"maxDepth":4}],"ok":{"a":{"d":{"a":null,"e":0},"e":{"b":[1.5]}}}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":0}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["[{},{\"c\":{\"e\":0}},[{\"a\":\"abc\",\"b\":[],\"e\":0},false,1]]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":3}],"ok":""}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":2}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"a\":[\"\",{\"a\":[]}]}",{"maxDepth":4}],"ok":{"a":["",{"a":[]}]}}
+{"fn":"safeJsonParse","args":["{\"b\":[{\"a\":{},\"b\":1.5,\"c\":{\"a\":true,\"b\":[1],\"c\":-1}},[[],0,{\"b\":1.5}]]}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":2}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"b\":[[]]}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":1}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"c\":{\"c\":[\"\",{\"b\":{\"d\":0,\"e\":1},\"c\":1}]},\"d\":1.5,\"e\":[{\"d\":true}]}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[1.1805916207174113e+21],{\"b\":\"\",\"c\":{\"a\":{},\"e\":{\"a\":{\"a\":1},\"c\":{\"a\":1.1805916207174113e+21},\"e\":[-1,\"\",\"x\"]}},\"e\":{\"a\":\"\",\"e\":[{\"a\":\"x\",\"d\":-1}]}}]",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"b\":1,\"e\":false}",{"maxDepth":1}],"ok":{"b":1,"e":false}}
+{"fn":"safeJsonParse","args":["\"x\"",{"maxDepth":3}],"ok":"x"}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":0}],"ok":true}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":4}],"ok":1}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":1}],"ok":1.5}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["1.5",{"maxDepth":0}],"ok":1.5}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":3}],"ok":[]}
+{"fn":"safeJsonParse","args":["[[-1,null]]",{"maxDepth":4}],"ok":[[-1,null]]}
+{"fn":"safeJsonParse","args":["[{\"e\":true},{\"e\":{\"b\":[{\"b\":0}]}}]",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{\"c\":0,\"d\":true},\"c\":{\"c\":{\"d\":0}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[[[],1],{\"e\":1.5}]",{"maxDepth":4}],"ok":[[[],1],{"e":1.5}]}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":0}],"ok":null}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":3}],"ok":[]}
+{"fn":"safeJsonParse","args":["{\"c\":{\"b\":null},\"d\":null}",{"maxDepth":4}],"ok":{"c":{"b":null},"d":null}}
+{"fn":"safeJsonParse","args":["{\"b\":[],\"e\":{\"d\":null}}",{"maxDepth":3}],"ok":{"b":[],"e":{"d":null}}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":2}],"ok":{}}
+{"fn":"safeJsonParse","args":["{\"a\":{\"c\":[null]},\"d\":true}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":3}],"ok":null}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["{\"c\":null}",{"maxDepth":3}],"ok":{"c":null}}
+{"fn":"safeJsonParse","args":["{\"b\":[{}]}",{"maxDepth":4}],"ok":{"b":[{}]}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["[-1]",{"maxDepth":1}],"ok":[-1]}
+{"fn":"safeJsonParse","args":["{\"b\":1,\"c\":[]}",{"maxDepth":4}],"ok":{"b":1,"c":[]}}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":2}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":0}],"ok":false}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":0}],"ok":-1}
+{"fn":"safeJsonParse","args":["[{\"d\":{\"b\":{\"d\":\"\"},\"c\":{\"b\":{\"c\":1},\"d\":{\"a\":1,\"c\":null}}}},[{\"a\":true,\"e\":{}},null]]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"d\":{}}",{"maxDepth":4}],"ok":{"d":{}}}
+{"fn":"safeJsonParse","args":["[null,null,{}]",{"maxDepth":4}],"ok":[null,null,{}]}
+{"fn":"safeJsonParse","args":["{\"a\":[false],\"b\":{\"c\":1.5,\"e\":1.5},\"c\":{\"c\":true}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"c\":{\"e\":[\"\",\"\"]},\"d\":0}",{"maxDepth":4}],"ok":{"c":{"e":["",""]},"d":0}}
+{"fn":"safeJsonParse","args":["{\"e\":{}}",{"maxDepth":2}],"ok":{"e":{}}}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":3}],"ok":1}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":1}],"ok":0}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["[\"\"]",{"maxDepth":4}],"ok":[""]}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":4}],"ok":""}
+{"fn":"safeJsonParse","args":["[{},-1]",{"maxDepth":3}],"ok":[{},-1]}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"b\":[]}",{"maxDepth":2}],"ok":{"b":[]}}
+{"fn":"safeJsonParse","args":["{\"a\":0}",{"maxDepth":4}],"ok":{"a":0}}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":3}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":1}],"ok":false}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["{\"a\":[0,[]],\"b\":\"abc\",\"c\":{\"a\":{},\"b\":1.5,\"c\":true}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[null,1],\"d\":1.5,\"e\":true}",{"maxDepth":2}],"ok":{"a":[null,1],"d":1.5,"e":true}}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":3}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":3}],"ok":""}
+{"fn":"safeJsonParse","args":["[1.5,\"\"]",{"maxDepth":4}],"ok":[1.5,""]}
+{"fn":"safeJsonParse","args":["{\"b\":\"\",\"c\":[]}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"e\":{\"e\":0}}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":2}],"ok":[]}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":3}],"ok":{}}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":0}],"ok":true}
+{"fn":"safeJsonParse","args":["true",{"maxDepth":1}],"ok":true}
+{"fn":"safeJsonParse","args":["{\"b\":{\"a\":{\"d\":{\"a\":{\"e\":-1},\"c\":[]}},\"d\":true},\"d\":{\"a\":[{}]}}",{"maxDepth":3}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":1}],"ok":-1}
+{"fn":"safeJsonParse","args":["{\"c\":true}",{"maxDepth":3}],"ok":{"c":true}}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":0}],"ok":1}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null",{"maxDepth":4}],"ok":null}
+{"fn":"safeJsonParse","args":["[{\"a\":[]}]",{"maxDepth":4}],"ok":[{"a":[]}]}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"b\":null}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":2}],"ok":1}
+{"fn":"safeJsonParse","args":["{\"c\":null}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["1.1805916207174113e+21",{"maxDepth":3}],"ok":1.1805916207174113e+21}
+{"fn":"safeJsonParse","args":["{\"e\":{\"c\":{\"a\":{},\"b\":{\"c\":\"abc\"}},\"d\":\"abc\"}}",{"maxDepth":4}],"ok":{"e":{"c":{"a":{},"b":{"c":"abc"}},"d":"abc"}}}
+{"fn":"safeJsonParse","args":["{\"c\":\"abc\",\"d\":{\"c\":\"x\",\"e\":{\"b\":{}}}}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":0}],"ok":0}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":0}],"ok":false}
+{"fn":"safeJsonParse","args":["{\"a\":[0,\"\",-1],\"b\":1}",{"maxDepth":2}],"ok":{"a":[0,"",-1],"b":1}}
+{"fn":"safeJsonParse","args":["{\"c\":{},\"d\":true}",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":1}],"ok":[]}
+{"fn":"safeJsonParse","args":["\"abc\"",{"maxDepth":4}],"ok":"abc"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["-1",{"maxDepth":0}],"ok":-1}
+{"fn":"safeJsonParse","args":["[{\"b\":\"abc\",\"c\":[{\"d\":0},-1,-1]},[[]],null]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":4}],"ok":0}
+{"fn":"safeJsonParse","args":["[{\"b\":[{},\"x\"],\"e\":{\"b\":\"\",\"c\":null}},{\"d\":true,\"e\":1}]",{"maxDepth":4}],"ok":[{"b":[{},"x"],"e":{"b":"","c":null}},{"d":true,"e":1}]}
+{"fn":"safeJsonParse","args":["[]",{"maxDepth":3}],"ok":[]}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["{}",{"maxDepth":4}],"ok":{}}
+{"fn":"safeJsonParse","args":["\"\"",{"maxDepth":0}],"ok":""}
+{"fn":"safeJsonParse","args":["1",{"maxDepth":3}],"ok":1}
+{"fn":"safeJsonParse","args":["[[{\"a\":null,\"b\":0},{\"a\":[{\"e\":null},{},{}],\"b\":1.1805916207174113e+21,\"d\":1.1805916207174113e+21}]]",{"maxDepth":4}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":[-1,{\"b\":{},\"d\":1.5,\"e\":{\"e\":0}}],\"e\":0}",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["[0,{\"b\":1,\"c\":{\"c\":{\"e\":1.5}},\"e\":{\"c\":0,\"e\":{\"c\":{\"d\":\"x\",\"e\":\"abc\"},\"d\":\"abc\"}}}]",{"maxDepth":2}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"a\":{},\"d\":{\"a\":0,\"c\":null},\"e\":{\"c\":{\"a\":\"abc\",\"c\":-1,\"e\":null}}}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["{\"d\":[{},{},\"abc\"],\"e\":-1}",{"maxDepth":0}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["false",{"maxDepth":3}],"ok":false}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":2}],"ok":0}
+{"fn":"safeJsonParse","args":["0",{"maxDepth":3}],"ok":0}
+{"fn":"safeJsonParse","args":["[[],1.5]",{"maxDepth":1}],"error":"JSON nesting depth exceeds maxDepth","error_type":"RangeError","code":"ERR_OUT_OF_RANGE"}
+{"fn":"safeJsonParse","args":["null],a-a"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":[".-"],"error":"Unexpected token '.', \".-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null["],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" null"],"ok":null}
+{"fn":"safeJsonParse","args":["a:"],"error":"Unexpected token 'a', \"a:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e}\"1 ]"],"error":"Unexpected token 'e', \"e}\"1 ]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e:"],"error":"Unexpected token 'e', \"e:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",]}[,\".e"],"error":"Unexpected token ',', \",]}[,\".e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e-[\"\" "],"error":"Unexpected token 'e', \"e-[\"\" \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]1]e"],"error":"Unexpected token ']', \"]1]e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]"],"error":"Unexpected token ']', \"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1a[.{}"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a  [}- "],"error":"Unexpected token 'a', \"a  [}- \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-e:}]e:"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\".11:1a"],"error":"Unterminated string in JSON at position 7 (line 1 column 8)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1\","],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" .\""],"error":"Unexpected token '.', \" .\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" a{truea-"],"error":"Unexpected token 'a', \" a{truea-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["--[,"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truenull]"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":}[-"],"error":"Unexpected token ':', \":}[-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true[aa]-"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["["],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" ,}."],"error":"Unexpected token ',', \" ,}.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1null1.:{"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true-["],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truenull[,\" "],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"]a"],"error":"Unterminated string in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",true1[a"],"error":"Unexpected token ',', \",true1[a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]null{ "],"error":"Unexpected token ']', \"]null{ \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[","],"error":"Unexpected token ',', \",\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{::"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null]null"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":[":."],"error":"Unexpected token ':', \":.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]-[{"],"error":"Unexpected token ']', \"]-[{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1-}null"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1:enull"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[a]true"],"error":"Unexpected token 'a', \"[a]true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",.{{[}{"],"error":"Unexpected token ',', \",.{{[}{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null.true.,[e"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[{\"]:1true["],"error":"Unterminated string in JSON at position 11 (line 1 column 12)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{e\":a["],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]:1enull1 \""],"error":"Unexpected token ']', \"]:1enull1 \"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"{\",truee}"],"error":"Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["--["],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{]]-"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null[true,"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e:}1"],"error":"Unexpected token 'e', \"e:}1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{-1a.["],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\""],"error":"Unterminated string in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-a{[null"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[-}-,"],"error":"No number after minus sign in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[:1"],"error":"Unexpected token ':', \"[:1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a-truee"],"error":"Unexpected token 'a', \"a-truee\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":{1: "],"error":"Unexpected token ':', \":{1: \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}1 "],"error":"Unexpected token '}', \"}1 \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]null"],"error":"Unexpected token ']', \"]null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":.-,"],"error":"Unexpected token ':', \":.-,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}]true]:{"],"error":"Unexpected token '}', \"}]true]:{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[trueea"],"error":"Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]\"a[\"null11"],"error":"Unexpected token ']', \"]\"a[\"null11\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["aa1}a-"],"error":"Unexpected token 'a', \"aa1}a-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\""],"error":"Unterminated string in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[a-null"],"error":"Unexpected token 'a', \"[a-null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{}-null"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":"],"error":"Unexpected token ':', \":\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",],{[true"],"error":"Unexpected token ',', \",],{[true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\""],"error":"Unterminated string in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null-enull"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[","],"error":"Unexpected token ',', \",\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[\"{,1  "],"error":"Unterminated string in JSON at position 7 (line 1 column 8)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null[\""],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}-]{"],"error":"Unexpected token '}', \"}-]{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null1] ea-a"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":.,"],"error":"Unexpected token ':', \":.,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\" }true-"],"error":"Unterminated string in JSON at position 8 (line 1 column 9)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[-:truenullanull."],"error":"No number after minus sign in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".}{[-::a"],"error":"Unexpected token '.', \".}{[-::a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":\"{-true\"["],"error":"Unexpected token ':', \":\"{-true\"[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[ ]1"],"error":"Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}{a}a1"],"error":"Unexpected token '}', \"}{a}a1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["atruea \"anull:"],"error":"Unexpected token 'a', \"atruea \"anull:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{.[true"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1atruenull}--,"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".}-a1"],"error":"Unexpected token '.', \".}-a1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1} "],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a}"],"error":"Unexpected token 'a', \"a}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truetruea1"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1,a"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]]"],"error":"Unexpected token ']', \"]]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a1]:.true"],"error":"Unexpected token 'a', \"a1]:.true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true: "],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{true [1:1"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".}1\".1null"],"error":"Unexpected token '.', \".}1\".1null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":}null"],"error":"Unexpected token ':', \":}null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a"],"error":"Unexpected token 'a', \"a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["ea."],"error":"Unexpected token 'e', \"ea.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a ],truetrue"],"error":"Unexpected token 'a', \"a ],truetrue\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a-a--nulltrue"],"error":"Unexpected token 'a', \"a-a--nulltrue\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"}a}"],"error":"Unterminated string in JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":e{\"e"],"error":"Unexpected token ':', \":e{\"e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1[:,,]"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[}{][e,["],"error":"Unexpected token '}', \"[}{][e,[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".:\"-}.\"}"],"error":"Unexpected token '.', \".:\"-}.\"}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null-:"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":."],"error":"Unexpected token ':', \":.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true1"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null1 \"\"null"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e"],"error":"Unexpected token 'e', \"e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]"],"error":"Unexpected token ']', \"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true-}a\"]"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}ee"],"error":"Unexpected token '}', \"}ee\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true][.null"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{\":"],"error":"Unterminated string in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e.,true"],"error":"Unexpected token 'e', \"e.,true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" 1]-["],"error":"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[null "],"error":"Expected ',' or ']' after array element in JSON at position 6 (line 1 column 7)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]etrue:[."],"error":"Unexpected token ']', \"]etrue:[.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}["],"error":"Unexpected token '}', \"}[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",{-]e"],"error":"Unexpected token ',', \",{-]e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{}-"],"error":"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" \"11 :"],"error":"Unterminated string in JSON at position 6 (line 1 column 7)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"null1"],"error":"Unterminated string in JSON at position 6 (line 1 column 7)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["::true\"{}"],"error":"Unexpected token ':', \"::true\"{}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"}]"],"error":"Unterminated string in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":,a].\"e"],"error":"Unexpected token ':', \":,a].\"e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1]\"1a"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null]e{{ "],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[{nullnull-,true["],"error":"Expected property name or '}' in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["][e.[,"],"error":"Unexpected token ']', \"][e.[,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".\"]"],"error":"Unexpected token '.', \".\"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truenull 1:]1a"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truea"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1}{"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{]]"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]]null {}true"],"error":"Unexpected token ']', \"]]null {}true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["atrue"],"error":"Unexpected token 'a', \"atrue\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truee{{e"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e,{e]{-"],"error":"Unexpected token 'e', \"e,{e]{-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]a"],"error":"Unexpected token ']', \"]a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":}a,"],"error":"Unexpected token ':', \":}a,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{a] a"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":"],"error":"Unexpected token ':', \":\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"a:-}\":"],"error":"Unexpected non-whitespace character after JSON at position 6 (line 1 column 7)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true]"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{,,["],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}"],"error":"Unexpected token '}', \"}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1{null:]"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["::"],"error":"Unexpected token ':', \"::\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" [true["],"error":"Expected ',' or ']' after array element in JSON at position 6 (line 1 column 7)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["."],"error":"Unexpected token '.', \".\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["--"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{nulle"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e. [a]e"],"error":"Unexpected token 'e', \"e. [a]e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-\""],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["aee ,"],"error":"Unexpected token 'a', \"aee ,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[a1"],"error":"Unexpected token 'a', \"[a1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["  "],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[.true1etrue}e"],"error":"Unexpected token '.', \"[.true1etrue}e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".true[[1{nulle"],"error":"Unexpected token '.', \".true[[1{nulle\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null."],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"a[true"],"error":"Unterminated string in JSON at position 7 (line 1 column 8)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[[1\"}"],"error":"Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}}a\""],"error":"Unexpected token '}', \"}}a\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[[\"1e:{"],"error":"Unterminated string in JSON at position 7 (line 1 column 8)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["aatrue"],"error":"Unexpected token 'a', \"aatrue\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a1"],"error":"Unexpected token 'a', \"a1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[", }"],"error":"Unexpected token ',', \", }\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]]anull-"],"error":"Unexpected token ']', \"]]anull-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null}null "],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["-true,[}"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1e: true[\"null"],"error":"Exponent part is missing a number in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a:"],"error":"Unexpected token 'a', \"a:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e ,"],"error":"Unexpected token 'e', \"e ,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":null}"],"error":"Unexpected token ':', \":null}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]:]1null"],"error":"Unexpected token ']', \"]:]1null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1ea1truetrue"],"error":"Exponent part is missing a number in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":{[] ,true{"],"error":"Unexpected token ':', \":{[] ,true{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a{:null-ee"],"error":"Unexpected token 'a', \"a{:null-ee\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]\"-."],"error":"Unexpected token ']', \"]\"-.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e:a"],"error":"Unexpected token 'e', \"e:a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[a"],"error":"Unexpected token 'a', \"[a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]1null,"],"error":"Unexpected token ']', \"]1null,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1\"a}-["],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a"],"error":"Unexpected token 'a', \"a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":[":{"],"error":"Unexpected token ':', \":{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}:a]"],"error":"Unexpected token '}', \"}:a]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":]]"],"error":"Unexpected token ':', \":]]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-true"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truetrue-} \" "],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[","],"error":"Unexpected token ',', \",\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null{a1,]"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a:null..}"],"error":"Unexpected token 'a', \"a:null..}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["--"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".,-"],"error":"Unexpected token '.', \".,-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["..].true-"],"error":"Unexpected token '.', \"..].true-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["eea} \""],"error":"Unexpected token 'e', \"eea} \"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":["\"a "],"error":"Unterminated string in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}:"],"error":"Unexpected token '}', \"}:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}"],"error":"Unexpected token '}', \"}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["][11,"],"error":"Unexpected token ']', \"][11,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}],"],"error":"Unexpected token '}', \"}],\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{truenull]e-"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":true1..["],"error":"Unexpected token ':', \":true1..[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]}null"],"error":"Unexpected token ']', \"]}null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]e.null1 ]}"],"error":"Unexpected token ']', \"]e.null1 ]}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" a\".,"],"error":"Unexpected token 'a', \" a\".,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[", "],"error":"Unexpected token ',', \", \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" }: {nullnull"],"error":"Unexpected token '}', \" }: {nullnull\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",]]]null}{"],"error":"Unexpected token ',', \",]]]null}{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]null "],"error":"Unexpected token ']', \"]null \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",[ :e"],"error":"Unexpected token ',', \",[ :e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":}\""],"error":"Unexpected token ':', \":}\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e["],"error":"Unexpected token 'e', \"e[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-]\"\"["],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[-"],"error":"No number after minus sign in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1}1:\"e:"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".{,1-{"],"error":"Unexpected token '.', \".{,1-{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["][,:null"],"error":"Unexpected token ']', \"][,:null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" "],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[}null,-,{e"],"error":"Unexpected token '}', \"[}null,-,{e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":nullnullnullnull-"],"error":"Unexpected token ':', \":nullnullnullnull-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":null]"],"error":"Unexpected token ':', \":null]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}e.{\""],"error":"Unexpected token '}', \"}e.{\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".]{]1true"],"error":"Unexpected token '.', \".]{]1true\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e}]["],"error":"Unexpected token 'e', \"e}][\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-[:e."],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}[ "],"error":"Unexpected token '}', \"}[ \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\" null{\""],"ok":" null{"}
+{"fn":"safeJsonParse","args":["\"{\"nulltrue-1"],"error":"Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}}}.],"],"error":"Unexpected token '}', \"}}}.],\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[a:1["],"error":"Unexpected token 'a', \"[a:1[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}null."],"error":"Unexpected token '}', \"}null.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":"],"error":"Unexpected token ':', \":\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["null."],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"\", \""],"error":"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"null"],"error":"Unterminated string in JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[-:].["],"error":"No number after minus sign in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[} enull]]["],"error":"Unexpected token '}', \"[} enull]][\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"true{a"],"error":"Unterminated string in JSON at position 7 (line 1 column 8)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" ae,:,-"],"error":"Unexpected token 'a', \" ae,:,-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e{:{}e.{"],"error":"Unexpected token 'e', \"e{:{}e.{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}a"],"error":"Unexpected token '}', \"}a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}{truenull\"e1:"],"error":"Unexpected token '}', \"}{truenull\"e1:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{e]]."],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{:a"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a:"],"error":"Unexpected token 'a', \"a:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}{:\"ea[null"],"error":"Unexpected token '}', \"}{:\"ea[null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".}.:.-null"],"error":"Unexpected token '.', \".}.:.-null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["."],"error":"Unexpected token '.', \".\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" ,"],"error":"Unexpected token ',', \" ,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".{}e}e[."],"error":"Unexpected token '.', \".{}e}e[.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true}nullnull"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["."],"error":"Unexpected token '.', \".\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".:1].true:{"],"error":"Unexpected token '.', \".:1].true:{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["enull:.[ "],"error":"Unexpected token 'e', \"enull:.[ \" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true{1 \".["],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true :nullenull "],"error":"Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a[, -true\""],"error":"Unexpected token 'a', \"a[, -true\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e\"]"],"error":"Unexpected token 'e', \"e\"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":-null}"],"error":"Unexpected token ':', \":-null}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]a]"],"error":"Unexpected token ']', \"]a]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-:e,{,etrue"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",[,[e["],"error":"Unexpected token ',', \",[,[e[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["nulltrue\"e}a"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}1, ]"],"error":"Unexpected token '}', \"}1, ]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truenull:,,"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1[ }"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}null"],"error":"Unexpected token '}', \"}null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".{ a"],"error":"Unexpected token '.', \".{ a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" nulla"],"error":"Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[{true}\"\""],"error":"Expected property name or '}' in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true[{]\"ea"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":,:."],"error":"Unexpected token ':', \":,:.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e{{1].true}"],"error":"Unexpected token 'e', \"e{{1].true}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",,-}"],"error":"Unexpected token ',', \",,-}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" e,{"],"error":"Unexpected token 'e', \" e,{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" :["],"error":"Unexpected token ':', \" :[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[[{true"],"error":"Expected property name or '}' in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["\"1]"],"error":"Unterminated string in JSON at position 3 (line 1 column 4)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]null"],"error":"Unexpected token ']', \"]null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",-"],"error":"Unexpected token ',', \",-\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["} :}a. null"],"error":"Unexpected token '}', \"} :}a. null\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["ea.a],["],"error":"Unexpected token 'e', \"ea.a],[\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}1\"\"[."],"error":"Unexpected token '}', \"}1\"\"[.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{true\",a"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[:ae"],"error":"Unexpected token ':', \"[:ae\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a]."],"error":"Unexpected token 'a', \"a].\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",:"],"error":"Unexpected token ',', \",:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["}null[1]:"],"error":"Unexpected token '}', \"}null[1]:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",]]]-e"],"error":"Unexpected token ',', \",]]]-e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",-1"],"error":"Unexpected token ',', \",-1\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a[nulle{"],"error":"Unexpected token 'a', \"a[nulle{\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["a"],"error":"Unexpected token 'a', \"a\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-{,:}.etrue"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1}true:a"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".11:nulla\"]"],"error":"Unexpected token '.', \".11:nulla\"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e"],"error":"Unexpected token 'e', \"e\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}1{1],a:"],"error":"Unexpected token '}', \"}1{1],a:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{ -"],"error":"Expected property name or '}' in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-]-["],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["."],"error":"Unexpected token '.', \".\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" 1"],"ok":1}
+{"fn":"safeJsonParse","args":["null}a}"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[1true\" -\""],"error":"Expected ',' or ']' after array element in JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}"],"error":"Unexpected token '}', \"}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1]1}1{aa"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1null\"e\""],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[true{}- ["],"error":"Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" true,{1]"],"error":"Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[",null.[e{.]"],"error":"Unexpected token ',', \",null.[e{.]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true.null"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["-}{"],"error":"No number after minus sign in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["e:"],"error":"Unexpected token 'e', \"e:\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[".[:truetrue"],"error":"Unexpected token '.', \".[:truetrue\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1}\"e,1,"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}"],"error":"Unexpected token '}', \"}\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["[},:true]["],"error":"Unexpected token '}', \"[},:true][\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[" "],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[":[\""],"error":"Unexpected token ':', \":[\"\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{.null{[true[]"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["ae],"],"error":"Unexpected token 'a', \"ae],\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["truee]"],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["]"],"error":"Unexpected token ']', \"]\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1---"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1null,}1 -null"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true{:atrue["],"error":"Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["}nulltrue."],"error":"Unexpected token '}', \"}nulltrue.\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["{,"],"error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["..]\",,"],"error":"Unexpected token '.', \"..]\",,\" is not valid JSON","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":[""],"error":"Unexpected end of JSON input","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["true"],"ok":true}
+{"fn":"safeJsonParse","args":["null"],"ok":null}
+{"fn":"safeJsonParse","args":[" 1true[1"],"error":"Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)","error_type":"SyntaxError"}
+{"fn":"safeJsonParse","args":["1:: 1,{"],"error":"Unexpected non-whitespace character after JSON at position 1 (line 1 column 2)","error_type":"SyntaxError"}
