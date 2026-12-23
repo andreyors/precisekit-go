@@ -170,14 +170,15 @@ func TestPunycode(t *testing.T) {
 		}
 	})
 	// integer writes delta as RFC 3492 does, which punyEncode refuses to do past 2^31-1.
-	integer := func(delta, bias int) string {
+	// An int64, because 2^31 does not fit the int of a 32-bit build.
+	integer := func(delta int64, bias int) string {
 		var out []byte
 		for k := base; ; k += base {
-			threshold := max(tMin, min(tMax, k-bias))
+			threshold := int64(max(tMin, min(tMax, k-bias)))
 			if delta < threshold {
-				return string(append(out, digit(delta)))
+				return string(append(out, digit(int(delta))))
 			}
-			out = append(out, digit(threshold+(delta-threshold)%(base-threshold)))
+			out = append(out, digit(int(threshold+(delta-threshold)%(base-threshold))))
 			delta = (delta - threshold) / (base - threshold)
 		}
 	}
