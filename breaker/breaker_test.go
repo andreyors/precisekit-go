@@ -261,3 +261,23 @@ func TestInvalidParity(t *testing.T) {
 		return err, true
 	})
 }
+
+func TestProbeFreedWhenClassifierPanics(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		options := breaker.Defaults()
+		options.ShouldRecordFailure = func(error) bool { panic("classify") }
+		b, err := breaker.New(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Trip()
+		time.Sleep(options.ResetTimeout)
+		func() {
+			defer func() { _ = recover() }()
+			_ = b.Do(t.Context(), func(context.Context) error { return errors.New("probe") })
+		}()
+		if err := b.Do(t.Context(), func(context.Context) error { return nil }); err != nil {
+			t.Errorf("next probe: %v, want it to run", err)
+		}
+	})
+}
