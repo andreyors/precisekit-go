@@ -14,6 +14,29 @@ import (
 	"github.com/andreyors/precisekit-go/errs"
 )
 
+// maxNesting is how deep encoding/json reads.
+const maxNesting = 10_000
+
+// nesting is the deepest level of brackets outside strings.
+func nesting(text string) (deepest int) {
+	depth, quoted := 0, false
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
+		case quoted && c == '\\':
+			i++
+		case c == '"':
+			quoted = !quoted
+		case quoted:
+		case c == '[' || c == '{':
+			depth++
+			deepest = max(deepest, depth)
+		case c == ']' || c == '}':
+			depth--
+		}
+	}
+	return deepest
+}
+
 // ProtoPolicy says what Parse does with the keys __proto__, constructor and prototype.
 type ProtoPolicy int
 
@@ -28,8 +51,8 @@ const (
 type Options struct {
 	// MaxBytes limits the length of the text; 0 means no limit.
 	MaxBytes int
-	// MaxDepth limits how deep objects and arrays nest; nil means no limit and 0 allows
-	// only a bare value.
+	// MaxDepth limits how deep objects and arrays nest; nil means no limit of its own and
+	// 0 allows only a bare value. Text nested deeper than 10000 is always out of range.
 	MaxDepth    *int
 	ProtoPolicy ProtoPolicy
 }
@@ -50,6 +73,9 @@ func Parse(text string, o Options) (any, error) {
 		return nil, fmt.Errorf("%w: JSON input exceeds MaxBytes", errs.ErrOutOfRange)
 	}
 	if !json.Valid([]byte(text)) {
+		if nesting(text) > maxNesting {
+			return nil, fmt.Errorf("%w: JSON nests deeper than %d", errs.ErrOutOfRange, maxNesting)
+		}
 		return nil, fmt.Errorf("%w: not a JSON value", errs.ErrInvalidFormat)
 	}
 	d := json.NewDecoder(strings.NewReader(text))
