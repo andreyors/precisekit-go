@@ -3,8 +3,10 @@ package numeric
 import (
 	"errors"
 	"math"
+	"math/big"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -67,6 +69,36 @@ func TestSafeConversions(t *testing.T) {
 	t.Run("given a zero mantissa, when converted safely, then an exponent digit is not an underflow", func(t *testing.T) {
 		if f, ok := SafeToNumber("0e5"); !ok || f != 0 {
 			t.Errorf("SafeToNumber = %v, %v", f, ok)
+		}
+	})
+}
+
+func TestLongText(t *testing.T) {
+	zeros := strings.Repeat("0", 600_100)
+	t.Run("given text longer than decimal.Parse reads, when converted to a float64, then its value decides", func(t *testing.T) {
+		for _, in := range []string{zeros + "1", "1." + zeros, "0." + zeros + "1e600101"} {
+			if got, err := ToNumber(in); err != nil || got != 1 {
+				t.Errorf("ToNumber(%.10q...) = %v, %v; want 1", in, got, err)
+			}
+			if got, ok := SafeToNumber(in); !ok || got != 1 {
+				t.Errorf("SafeToNumber(%.10q...) = %v, %v; want 1", in, got, ok)
+			}
+		}
+	})
+}
+
+func TestSafeToBigIntLong(t *testing.T) {
+	t.Run("given millions of digits, when read, then it takes far less than quadratic time", func(t *testing.T) {
+		text := "-" + strings.Repeat("9", 2_000_000)
+		start := time.Now()
+		n, ok := SafeToBigInt(text)
+		// Reading digit by digit takes over 12 s here, halving the text under 1 s.
+		if took := time.Since(start); took > 5*time.Second {
+			t.Errorf("took %v", took)
+		}
+		want := new(big.Int).Exp(big.NewInt(10), big.NewInt(2_000_000), nil)
+		if !ok || n.Cmp(want.Sub(big.NewInt(1), want)) != 0 {
+			t.Errorf("SafeToBigInt = %v bits, %v; want -(10^2000000-1)", n.BitLen(), ok)
 		}
 	})
 }
