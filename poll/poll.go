@@ -3,8 +3,13 @@ package poll
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jstimer"
+	"github.com/andreyors/precisekit-go/timing"
 )
 
 // Forever and Unbounded switch off the limits of Options.
@@ -23,8 +28,7 @@ type Options struct {
 
 // Defaults polls every 100 ms with no timeout and no limit on attempts.
 func Defaults() Options {
-	var r0_ Options
-	return r0_
+	return Options{Interval: 100 * time.Millisecond, Timeout: Forever, MaxAttempts: Unbounded}
 }
 
 // Until calls fn, numbering attempts from zero, until it reports done, and returns its
@@ -33,15 +37,82 @@ func Defaults() Options {
 // ctx is cancelled. With a timeout, fn runs in its own goroutine, which Until leaves behind
 // if the time is up, after cancelling its context.
 func Until[T any](ctx context.Context, options Options, fn func(ctx context.Context, attempt int) (value T, done bool, err error)) (T, error) {
-	var r0_ T
-	var r1_ error
-	return r0_, r1_
+	var zero T
+	if options.Timeout <= 0 || options.MaxAttempts < 1 || options.Interval < 0 {
+		return zero, fmt.Errorf("%w: Timeout and MaxAttempts must be positive and Interval non-negative", errs.ErrOutOfRange)
+	}
+	var deadline time.Time // zero without a timeout
+	if options.Timeout != Forever {
+		deadline = time.Now().Add(options.Timeout)
+	}
+	timedOut := fmt.Errorf("%w: polling timed out after %v", errs.ErrTimeout, options.Timeout)
+	for attempt := 0; ; attempt++ {
+		if ctx.Err() != nil {
+			return zero, context.Cause(ctx)
+		}
+		if !deadline.IsZero() && time.Until(deadline) <= 0 {
+			return zero, timedOut
+		}
+		value, done, err := call(ctx, deadline, attempt, fn, timedOut)
+		switch {
+		case err != nil:
+			return zero, err
+		case done:
+			return value, nil
+		case attempt >= options.MaxAttempts-1:
+			return zero, fmt.Errorf("%w: MaxAttempts (%d) exceeded before the condition was met", errs.ErrOutOfRange, options.MaxAttempts)
+		}
+		pause := options.Interval
+		if options.NextInterval != nil {
+			pause = options.NextInterval(attempt)
+		}
+		if pause < 0 {
+			return zero, fmt.Errorf("%w: interval must be non-negative, received %v", errs.ErrOutOfRange, pause)
+		}
+		if !deadline.IsZero() {
+			if remaining := time.Until(deadline); remaining <= 0 || pause >= remaining {
+				if remaining > 0 {
+					if err := timing.Wait(ctx, remaining); err != nil {
+						return zero, err
+					}
+				}
+				return zero, timedOut
+			}
+		}
+		if pause > 0 {
+			if err := timing.Wait(ctx, pause); err != nil {
+				return zero, err
+			}
+		}
+	}
 }
 
 // call runs one attempt, giving up at the deadline.
 func call[T any](ctx context.Context, deadline time.Time, attempt int, fn func(context.Context, int) (T, bool, error), timedOut error) (T, bool, error) {
-	var r0_ T
-	var r1_ bool
-	var r2_ error
-	return r0_, r1_, r2_
+	if deadline.IsZero() {
+		return fn(ctx, attempt)
+	}
+	var zero T
+	inner, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type result struct {
+		value T
+		done  bool
+		err   error
+	}
+	results := make(chan result, 1) // buffered, so an abandoned attempt can still finish
+	timer := time.NewTimer(jstimer.Delay(time.Until(deadline)))
+	defer timer.Stop()
+	go func() {
+		value, done, err := fn(inner, attempt)
+		results <- result{value, done, err}
+	}()
+	select {
+	case r := <-results:
+		return r.value, r.done, r.err
+	case <-timer.C:
+		return zero, false, timedOut
+	case <-ctx.Done():
+		return zero, false, context.Cause(ctx)
+	}
 }
