@@ -57,6 +57,11 @@ func TestPanicsCrashAtOnce(t *testing.T) {
 			seq, _ := stream.Map(ctx, panicking, 2, busy)
 			consume(seq)
 		},
+		"the source of Map while a call waits for its context": func(ctx context.Context) {
+			waiting := func(ctx context.Context, _, _ int) (int, error) { <-ctx.Done(); return 0, nil }
+			seq, _ := stream.Map(ctx, panicking, 2, waiting)
+			consume(seq)
+		},
 		"the source of Batch": func(ctx context.Context) {
 			seq, _ := stream.Batch(ctx, panicking, 1)
 			for _, err := range seq {
@@ -68,7 +73,13 @@ func TestPanicsCrashAtOnce(t *testing.T) {
 		},
 	}
 	if name := os.Getenv("PANIC_CASE"); name != "" {
-		synctest.Test(t, func(t *testing.T) { cases[name](t.Context()) })
+		synctest.Test(t, func(t *testing.T) {
+			go func() { // every case panics after one second
+				time.Sleep(time.Second + time.Millisecond)
+				fmt.Println("late")
+			}()
+			cases[name](t.Context())
+		})
 		return
 	}
 	for name := range cases {
@@ -76,7 +87,7 @@ func TestPanicsCrashAtOnce(t *testing.T) {
 			child := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestPanicsCrashAtOnce$")
 			child.Env = append(os.Environ(), "PANIC_CASE="+name)
 			out, err := child.CombinedOutput()
-			if err == nil || !strings.Contains(string(out), "panic: boom") || strings.Contains(string(out), "resumed") {
+			if err == nil || !strings.Contains(string(out), "panic: boom") || strings.Contains(string(out), "resumed") || strings.Contains(string(out), "late\n") {
 				// Renamed so that the red-green replay does not take it for a panic of this test.
 				t.Errorf("err = %v, output:\n%.600s", err, strings.ReplaceAll(string(out), "panic:", "child panicked:"))
 			}
