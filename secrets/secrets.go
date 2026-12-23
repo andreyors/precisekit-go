@@ -4,7 +4,17 @@
 // base64.RawURLEncoding and for UUIDv7 the uuid package.
 package secrets
 
-import ()
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"strings"
+
+	"github.com/andreyors/precisekit-go/errs"
+)
 
 // Encoding is the text form of bytes.
 type Encoding int
@@ -16,9 +26,13 @@ const (
 )
 
 func (e Encoding) encode(b []byte) (string, error) {
-	var r0 string
-	var r1 error
-	return r0, r1
+	switch e {
+	case Hex:
+		return hex.EncodeToString(b), nil
+	case Base64URL:
+		return base64.RawURLEncoding.EncodeToString(b), nil
+	}
+	return "", fmt.Errorf("%w: unknown encoding %d", errs.ErrInvalidArgValue, e)
 }
 
 // HMACOptions says how a signature is written.
@@ -30,21 +44,42 @@ type HMACOptions struct {
 
 // lowerASCII lowers A to Z only, so that no other letter can turn into a hex digit.
 func lowerASCII(s string) string {
-	var r0 string
-	return r0
+	return strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' {
+			return r + 'a' - 'A'
+		}
+		return r
+	}, s)
 }
 
 // VerifyHMACSHA256 reports whether signature is the HMAC-SHA256 of message under secret.
 // The comparison takes the same time wherever the two differ. Hex may be in either case.
 func VerifyHMACSHA256(secret, message []byte, signature string, o HMACOptions) (bool, error) {
-	var r0 bool
-	var r1 error
-	return r0, r1
+	mac := hmac.New(sha256.New, secret)
+	mac.Write(message)
+	expected, err := o.Encoding.encode(mac.Sum(nil))
+	if err != nil {
+		return false, err
+	}
+	if len(secret) == 0 {
+		return false, fmt.Errorf("%w: secret must not be empty", errs.ErrInvalidArgValue)
+	}
+	candidate, ok := strings.CutPrefix(signature, o.Prefix)
+	if !ok {
+		return false, nil
+	}
+	if o.Encoding == Hex {
+		candidate = lowerASCII(candidate)
+	}
+	return hmac.Equal([]byte(expected), []byte(candidate)), nil
 }
 
 // Token returns size random bytes as text; size is from 1 to 1024.
 func Token(size int, e Encoding) (string, error) {
-	var r0 string
-	var r1 error
-	return r0, r1
+	if size < 1 || size > 1024 {
+		return "", fmt.Errorf("%w: size must be between 1 and 1024, received %d", errs.ErrOutOfRange, size)
+	}
+	b := make([]byte, size)
+	rand.Read(b)
+	return e.encode(b)
 }
