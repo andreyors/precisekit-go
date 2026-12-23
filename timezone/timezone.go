@@ -247,7 +247,6 @@ func resolve(wall time.Time, loc *time.Location, d Disambiguation) (time.Time, e
 	var found []time.Time
 	for _, offset := range [...]time.Duration{
 		first, offsetAt(near, loc), offsetAt(near.Add(-day), loc), offsetAt(near.Add(day), loc),
-		offsetAt(near.Add(-2*day), loc), offsetAt(near.Add(2*day), loc),
 	} {
 		if t := wall.Add(-offset); offsetAt(t, loc) == offset {
 			found = append(found, t)
