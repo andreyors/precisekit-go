@@ -1,7 +1,10 @@
 package decimal
 
 import (
+	"fmt"
 	"math/big"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 // RoundingMode says what happens to the digits a rounding drops. The zero value is HalfUp,
@@ -23,45 +26,110 @@ var modeNames = [...]string{"half-up", "half-down", "half-even", "up", "down", "
 // ParseRoundingMode reads precisekit's mode names: "half-up", "half-down", "half-even",
 // "up", "down", "ceil" and "floor".
 func ParseRoundingMode(name string) (RoundingMode, error) {
-	return *new(RoundingMode), *new(error)
+	for mode, known := range modeNames {
+		if name == known {
+			return RoundingMode(mode), nil
+		}
+	}
+	return 0, fmt.Errorf("%w: rounding mode %.40q", errs.ErrOutOfRange, name)
 }
 
 func checkMode(mode RoundingMode) error {
-	return *new(error)
+	if int(mode) >= len(modeNames) {
+		return fmt.Errorf("%w: rounding mode %d", errs.ErrOutOfRange, mode)
+	}
+	return nil
 }
 
 // roundsAway reports whether a magnitude with something dropped grows by one. half compares
 // the dropped part with half a unit; odd is the parity of what is kept.
 func (mode RoundingMode) roundsAway(neg bool, half int, odd bool) bool {
-	return *new(bool)
+	switch mode {
+	case Up:
+		return true
+	case Down:
+		return false
+	case Ceil:
+		return !neg
+	case Floor:
+		return neg
+	}
+	return half > 0 || half == 0 && (mode == HalfUp || mode == HalfEven && odd)
 }
 
 // Add returns d + o.
 func (d Decimal) Add(o Decimal) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	switch {
+	case o.IsZero() && !d.IsZero():
+		return d, nil
+	case o.IsZero():
+		return Decimal{neg: d.neg && o.neg}, nil
+	case d.IsZero():
+		return o, nil
+	}
+	x, y, exp := align(d, o)
+	sum := signed(x, d.neg)
+	sum.Add(sum, signed(y, o.neg))
+	if sum.Sign() == 0 {
+		return Decimal{}, nil
+	}
+	neg := sum.Sign() < 0
+	return settle(neg, sum.Abs(sum), exp)
 }
 
 // signed returns a new integer with the given magnitude and sign.
 func signed(magnitude *big.Int, neg bool) *big.Int {
-	return new(big.Int)
+	n := new(big.Int).Set(magnitude)
+	if neg {
+		n.Neg(n)
+	}
+	return n
 }
 
 // Sub returns d - o.
-func (d Decimal) Sub(o Decimal) (Decimal, error) {
-	return *new(Decimal), *new(error)
-}
+func (d Decimal) Sub(o Decimal) (Decimal, error) { return d.Add(o.Neg()) }
 
 // Mul returns d * o.
 func (d Decimal) Mul(o Decimal) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	return settle(d.neg != o.neg, new(big.Int).Mul(d.magnitude(), o.magnitude()), d.exp+o.exp)
 }
 
 // Rem returns the exact remainder of d / o truncated toward zero, with the sign of d.
 func (d Decimal) Rem(o Decimal) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	if o.IsZero() {
+		return Decimal{}, fmt.Errorf("%w: modulo by zero", errs.ErrDivisionByZero)
+	}
+	if d.IsZero() {
+		return d, nil
+	}
+	x, y, exp := align(d, o)
+	return settle(d.neg, new(big.Int).Rem(x, y), exp)
 }
 
 // Round returns d rounded to at most places digits after the point, 0 to MaxExponent.
 func (d Decimal) Round(places int, mode RoundingMode) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	if places < 0 || places > MaxExponent {
+		return Decimal{}, fmt.Errorf("%w: %d decimal places, want 0 to %d", errs.ErrOutOfRange, places, MaxExponent)
+	}
+	if err := checkMode(mode); err != nil {
+		return Decimal{}, err
+	}
+	drop := -places - d.exp
+	if d.IsZero() || drop <= 0 {
+		return d, nil
+	}
+	kept := new(big.Int)
+	half, exact := -1, false
+	// A longer drop leaves less than a tenth of a unit: below half, and not worth a power of ten.
+	if drop <= digitCount(d.coef)+1 {
+		unit := pow10(drop)
+		rest := new(big.Int)
+		kept.QuoRem(d.coef, unit, rest)
+		exact = rest.Sign() == 0
+		half = rest.Lsh(rest, 1).Cmp(unit)
+	}
+	if !exact && mode.roundsAway(d.neg, half, kept.Bit(0) == 1) {
+		kept.Add(kept, big.NewInt(1))
+	}
+	return settle(d.neg, kept, d.exp+drop)
 }

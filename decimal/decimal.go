@@ -7,7 +7,11 @@
 package decimal
 
 import (
+	"fmt"
 	"math/big"
+	"strings"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 const (
@@ -33,102 +37,185 @@ var zeroInt = new(big.Int)
 
 // magnitude returns the coefficient, which callers must not change.
 func (d Decimal) magnitude() *big.Int {
-	return new(big.Int)
+	if d.coef == nil {
+		return zeroInt
+	}
+	return d.coef
 }
 
 func tooLarge() error {
-	return *new(error)
+	return fmt.Errorf("%w: result exceeds the supported magnitude of about 1e%d", errs.ErrOverflow, MaxExponent)
 }
 
 // pow10 returns 10^n for n >= 0.
 func pow10(n int) *big.Int {
-	return new(big.Int)
+	return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil)
 }
 
 // digitCount returns the number of decimal digits of n >= 0; zero has one.
 func digitCount(n *big.Int) int {
-	return *new(int)
+	if n.IsUint64() {
+		count := 1
+		for u := n.Uint64(); u >= 10; u /= 10 {
+			count++
+		}
+		return count
+	}
+	// 2^(bits-1) <= n, so this never exceeds the true count and is at most one short.
+	count := int(float64(n.BitLen()-1)*0.30102999566398114) + 1
+	if n.CmpAbs(pow10(count)) >= 0 {
+		count++
+	}
+	return count
 }
 
 // settle applies the overflow and underflow limits and takes ownership of coef.
 func settle(neg bool, coef *big.Int, exp int) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	if coef.Sign() == 0 {
+		return Decimal{neg: neg}, nil
+	}
+	d := Decimal{coef: coef, exp: exp, neg: neg}
+	// The leading digit lies between exp and exp + bits/3: skip counting when that is safe.
+	if exp >= -MaxExponent && exp+coef.BitLen()/3+1 <= MaxExponent {
+		return d, nil
+	}
+	switch e := d.Exponent(); {
+	case e > MaxExponent:
+		return Decimal{}, tooLarge()
+	case e < -MaxExponent:
+		return Decimal{neg: neg}, nil
+	}
+	return d, nil
 }
 
 // New returns coefficient * 10^exponent.
 func New(coefficient *big.Int, exponent int) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	// Anything beyond this is out of range whatever the coefficient, and must not wrap around.
+	const far = 1 << 40
+	exponent = max(-far, min(far, exponent))
+	return settle(coefficient.Sign() < 0, new(big.Int).Abs(coefficient), exponent)
 }
 
 // FromInt returns n.
 func FromInt(n int64) Decimal {
-	return *new(Decimal)
+	coef := big.NewInt(n)
+	return Decimal{coef: coef.Abs(coef), neg: n < 0}
 }
 
 // FromBig returns n, or errs.ErrOverflow when its magnitude reaches 2^MaxBigBits.
 func FromBig(n *big.Int) (Decimal, error) {
-	return *new(Decimal), *new(error)
+	if n.BitLen() > MaxBigBits {
+		return Decimal{}, fmt.Errorf("%w: integer of %d bits", errs.ErrOverflow, n.BitLen())
+	}
+	return Decimal{coef: new(big.Int).Abs(n), neg: n.Sign() < 0}, nil
 }
 
 // trimmed returns the digits of the magnitude without trailing zeros and the exponent that
 // goes with them. d must not be zero.
 func (d Decimal) trimmed() (string, int) {
-	return *new(string), *new(int)
+	digits := d.coef.String()
+	short := strings.TrimRight(digits, "0")
+	return short, d.exp + len(digits) - len(short)
 }
 
 // Sign returns -1, 0 or +1. A negative zero is 0.
 func (d Decimal) Sign() int {
-	return *new(int)
+	switch {
+	case d.magnitude().Sign() == 0:
+		return 0
+	case d.neg:
+		return -1
+	}
+	return 1
 }
 
 // Signbit reports whether d is negative or a negative zero.
-func (d Decimal) Signbit() bool {
-	return *new(bool)
-}
+func (d Decimal) Signbit() bool { return d.neg }
 
 // IsZero reports whether d is 0 or -0.
-func (d Decimal) IsZero() bool {
-	return *new(bool)
-}
+func (d Decimal) IsZero() bool { return d.magnitude().Sign() == 0 }
 
 // Exponent returns the power of ten of the leading digit: 0 for 1, 3 for 1234, -2 for 0.012.
 // Zero reports 0.
 func (d Decimal) Exponent() int {
-	return *new(int)
+	if d.IsZero() {
+		return 0
+	}
+	return digitCount(d.coef) - 1 + d.exp
 }
 
 // DecimalPlaces returns the number of digits after the point, ignoring trailing zeros.
 func (d Decimal) DecimalPlaces() int {
-	return *new(int)
+	if d.IsZero() || d.exp >= 0 {
+		return 0
+	}
+	_, exp := d.trimmed()
+	return max(0, -exp)
 }
 
 // IsInteger reports whether d has no fraction.
-func (d Decimal) IsInteger() bool {
-	return *new(bool)
-}
+func (d Decimal) IsInteger() bool { return d.DecimalPlaces() == 0 }
 
 // Abs returns |d|.
 func (d Decimal) Abs() Decimal {
-	return *new(Decimal)
+	d.neg = false
+	return d
 }
 
 // Neg returns -d.
 func (d Decimal) Neg() Decimal {
-	return *new(Decimal)
+	d.neg = !d.neg
+	return d
 }
 
 // align returns both magnitudes scaled to the smaller of the two exponents. The results
 // may be the operands themselves and must not be changed.
 func align(a, b Decimal) (x, y *big.Int, exp int) {
-	return new(big.Int), new(big.Int), *new(int)
+	x, y, exp = a.magnitude(), b.magnitude(), a.exp
+	switch {
+	case a.exp > b.exp:
+		x, exp = new(big.Int).Mul(x, pow10(a.exp-b.exp)), b.exp
+	case b.exp > a.exp:
+		y = new(big.Int).Mul(y, pow10(b.exp-a.exp))
+	}
+	return x, y, exp
 }
 
 // Cmp returns -1, 0 or +1 as d is below, equal to or above o. -0 equals 0.
 func (d Decimal) Cmp(o Decimal) int {
-	return *new(int)
+	sign := d.Sign()
+	if other := o.Sign(); sign != other {
+		if sign < other {
+			return -1
+		}
+		return 1
+	}
+	if sign == 0 {
+		return 0
+	}
+	if a, b := d.Exponent(), o.Exponent(); a != b {
+		if a < b {
+			return -sign
+		}
+		return sign
+	}
+	x, y, _ := align(d, o)
+	return sign * x.Cmp(y)
 }
 
 // BigInt returns d with its fraction dropped, toward zero.
 func (d Decimal) BigInt() *big.Int {
-	return new(big.Int)
+	n := new(big.Int)
+	switch {
+	case d.IsZero():
+		return n
+	case d.exp >= 0:
+		n.Mul(d.coef, pow10(d.exp))
+	case -d.exp <= d.Exponent()-d.exp:
+		n.Quo(d.coef, pow10(-d.exp))
+	}
+	if d.neg {
+		n.Neg(n)
+	}
+	return n
 }
