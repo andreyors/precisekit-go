@@ -42,10 +42,10 @@ type HMACOptions struct {
 	Prefix string
 }
 
-// lowerASCII lowers A to Z only, so that no other letter can turn into a hex digit.
+// lowerASCII lowers the hex digits A to F only, so that no other letter can turn into one.
 func lowerASCII(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r >= 'A' && r <= 'Z' {
+		if r >= 'A' && r <= 'F' {
 			return r + 'a' - 'A'
 		}
 		return r

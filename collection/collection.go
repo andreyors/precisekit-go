@@ -209,8 +209,9 @@ func FlattenDeep(items []any, depth ...int) ([]any, error) {
 		limit = depth[0]
 	}
 	out := []any{}
-	// open holds the lists on the current path, to find cycles when no depth ends them.
-	var open map[*any]int
+	// open holds the length of each list on the current path, to find the cycles that no
+	// depth ends.
+	open := map[*any]int{}
 	var walk func([]any, int) error
 	walk = func(list []any, level int) error {
 		for _, v := range list {
@@ -222,38 +223,26 @@ func FlattenDeep(items []any, depth ...int) ([]any, error) {
 			if len(inner) == 0 {
 				continue
 			}
+			previous, had := open[&inner[0]]
 			if len(depth) == 0 {
-				if n, onPath := open[&inner[0]]; onPath && n == len(inner) {
+				if had && previous == len(inner) {
 					return fmt.Errorf("%w: the list contains itself", errs.ErrInvalidArgValue)
 				}
-				if open == nil {
-					open = map[*any]int{}
-				}
-				previous, had := open[&inner[0]]
 				open[&inner[0]] = len(inner)
-				if err := walk(inner, level+1); err != nil {
-					return err
-				}
-				if had {
-					open[&inner[0]] = previous
-				} else {
-					delete(open, &inner[0])
-				}
-				continue
 			}
 			if err := walk(inner, level+1); err != nil {
 				return err
 			}
+			if had {
+				open[&inner[0]] = previous
+			} else {
+				delete(open, &inner[0])
+			}
 		}
 		return nil
 	}
-	if len(items) > 0 {
-		if len(depth) == 0 {
-			open = map[*any]int{&items[0]: len(items)}
-		}
-		if err := walk(items, 0); err != nil {
-			return nil, err
-		}
+	if err := walk(items, 0); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -287,6 +276,13 @@ func ceilQuotient(q *big.Rat) *big.Int {
 	return whole.Add(whole, big.NewInt(1))
 }
 
+func checkLength(n float64) error {
+	if n > maxRangeLength {
+		return fmt.Errorf("%w: a range holds at most %d items", errs.ErrOutOfRange, maxRangeLength)
+	}
+	return nil
+}
+
 // Range counts from start towards end, excluding end. The step defaults to 1 or -1.
 // Fractional arguments are added as decimals, so 0.1 three times is 0.3.
 func Range(start, end float64, step ...float64) ([]float64, error) {
@@ -308,13 +304,10 @@ func Range(start, end float64, step ...float64) ([]float64, error) {
 	if math.Abs(start) > maxSafeInteger || math.Abs(end) > maxSafeInteger {
 		return nil, fmt.Errorf("%w: start and end must not exceed 2^53 - 1", errs.ErrOutOfRange)
 	}
-	tooLong := func() error {
-		return fmt.Errorf("%w: a range holds at most %d items", errs.ErrOutOfRange, maxRangeLength)
-	}
 	if start == math.Trunc(start) && end == math.Trunc(end) && increment == math.Trunc(increment) {
 		length := max(math.Ceil((end-start)/increment), 0)
-		if length > maxRangeLength {
-			return nil, tooLong()
+		if err := checkLength(length); err != nil {
+			return nil, err
 		}
 		out := make([]float64, int(length))
 		for i := range out {
@@ -330,8 +323,9 @@ func Range(start, end float64, step ...float64) ([]float64, error) {
 		return []float64{}, nil
 	}
 	count := ceilQuotient(quotient)
-	if count.Cmp(big.NewInt(maxRangeLength)) > 0 {
-		return nil, tooLong()
+	length, _ := count.Float64()
+	if err := checkLength(length); err != nil {
+		return nil, err
 	}
 	out := make([]float64, count.Int64())
 	sum := new(big.Rat).Set(base)
@@ -339,11 +333,9 @@ func Range(start, end float64, step ...float64) ([]float64, error) {
 		out[i], _ = sum.Float64()
 		sum.Add(sum, delta)
 	}
-	if start == 0 && len(out) > 0 {
-		// A rational has no -0: the first item keeps the sign of start + increment*0.
-		if math.Signbit(start) && math.Signbit(increment) {
-			out[0] = start
-		}
+	// A rational has no -0: the first item keeps the sign of start + increment*0.
+	if start == 0 && math.Signbit(increment) {
+		out[0] = start
 	}
 	return out, nil
 }
