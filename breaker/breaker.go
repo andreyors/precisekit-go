@@ -162,7 +162,7 @@ func (b *Breaker) failed(probe bool) {
 
 // cool moves an open circuit to half-open once the pause is over.
 func (b *Breaker) cool() {
-	if b.snapshot.State == Open && jstimer.Since(b.snapshot.NextAttemptAt) >= 0 {
+	if b.snapshot.State == Open && jstimer.Since(b.snapshot.NextAttemptAt.Add(-b.options.ResetTimeout)) >= b.options.ResetTimeout {
 		b.snapshot.NextAttemptAt = time.Time{}
 		b.snapshot.SuccessCount = 0
 		b.probes = 0
