@@ -57,3 +57,33 @@ func TestParseLengthLimit(t *testing.T) {
 	_, err := ParseCurrency(text, "th-TH", CurrencyInput{Currency: "THB"})
 	wantErr(t, err, errs.ErrOverflow)
 }
+
+// TestLaterYearsRepeat: past the sampled range an instant is read as the same day and time of
+// a year from 2101 to 2128 with the same calendar. The 400 years hold every calendar.
+func TestLaterYearsRepeat(t *testing.T) {
+	for year := 2129; year < 2529; year++ {
+		for _, at := range []time.Time{
+			time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(year, time.December, 31, 23, 0, 0, 0, time.UTC),
+		} {
+			got := time.Unix(sampled(at.Unix()), 0).UTC()
+			if got.Year() < 2101 || got.Year() > 2128 || got.Weekday() != at.Weekday() ||
+				got.YearDay() != at.YearDay() || got.Month() != at.Month() || got.Hour() != at.Hour() {
+				t.Fatalf("%v is read as %v", at, got)
+			}
+		}
+	}
+	last := time.Date(2128, time.December, 31, 23, 59, 59, 0, time.UTC).Unix()
+	if got := sampled(last); got != last {
+		t.Fatalf("the last sampled instant is read as %d", got)
+	}
+}
+
+// TestSmallestDurationPart: a part below 1e-300000 is zero, the one above it still counts
+// towards the rounding.
+func TestSmallestDurationPart(t *testing.T) {
+	for zeros, expected := range map[int]int64{299_999: 1, 300_000: 0} {
+		got, err := ParseDuration("0.4" + strings.Repeat("9", zeros) + "ms 0." + strings.Repeat("0", zeros) + "1ms")
+		want(t, got, err, expected)
+	}
+}
