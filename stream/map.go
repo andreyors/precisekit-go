@@ -27,7 +27,8 @@ func Values[T any](seq iter.Seq[T]) iter.Seq2[T, error] {
 // the consumer is busy with a result, no new read of source starts.
 //
 // The first error of source or fn, or the cancellation of ctx, is yielded with a zero value
-// and ends the sequence; results not yet yielded are dropped. When the sequence ends, the
+// and ends the sequence (source or fn ending its goroutine instead of returning is the error
+// errs.ErrNoResult); results not yet yielded are dropped. When the sequence ends, the
 // context given to fn is cancelled and Map waits for source and fn to return, except after
 // the cancellation of ctx, when it does not wait.
 func Map[T, R any](ctx context.Context, source iter.Seq2[T, error], concurrency int, fn func(ctx context.Context, item T, index int) (R, error)) (iter.Seq2[R, error], error) {
@@ -131,7 +132,18 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 			var calls sync.WaitGroup
 			defer calls.Wait()
 			defer close(read)
+			returned := false
+			defer func() {
+				if !returned { // source ended this goroutine
+					taken.fail(ctx, errs.ErrNoResult)
+					select {
+					case messages <- message[R]{failed: true}:
+					case <-inner.Done():
+					}
+				}
+			}()
 			feed(ctx, inner, &calls, source, taken, messages, fn)
+			returned = true
 		}()
 		defer func() {
 			cancel()
@@ -223,11 +235,16 @@ func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source i
 		}
 		i := index
 		calls.Go(func() {
-			value, err := fn(ctx, item, i)
-			if err != nil {
-				taken.fail(caller, err)
-			}
-			send(message[R]{index: i, value: value, failed: err != nil})
+			// The error stands if fn ends this goroutine.
+			var value R
+			err := errs.ErrNoResult
+			defer func() {
+				if err != nil {
+					taken.fail(caller, err)
+				}
+				send(message[R]{index: i, value: value, failed: err != nil})
+			}()
+			value, err = fn(ctx, item, i)
 		})
 		index++
 		if !taken.enter(ctx) {

@@ -107,8 +107,11 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
     change made while it runs (from inside it, or by another goroutine) is delivered after
     it returns, and the call that made the change may return first. Upstream calls it at
     once, nested.
-11. A shared call whose load ends its goroutine (`runtime.Goexit`, `t.FailNow`) fails with
-    `memo.ErrNoResult`. JavaScript has no counterpart.
+11. A callback or source that ends its goroutine (`runtime.Goexit`, `t.FailNow`) instead of
+    returning fails with `errs.ErrNoResult`, which has no upstream code: a shared load in
+    `memo`, a call of `parallel.Map` or `Batch` (in `MapSettled`, that item only, and the
+    rest still run), a call or the source of `stream.Map` and `MapUnordered`, and the source
+    of `stream.Batch`. JavaScript has no counterpart.
 
 ## Not covered
 

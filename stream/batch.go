@@ -3,12 +3,15 @@ package stream
 import (
 	"context"
 	"iter"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 // Batch groups the items of source into slices of size; the last one may be shorter. An
 // error of source, or the cancellation of ctx, is yielded with a nil slice and ends the
 // sequence, dropping the items of an unfinished batch. source runs in its own goroutine, one
-// item at a time. When the sequence ends, Batch waits for source to return, except after the
+// item at a time; if it ends that goroutine instead of returning, the error is
+// errs.ErrNoResult. When the sequence ends, Batch waits for source to return, except after the
 // cancellation of ctx, when it does not wait.
 func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (iter.Seq2[[]T, error], error) {
 	if err := positive("size", size); err != nil {
@@ -36,8 +39,7 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 				return false
 			}
 		}
-		go func() {
-			defer close(returned)
+		read := func() {
 			for item, err := range source {
 				if !send(message{item: item, err: err}) || err != nil {
 					return
@@ -49,6 +51,17 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 				}
 			}
 			send(message{done: true})
+		}
+		go func() {
+			defer close(returned)
+			completed := false
+			defer func() {
+				if !completed { // source ended this goroutine
+					send(message{err: errs.ErrNoResult})
+				}
+			}()
+			read()
+			completed = true
 		}()
 		defer func() {
 			cancel()

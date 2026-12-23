@@ -18,7 +18,8 @@ type Result[R any] struct {
 
 // Map calls fn for every item, at most concurrency at once, starting them in input order.
 // The first failure, or the cancellation of ctx, stops new calls and cancels the context of
-// the running ones; Map waits for them and returns that error.
+// the running ones; Map waits for them and returns that error. A call that ends its
+// goroutine instead of returning fails with errs.ErrNoResult.
 func Map[T, R any](ctx context.Context, items []T, concurrency int, fn func(ctx context.Context, item T, index int) (R, error)) ([]R, error) {
 	if err := positive("concurrency", concurrency); err != nil {
 		return nil, err
@@ -27,7 +28,7 @@ func Map[T, R any](ctx context.Context, items []T, concurrency int, fn func(ctx 
 	err := run(ctx, len(items), concurrency, func(ctx context.Context, i int) (err error) {
 		results[i], err = fn(ctx, items[i], i)
 		return err
-	})
+	}, noResult)
 	if err != nil {
 		return nil, err
 	}
@@ -43,6 +44,9 @@ func MapSettled[T, R any](ctx context.Context, items []T, concurrency int, fn fu
 	results := make([]Result[R], len(items))
 	err := run(ctx, len(items), concurrency, func(ctx context.Context, i int) error {
 		results[i].Value, results[i].Err = fn(ctx, items[i], i)
+		return nil
+	}, func(i int) error {
+		results[i].Err = errs.ErrNoResult
 		return nil
 	})
 	if err != nil {
@@ -70,7 +74,7 @@ func Batch[T, R any](ctx context.Context, items []T, size, concurrency int, fn f
 		end := start + min(size, len(items)-start)
 		results[i], err = fn(ctx, items[start:end:end])
 		return err
-	})
+	}, noResult)
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +88,12 @@ func positive(name string, n int) error {
 	return nil
 }
 
+func noResult(int) error { return errs.ErrNoResult }
+
 // run calls task for 0 to n-1 and returns the first of a failed task and the cancellation of
-// ctx. A task that ends after the cancellation does not count as done.
-func run(ctx context.Context, n, concurrency int, task func(context.Context, int) error) error {
+// ctx. A task that ends after the cancellation does not count as done. exited gives the
+// failure of a task that ends its goroutine.
+func run(ctx context.Context, n, concurrency int, task func(context.Context, int) error, exited func(int) error) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
@@ -120,15 +127,34 @@ func run(ctx context.Context, n, concurrency int, task func(context.Context, int
 			done++
 		}
 	}
+	var work func(first int)
+	call := func(i int) {
+		returned := false
+		defer func() {
+			if returned {
+				return
+			}
+			// The goroutine is ending: another takes over the items that are left.
+			finish(exited(i))
+			if next, ok := claim(); ok {
+				work(next)
+			}
+		}()
+		finish(task(inner, i))
+		returned = true
+	}
+	work = func(first int) {
+		workers.Go(func() {
+			for i, ok := first, true; ok; i, ok = claim() {
+				call(i)
+			}
+		})
+	}
 	// The first items are claimed before any of them runs, so that a quick failure does not
 	// stop the others from starting, as in the original.
 	next = min(n, concurrency)
 	for first := range next {
-		workers.Go(func() {
-			for i, ok := first, true; ok; i, ok = claim() {
-				finish(task(inner, i))
-			}
-		})
+		work(first)
 	}
 	workers.Wait()
 	switch {
