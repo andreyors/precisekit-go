@@ -27,7 +27,7 @@ globalThis.setTimeout = (fn, ms) => {
 globalThis.clearTimeout = (timer) => {
   timers = timers.filter((t) => t !== timer);
 };
-Date.now = () => now / 1000;
+Date.now = () => Math.floor(now / 1000); // whole milliseconds, as the real one
 
 const log = (text) => events.push(`${String(now - BASE).padStart(12, "0")} ${text}`);
 const at = (us, fn) => schedule(BASE + us, fn);
