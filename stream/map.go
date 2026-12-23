@@ -134,6 +134,9 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 			defer close(read)
 			returned := false
 			defer func() {
+				if p := recover(); p != nil {
+					panic(p) // crash now: nothing to tell the consumer
+				}
 				if !returned { // source ended this goroutine
 					taken.fail(ctx, errs.ErrNoResult)
 					select {
@@ -239,6 +242,9 @@ func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source i
 			var value R
 			err := errs.ErrNoResult
 			defer func() {
+				if p := recover(); p != nil {
+					panic(p)
+				}
 				if err != nil {
 					taken.fail(caller, err)
 				}

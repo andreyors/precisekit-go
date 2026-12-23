@@ -56,6 +56,9 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 			defer close(returned)
 			completed := false
 			defer func() {
+				if p := recover(); p != nil {
+					panic(p) // crash now: nothing to tell the consumer
+				}
 				if !completed { // source ended this goroutine
 					send(message{err: errs.ErrNoResult})
 				}

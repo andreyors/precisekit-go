@@ -39,11 +39,11 @@ func NewThrottler[A, R any](fn func(A) R, wait time.Duration, options ThrottleOp
 func (t *Throttler[A, R]) Call(arg A) (R, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	now := time.Now()
+	now := jstimer.Now()
 	if t.lastCall.IsZero() && !t.options.Leading {
 		t.lastCall = now
 	}
-	remaining := t.wait - now.Sub(t.lastCall)
+	remaining := t.wait - jstimer.Since(t.lastCall)
 	t.pending = &arg
 	if remaining <= 0 {
 		t.stop()
@@ -65,7 +65,7 @@ func (t *Throttler[A, R]) expire(generation int) {
 	t.timer = nil
 	t.lastCall = time.Time{}
 	if t.options.Leading {
-		t.lastCall = time.Now()
+		t.lastCall = jstimer.Now()
 	}
 	t.run()
 }

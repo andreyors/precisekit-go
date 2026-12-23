@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
 // flight is one call of a load function, which any number of callers wait for.
@@ -137,9 +138,9 @@ func (c *AsyncCache[K, V]) Get(ctx context.Context, key K, load func(context.Con
 func (c *AsyncCache[K, V]) flight(ctx context.Context, key K, load func(context.Context) (V, error)) *flight[V] {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	now := time.Now()
+	now := jstimer.Now()
 	if held, element := c.store.get(key); element != nil {
-		if now.Sub(held.started) < c.ttl {
+		if jstimer.Since(held.started) < c.ttl {
 			c.store.order.MoveToBack(element)
 			return held.flight
 		}

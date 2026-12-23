@@ -20,9 +20,9 @@ func TestBucketEdges(t *testing.T) {
 		if err != nil {
 			t.Fatalf("a 1 ns interval: %v", err)
 		}
-		time.Sleep(1)
+		time.Sleep(time.Millisecond) // the clock counts whole milliseconds
 		if got := b.Available(); got != 1 {
-			t.Errorf("Available after 1 ns = %v, want 1", got)
+			t.Errorf("Available after 1 ms = %v, want 1", got)
 		}
 		if _, err := b.TryAcquire(math.Inf(-1)); !errors.Is(err, errs.ErrInvalidNumber) {
 			t.Errorf("cost -Inf: %v, want ErrInvalidNumber", err)
