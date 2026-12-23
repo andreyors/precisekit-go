@@ -62,7 +62,7 @@ func TestParse(t *testing.T) {
 				}
 			}
 		}
-		if rows != 9000 || failed > 0 {
+		if rows != 9014 || failed > 0 {
 			t.Errorf("%d rows, %d failures", rows, failed)
 		}
 	})

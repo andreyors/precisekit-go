@@ -49,6 +49,17 @@ const fixed = [
   "blob:https://example.com/uuid", "blob:http://a:81/x", "blob:file:///x", "blob:ftp://a/x", "blob:blob:https://a/", "blob:nope", "blob:",
 ];
 
+// Long hosts, recorded after the generated inputs: Node takes at most 16384 UTF-8 bytes of a
+// host that is not all ASCII and rejects a Punycode delta past 2^31-1. The last two overflow a
+// 32-bit decoder.
+const limits = [
+  `http://${"\u00e9".repeat(8192)}/`, `http://${"\u00e9".repeat(8193)}/`, `http://${"%C3%A9".repeat(8192)}/`, `http://${"%C3%A9".repeat(8193)}/`,
+  `http://${"a".repeat(16382)}\u00e9/`, `http://${"a".repeat(16383)}\u00e9/`, `http://${"a".repeat(20000)}/`,
+  `http://\u00e9${"\u00ad".repeat(8191)}/`, `http://\u00e9${"\u00ad".repeat(8192)}/`, `sc://${"\u00e9".repeat(9000)}/`,
+  `http://${"a".repeat(10000)}\u{31350}/`, `http://${"a".repeat(11000)}\u{31350}/`,
+  `http://\u00e9.xn--${"a".repeat(50)}-on303321e/`, `http://\u00e9.xn--${"a".repeat(10)}-wk582321e/`,
+];
+
 const parts = {
   scheme: ["http", "https", "file", "ftp", "ws", "wss", "sc", "blob", "HtTp", "", "1", "a+.-"],
   sep: [":", "://", ":/", ":\\\\", ":///", "", "//"],
@@ -140,7 +151,7 @@ export function read(input) {
 if (import.meta.filename === process.argv[1]) {
   const count = Number(process.argv[2] ?? 9000);
   const out = process.argv[3] ?? resolve(import.meta.dirname, "../../internal/whatwg/testdata/node.jsonl");
-  writeFileSync(out, inputs(count).map((input) => JSON.stringify(read(input))).join("\n") + "\n");
+  writeFileSync(out, [...inputs(count), ...limits].map((input) => JSON.stringify(read(input))).join("\n") + "\n");
   const codec = resolve(import.meta.dirname, "../../internal/whatwg/testdata/punycode.jsonl");
   writeFileSync(codec, [...labels(600), ...decodings(600)].map((row) => JSON.stringify(row)).join("\n") + "\n");
 }
