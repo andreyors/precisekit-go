@@ -243,6 +243,7 @@ func TestMutationPow(t *testing.T) {
 			workLimit   bool
 		}{
 			{"0.9999999999999999", "5e21", true},     // about 1e-217147, in range
+			{"1.0000000000000000001", "1e22", true},  // about 1e434, in range
 			{"1.0000000000000000001", "1e26", false}, // about 1e4342945, too large
 		} {
 			_, err := dec(t, c.base).Pow(dec(t, c.times), 0)
