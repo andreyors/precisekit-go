@@ -1,6 +1,8 @@
 package money_test
 
 import (
+	"math/big"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -149,6 +151,57 @@ func TestAmortizeLoan(t *testing.T) {
 		} {
 			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, c.o)
 			check(t, len(got.Schedule), err, 0, c.want)
+		}
+	})
+}
+
+// exactPayment is the monthly payment of the annuity, in exact fractions, rounded to the
+// minor units of a two-decimal currency.
+func exactPayment(t *testing.T, principal, rate string, months int, mode decimal.RoundingMode) string {
+	t.Helper()
+	p, pok := new(big.Rat).SetString(principal)
+	r, rok := new(big.Rat).SetString(rate)
+	if !pok || !rok {
+		t.Fatalf("bad fraction %q or %q", principal, rate)
+	}
+	r.Quo(r, big.NewRat(12, 1))
+	grown := new(big.Int).Add(r.Denom(), r.Num())
+	n := big.NewInt(int64(months))
+	grown.Exp(grown, n, nil)
+	flat := new(big.Int).Exp(r.Denom(), n, nil)
+	payment := new(big.Rat).SetFrac(new(big.Int).Mul(r.Num(), grown), flat.Sub(grown, flat).Mul(flat, r.Denom()))
+	payment.Mul(payment, p)
+	cents, rest := new(big.Int).QuoRem(new(big.Int).Mul(payment.Num(), big.NewInt(100)), payment.Denom(), new(big.Int))
+	half := rest.Lsh(rest, 1).Cmp(payment.Denom())
+	if rest.Sign() != 0 && (mode == decimal.Up || mode == decimal.HalfEven && (half > 0 || half == 0 && cents.Bit(0) == 1)) {
+		cents.Add(cents, big.NewInt(1))
+	}
+	return new(big.Rat).SetFrac(cents, big.NewInt(100)).FloatString(2)
+}
+
+func TestAmortizeLoanSmallRates(t *testing.T) {
+	t.Run("Given rates from 1e-50 to 1e-20 When amortized Then the payment is the exact annuity", func(t *testing.T) {
+		wrong := 0
+		for exp := -50; exp <= -20; exp++ {
+			for _, digits := range []string{"1", "7.3"} {
+				rate := digits + "e" + strconv.Itoa(exp)
+				for _, principal := range []string{"0.05", "100", "50000000", "1000000000000"} {
+					for _, months := range []int{1, 2, 7, 60} {
+						for _, mode := range []decimal.RoundingMode{decimal.HalfEven, decimal.Up} {
+							got, err := money.AmortizeLoan(dec(t, principal), dec(t, rate), months, in(mode))
+							want := exactPayment(t, principal, rate, months, mode)
+							if err != nil || got.MonthlyPayment != want {
+								if wrong++; wrong <= 3 {
+									t.Errorf("%s at %s over %d, %v: got %s, %v; want %s", principal, rate, months, mode, got.MonthlyPayment, err, want)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if wrong > 0 {
+			t.Errorf("%d payments are wrong", wrong)
 		}
 	})
 }
