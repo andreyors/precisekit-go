@@ -1,6 +1,7 @@
 package money_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -98,11 +99,29 @@ func TestAmortizeLoan(t *testing.T) {
 			t.Errorf("got %+v, %v", got, err)
 		}
 	})
-	t.Run("Given a rate below 1e-50 When amortized Then payments are those of a free plan", func(t *testing.T) {
+	// Any rate above zero puts the exact payment above principal/months.
+	t.Run("Given a rate below 1e-50 When amortized Then the payment is rounded as the annuity", func(t *testing.T) {
 		got, err := money.AmortizeLoan(dec(t, "100"), dec(t, "1e-200000"), 2, in(decimal.Up))
-		checkLoan(t, got, err, money.Loan{Principal: "100.00", MonthlyPayment: "50.00", TotalPayment: "100.02", TotalInterest: "0.02", Schedule: []money.Installment{
-			row(1, "50.00", "49.99", "0.01", "50.01"), row(2, "50.02", "50.01", "0.01", "0.00"),
+		checkLoan(t, got, err, money.Loan{Principal: "100.00", MonthlyPayment: "50.01", TotalPayment: "100.02", TotalInterest: "0.02", Schedule: []money.Installment{
+			row(1, "50.01", "50.00", "0.01", "50.00"), row(2, "50.01", "50.00", "0.01", "0.00"),
 		}})
+		for _, c := range []struct {
+			principal, rate, want string
+			months                int
+			mode                  decimal.RoundingMode
+		}{
+			{"0.05", "1e-60", "0.03", 2, decimal.HalfEven},
+			{"0.05", "1e-60", "0.03", 2, decimal.HalfDown},
+			{"0.04", "1e-60", "0.01", 3, decimal.HalfUp},
+			{"100", "1e-60", "50.00", 2, decimal.Down},
+			{"100", "1e-60", "50.01", 2, decimal.Ceil},
+			// The interest of a large principal is more than a cent.
+			{"1e60", "1.2e-51", "1" + strings.Repeat("0", 51) + "100000000.00", 1, decimal.HalfEven},
+			{"1e60", "1.2e-51", "5" + strings.Repeat("0", 51) + "75000000.00", 2, decimal.HalfEven},
+		} {
+			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, in(c.mode))
+			check(t, got.MonthlyPayment, err, c.want, nil)
+		}
 	})
 	t.Run("Given no principal When amortized Then every row is zero", func(t *testing.T) {
 		got, err := money.AmortizeLoan(dec(t, "0"), dec(t, "0.1"), 2, usd)
