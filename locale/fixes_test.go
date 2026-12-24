@@ -17,3 +17,10 @@ func TestFormatDateLocalMeanTimeOffset(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatDateThaiEraMatchesYear(t *testing.T) {
+	got, err := FormatDate(sample, "yyyy G | GGGG", DateOptions{Locale: "th-TH"})
+	want(t, got, err, "2026 ค.ศ. | คริสต์ศักราช")
+	got, err = FormatDate(time.Date(-43, time.March, 15, 12, 0, 0, 0, time.UTC), "y G GGGG", DateOptions{Locale: "th-TH"})
+	want(t, got, err, "44 ก่อน ค.ศ. ปีก่อนคริสตกาล")
+}
