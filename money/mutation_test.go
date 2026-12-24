@@ -55,3 +55,10 @@ func TestCompoundInterestBoundaries(t *testing.T) {
 		check(t, len(got.Schedule), err, 1200, nil)
 	})
 }
+
+func TestTinyRateInterestOfALargeBalance(t *testing.T) {
+	t.Run("Given a rate below 1e-50 When the balance is large Then a month owes a twelfth of the yearly interest", func(t *testing.T) {
+		got, err := money.AmortizeLoan(dec(t, "1e60"), dec(t, "1.2e-51"), 1, usd)
+		check(t, got.TotalInterest, err, "100000000.00", nil)
+	})
+}
