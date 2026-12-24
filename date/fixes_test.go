@@ -1,8 +1,11 @@
 package date
 
 import (
+	"errors"
 	"testing"
 	"time"
+
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 func TestParseISOKeepsMilliseconds(t *testing.T) {
@@ -18,5 +21,21 @@ func TestParseISOKeepsMilliseconds(t *testing.T) {
 			continue
 		}
 		expect(t, got, want)
+	}
+}
+
+func TestParseISORefusesImpossibleText(t *testing.T) {
+	for _, s := range []string{
+		"2026-10-03T10:00+99:00", "2026-10-03T10:00-24", "2026-10-03T24.5Z", "2026-10-03T24:00:00.1Z",
+		"2025-W53-1", "2027W537", "2026-", "2026-T10:00", "20-",
+	} {
+		if got, err := ParseISO(s, time.UTC); !errors.Is(err, errs.ErrInvalidFormat) {
+			t.Errorf("ParseISO(%q) = %v, %v", s, got, err)
+		}
+	}
+	for _, s := range []string{"2026-W53-7", "2020-W53-1", "2026-10-03T24:00:00.000Z", "2026-10-03T10:00+23:59", "2026", "-000385-W53-1"} {
+		if _, err := ParseISO(s, time.UTC); err != nil {
+			t.Errorf("ParseISO(%q): %v", s, err)
+		}
 	}
 }
