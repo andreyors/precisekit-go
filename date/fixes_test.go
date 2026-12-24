@@ -59,3 +59,15 @@ func TestEndOfDayOfARepeatedHour(t *testing.T) {
 		}
 	}
 }
+
+func TestDurationFormatReadsBack(t *testing.T) {
+	for _, d := range []Duration{{Sign: 1, Days: 1e21}, {Sign: 1, Seconds: 1e-7}, {Sign: -1, Years: 1.5e300}} {
+		text, err := d.Format()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ParseDuration(text); err != nil || got != d {
+			t.Errorf("%q reads as %+v, %v; want %+v", text, got, err, d)
+		}
+	}
+}
