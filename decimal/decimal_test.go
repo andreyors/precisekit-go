@@ -294,6 +294,22 @@ func TestPow(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given an exponent above 2^53, when raised, then every digit of it counts", func(t *testing.T) {
+		for _, c := range []struct {
+			base, exponent string
+			precision      int
+			want           string
+		}{
+			{"-1.0000000000000001", "9007199254740993", 20, "-2.4613744796429866134"},
+			{"-1.0000000000000001", "9007199254740992", 20, "2.4613744796429863673"},
+			{"-1", "9007199254740993", 0, "-1"}, {"-1", "1000000000000000000000001", 5, "-1"},
+		} {
+			got, err := dec(t, c.base).Pow(dec(t, c.exponent), c.precision)
+			if err != nil || got.String() != c.want {
+				t.Errorf("Pow(%s, %s, %d) = %v, %v; want %s", c.base, c.exponent, c.precision, got, err, c.want)
+			}
+		}
+	})
 	t.Run("given a power that underflows, when its reciprocal is taken, then it overflows", func(t *testing.T) {
 		for _, c := range [][2]string{{"0.1", "-300001"}, {"-0.1", "-300001"}, {"1e-200000", "-2"}} {
 			if got, err := dec(t, c[0]).Pow(dec(t, c[1]), 5); !errors.Is(err, errs.ErrOverflow) {
