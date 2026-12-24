@@ -196,6 +196,10 @@ type Loan struct {
 // AmortizeLoan schedules months payments, 1 to MaxMonths, of a loan at a yearly rate. The
 // last payment takes what is left, so that the balance ends at zero and the principal parts
 // add up to the principal.
+//
+// The only limits are MaxMonths and the size of a decimal, and every row holds four
+// amounts at full length, so a short principal such as 7e299900 costs seconds of CPU and
+// gigabytes of memory. Bound the principal and the rate before passing user input.
 func AmortizeLoan(principal, annualRate decimal.Decimal, months int, o Options) (Loan, error) {
 	digits, err := o.scale()
 	if err != nil {

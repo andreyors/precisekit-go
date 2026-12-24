@@ -13,6 +13,11 @@ const MaxParts = 1_000_000
 // Allocate splits amount in proportion to ratios, which may not be negative and need a
 // positive total. The shares add up to the amount: minor units left over go one each to the
 // largest remainders, and to the earlier of equal ones.
+//
+// Every ratio is scaled to the smallest exponent among them, and their number has no
+// limit, so ratios of very different sizes, such as 1e-300000 beside 1e299999, cost
+// seconds of CPU and hundreds of megabytes. Bound the number, size and precision of
+// ratios, and the amount, before passing user input.
 func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]string, error) {
 	units, digits, err := o.amount(amount)
 	if err != nil {

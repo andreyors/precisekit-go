@@ -53,6 +53,19 @@ fixed-scale strings, as in the original.
   and adds the interest on top, so the payments differ from `MonthlyPayment` when the
   rounding mode rounds interest up to a minor unit.
 
+- **Unbounded cost, inherited.** Neither function limits its input beyond what a decimal
+  holds, so a short request can stall a service. Measured on one machine:
+  - `AmortizeLoan("7e299900", "0.05", 120, USD)`: 5.8 s and 143,653,249 bytes of schedule
+    text (original 9.6 s). With 1200 months it had not finished after 60 s and held 2.48 GB
+    (original also over 60 s).
+  - `Allocate` of a 299,000-digit USD amount over `1e-300000` and 300 times `1e299999`
+    (about 2.5 KB of ratio text): 17.7 s and 409 MB (original 21.6 s); time grows with the
+    number of ratios.
+
+  Callers that pass user input should bound the principal, amount and rate, and for
+  `Allocate` also the number of ratios and the spread of their exponents. **Your choice:**
+  keep results as upstream (current), or add a size limit as an approved difference.
+
 ## Accepted differences (need your approval)
 
 - A `Helper` takes no per-call overrides. Change the result of `Helper.Defaults` and call
