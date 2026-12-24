@@ -294,6 +294,17 @@ func TestPow(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a tie only digits far beyond the working limit can decide, when raised, then it is refused", func(t *testing.T) {
+		// 1/base^2 is above 2.00…05 by about 10^-places.
+		tie := new(big.Int).Add(new(big.Int).Mul(big.NewInt(2), tenTo(41)), big.NewInt(5))
+		for places, want := range map[int]error{40_000: nil, 110_000: errs.ErrPrecisionLoss} {
+			root := new(big.Int).Quo(tenTo(int64(2*places+41)), tie)
+			got, err := newDec(t, root.Sqrt(root), -places).Pow(decimal.FromInt(-2), 41)
+			if !errors.Is(err, want) || want == nil && got.String() != "2."+strings.Repeat("0", 39)+"1" {
+				t.Errorf("Pow at %d places = %.50s, %v; want %v", places, got, err, want)
+			}
+		}
+	})
 	t.Run("given an exponent above 2^53, when raised, then every digit of it counts", func(t *testing.T) {
 		for _, c := range []struct {
 			base, exponent string
