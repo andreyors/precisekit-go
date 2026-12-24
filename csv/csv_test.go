@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -213,6 +214,29 @@ func TestHostileShapes(t *testing.T) {
 		}
 		if got, err := FormatRow([]any{x, 1}, Options{}); err != nil || got != ",1" {
 			t.Errorf("FormatRow = %q, %v", got, err)
+		}
+	})
+}
+
+// wideRecords is CSV with 1000 distinct names and the given number of one-cell rows.
+func wideRecords(rows int) string {
+	var header strings.Builder
+	for i := range 1000 {
+		if i > 0 {
+			header.WriteByte(',')
+		}
+		header.WriteString(strconv.Itoa(i))
+	}
+	return header.String() + "\n" + strings.Repeat("x\n", rows)
+}
+
+func TestRecordCells(t *testing.T) {
+	t.Run("given more cells than the default allows, then out of range", func(t *testing.T) {
+		if got, err := ParseRecords(wideRecords(500), ParseOptions{}); err != nil || len(got) != 500 {
+			t.Fatalf("at the limit: %d records, %v", len(got), err)
+		}
+		if _, err := ParseRecords(wideRecords(501), ParseOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Fatalf("past the limit: %v", err)
 		}
 	})
 }
