@@ -98,6 +98,57 @@ func finiteNumbers(call paritytest.Call) paritytest.Call {
 
 func parsed(value decimal.Decimal, err error) (any, error, bool) { return value.String(), err, true }
 
+// leftOut names a bug of upstream that this port does not have. It leaves out the recorded
+// calls of fn that show it, those whose arguments and result match, and there must be want.
+func leftOut(t *testing.T, bug, fn string, want int, match func(args []json.RawMessage, ok string) bool, call paritytest.Call) paritytest.Call {
+	f, err := os.Open(recording)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	lines := bufio.NewScanner(f)
+	lines.Buffer(nil, 1<<24)
+	key := func(args []json.RawMessage) string {
+		raw, err := json.Marshal(args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	out, count := map[string]bool{}, 0
+	for lines.Scan() {
+		var r struct {
+			Fn   string            `json:"fn"`
+			Args []json.RawMessage `json:"args"`
+			OK   json.RawMessage   `json:"ok"`
+		}
+		if err := json.Unmarshal(lines.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.Fn != fn || len(r.OK) == 0 {
+			continue
+		}
+		var text string
+		_ = json.Unmarshal(r.OK, &text) // results that are not text stay empty
+		if match(r.Args, text) {
+			out[key(r.Args)] = true
+			count++
+		}
+	}
+	if err := lines.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if count != want {
+		t.Fatalf("%s: %d recorded calls show %q, want %d", fn, count, bug, want)
+	}
+	return func(a []json.RawMessage) (any, error, bool) {
+		if out[key(a)] {
+			return nil, nil, false
+		}
+		return call(a)
+	}
+}
+
 type parityCall struct {
 	fn   string
 	want int

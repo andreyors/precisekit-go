@@ -87,12 +87,12 @@ type fields struct {
 	year                                       int
 	month, date, hours, minutes, seconds, msec int // month counts from 0
 	weekday                                    int
-	offset                                     float64 // minutes to add to local time to get UTC
+	offset                                     int // whole minutes to add to local time to get UTC
 	millis                                     int64
 }
 
 // fieldsAt reads the fields at an instant where local time is ahead seconds ahead of UTC.
-func fieldsAt(millis int64, ahead int, offset float64) fields {
+func fieldsAt(millis int64, ahead, offset int) fields {
 	shifted := time.UnixMilli(millis + int64(ahead)*1000).UTC()
 	year, month, day := shifted.Date()
 	hours, minutes, seconds := shifted.Clock()
@@ -106,15 +106,19 @@ func dateFields(t time.Time, zone string) (fields, error) {
 	}
 	if zone == "" {
 		_, ahead := t.Zone()
-		// Whole minutes, as Date.getTimezoneOffset gives them.
-		return fieldsAt(millis, ahead, float64(-ahead/60)), nil
+		return wholeMinuteFields(millis, ahead), nil
 	}
 	offset, err := timezone.Offset(t, zone)
 	if err != nil {
 		return fields{}, err
 	}
-	ahead := int(offset / time.Second)
-	return fieldsAt(millis, ahead, float64(-ahead)/60), nil
+	return wholeMinuteFields(millis, int(offset/time.Second)), nil
+}
+
+// wholeMinuteFields reads the fields with the offset in whole minutes, as
+// Date.getTimezoneOffset gives it: the seconds of local mean time are left out.
+func wholeMinuteFields(millis int64, ahead int) fields {
+	return fieldsAt(millis, ahead, -ahead/60)
 }
 
 // jsNumber writes a non-negative number as JavaScript does.
@@ -141,32 +145,32 @@ func pad(value float64, length int) string {
 func padInt(value, length int) string { return pad(float64(value), length) }
 
 // zoneSign is the sign of the zone for an offset in minutes west of Greenwich.
-func zoneSign(offset float64) string {
+func zoneSign(offset int) string {
 	if offset > 0 {
 		return "-"
 	}
 	return "+"
 }
 
-func zoneShort(offset float64) string {
-	absolute := math.Abs(offset)
-	hours, minutes := jsNumber(math.Trunc(absolute/60)), math.Mod(absolute, 60)
+func zoneShort(offset int) string {
+	absolute := max(offset, -offset)
+	hours, minutes := strconv.Itoa(absolute/60), absolute%60
 	if minutes == 0 {
 		return zoneSign(offset) + hours
 	}
-	return zoneSign(offset) + hours + ":" + pad(minutes, 2)
+	return zoneSign(offset) + hours + ":" + padInt(minutes, 2)
 }
 
-func zoneFull(offset float64, delimiter string) string {
-	absolute := math.Abs(offset)
-	return zoneSign(offset) + pad(math.Trunc(absolute/60), 2) + delimiter + pad(math.Mod(absolute, 60), 2)
+func zoneFull(offset int, delimiter string) string {
+	absolute := max(offset, -offset)
+	return zoneSign(offset) + padInt(absolute/60, 2) + delimiter + padInt(absolute%60, 2)
 }
 
 // isoZone is the text of the tokens x and X.
-func isoZone(offset float64, length int) string {
+func isoZone(offset, length int) string {
 	switch {
-	case length == 1 && math.Mod(offset, 60) == 0:
-		return zoneSign(offset) + pad(math.Abs(offset)/60, 2)
+	case length == 1 && offset%60 == 0:
+		return zoneSign(offset) + padInt(max(offset, -offset)/60, 2)
 	case length == 1 || length == 2 || length == 4:
 		return zoneFull(offset, "")
 	}

@@ -2,6 +2,7 @@ package locale
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -128,9 +129,13 @@ func instant(t *testing.T, raw json.RawMessage) time.Time {
 	return time.UnixMilli(int64(unmarshal[float64](t, raw)))
 }
 
+var fractionalOffset = regexp.MustCompile(`[+-][\d:]*\d\.\d`)
+
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4765, func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) }},
+		{"formatDate", 4741, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
+			func(a []json.RawMessage, ok string) bool { return fractionalOffset.MatchString(ok) },
+			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })},
 		{"formatDateLocal", 1500, func(a []json.RawMessage) (any, error, bool) {
 			zone, err := time.LoadLocation(unmarshal[string](t, a[3]))
 			if err != nil {
