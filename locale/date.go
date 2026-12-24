@@ -228,11 +228,6 @@ func tokenize(pattern string, long bool) []string {
 			at++
 		case !long && isWord(c):
 			at = run(pattern, at, c)
-		case c == '\n' || c == '\r':
-			continue
-		case strings.HasPrefix(pattern[start:], "\u2028") || strings.HasPrefix(pattern[start:], "\u2029"):
-			at = start + len("\u2028")
-			continue
 		}
 		pieces = append(pieces, pattern[start:at])
 	}

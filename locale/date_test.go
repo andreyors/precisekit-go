@@ -136,18 +136,35 @@ func buddhistEra(_ []json.RawMessage, ok string) bool {
 	return strings.Contains(ok, "พ.ศ.") || strings.Contains(ok, "พุทธ")
 }
 
+// lostLineBreak reports a result with fewer line breaks than its pattern.
+func lostLineBreak(a []json.RawMessage, ok string) bool {
+	var pattern string
+	if err := json.Unmarshal(a[1], &pattern); err != nil {
+		return false
+	}
+	count := func(s string) (n int) {
+		for _, r := range s {
+			if r == '\n' || r == '\r' || r == '\u2028' || r == '\u2029' {
+				n++
+			}
+		}
+		return n
+	}
+	return count(ok) < count(pattern)
+}
+
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4700, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
+		{"formatDate", 4511, leftOut(t, "a dropped line break", "formatDate", 198, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
 			func(a []json.RawMessage, ok string) bool { return fractionalOffset.MatchString(ok) },
-			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) }))},
-		{"formatDateLocal", 1486, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDateLocal", 14, buddhistEra, func(a []json.RawMessage) (any, error, bool) {
+			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })))},
+		{"formatDateLocal", 1387, leftOut(t, "a dropped line break", "formatDateLocal", 99, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDateLocal", 14, buddhistEra, func(a []json.RawMessage) (any, error, bool) {
 			zone, err := time.LoadLocation(unmarshal[string](t, a[3]))
 			if err != nil {
 				t.Fatal(err)
 			}
 			return dateArgs(t, a, zone)
-		})},
+		}))},
 		{"formatRelativeTime", 3380, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Now             float64
