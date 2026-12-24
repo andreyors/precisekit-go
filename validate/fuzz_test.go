@@ -5,12 +5,16 @@ package validate
 
 import (
 	"encoding/hex"
+	"regexp"
 	"strings"
 	"testing"
 	"unicode"
 
 	"github.com/andreyors/precisekit-go/internal/fuzztest"
 )
+
+// separatedDigits is a number with single separators between its digits.
+var separatedDigits = regexp.MustCompile(`^[0-9]([ -]?[0-9])*$`)
 
 // letters builds a non-empty word from bytes.
 func letters(data []byte, alphabet string) string {
@@ -34,8 +38,11 @@ func FuzzLuhn(f *testing.F) {
 			if IsValidLuhn(number) {
 				valid++
 				i := max(at%len(number), -at%len(number))
-				if spaced := number[:i] + " -" + number[i:]; len(spaced) <= maxLuhnLength && !IsValidLuhn(spaced) {
-					t.Errorf("IsValidLuhn(%q) = false, without separators true", spaced)
+				if i > 0 {
+					spaced, doubled := number[:i]+"-"+number[i:], number[:i]+" -"+number[i:]
+					if !IsValidLuhn(spaced) || IsValidLuhn(doubled) {
+						t.Errorf("IsValidLuhn around %q", spaced)
+					}
 				}
 			}
 		}
@@ -56,7 +63,7 @@ func FuzzLuhn(f *testing.F) {
 				t.Errorf("%q has %d check digits", digits, valid)
 			}
 		}
-		if IsValidLuhn(raw) && strings.Trim(raw, "0123456789 -") != "" {
+		if IsValidLuhn(raw) && !separatedDigits.MatchString(raw) {
 			t.Errorf("IsValidLuhn(%q) = true", raw)
 		}
 	})

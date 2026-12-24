@@ -20,7 +20,6 @@ const (
 const (
 	minLuhnDigits = 2
 	maxLuhnDigits = 64
-	maxLuhnLength = 128
 )
 
 // MaxPunycodeHost is the longest serialised host with an "xn--" label that IsURL accepts.
@@ -132,15 +131,12 @@ func version(s string) (int, bool) {
 }
 
 // IsValidLuhn reports whether s is a number with a valid Luhn check digit: 2 to 64 ASCII
-// digits, which spaces and hyphens may separate, in at most 128 characters.
+// digits, where one space or one hyphen may stand between two digits.
 func IsValidLuhn(s string) bool {
-	if len(s) > maxLuhnLength {
-		return false
-	}
-	digits, sum, double := 0, 0, false
+	digits, sum, double, separated := 0, 0, false, false
 	for i := len(s) - 1; i >= 0; i-- {
 		switch c := s[i]; {
-		case c >= '0' && c <= '9':
+		case c >= '0' && c <= '9' && digits < maxLuhnDigits:
 			digit := int(c - '0')
 			if double {
 				digit *= 2
@@ -148,10 +144,12 @@ func IsValidLuhn(s string) bool {
 					digit -= 9
 				}
 			}
-			digits, sum, double = digits+1, sum+digit, !double
-		case c != ' ' && c != '-':
+			digits, sum, double, separated = digits+1, sum+digit, !double, false
+		case (c == ' ' || c == '-') && digits > 0 && !separated:
+			separated = true
+		default:
 			return false
 		}
 	}
-	return digits >= minLuhnDigits && digits <= maxLuhnDigits && sum%10 == 0
+	return !separated && digits >= minLuhnDigits && sum%10 == 0
 }
