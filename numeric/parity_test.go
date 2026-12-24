@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -271,6 +273,21 @@ func randomIntCall(args []json.RawMessage) (any, error, bool) {
 	return got, err, true
 }
 
+// fixed leaves out the recorded calls that pin an upstream bug the port does not repeat.
+type fixed struct {
+	reason  string
+	want    int // how many recorded calls the rule leaves out
+	affects func(args []json.RawMessage) bool
+}
+
+// underflows reports text of a non-zero number that a float64 holds as zero.
+func underflows(args []json.RawMessage) bool {
+	s, ok := paritytest.StringArg(args[0])
+	mantissa, _, _ := strings.Cut(strings.ToLower(s), "e")
+	f, err := strconv.ParseFloat(s, 64)
+	return ok && err == nil && f == 0 && strings.ContainsAny(mantissa, "123456789")
+}
+
 func TestMathParity(t *testing.T) {
 	median := func(v []decimal.Decimal) (decimal.Decimal, error) { return Median(v) }
 	unary := func(op func(decimal.Decimal) (decimal.Decimal, error)) paritytest.Call {
@@ -299,13 +316,28 @@ func TestMathParity(t *testing.T) {
 		"minBig":              {326, extreme(slices.MinFunc)},
 		"maxBig":              {326, extreme(slices.MaxFunc)},
 		"randomInt":           {671, randomIntCall},
-		"toNumber":            {359, stringArg(func(s string) (any, error) { f, err := ToNumber(s); return f, err })},
+		"toNumber":            {353, stringArg(func(s string) (any, error) { f, err := ToNumber(s); return f, err })},
 		"safeToNumber":        {354, stringArg(func(s string) (any, error) { return safely(SafeToNumber(s)) })},
 		"safeToInteger":       {353, stringArg(func(s string) (any, error) { return safely(SafeToInteger(s)) })},
 		"safeToBigInt":        {353, stringArg(func(s string) (any, error) { got, err := safely(SafeToBigInt(s)); return numarg.Digest(got), err })},
 		"safeToDecimalString": {739, safeDecimalStringCall},
 	}
+	fixes := map[string]fixed{
+		"toNumber": {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
+	}
 	for fn, c := range calls {
-		t.Run(fn, func(t *testing.T) { paritytest.Run(t, mathRecording, fn, c.want, c.call) })
+		t.Run(fn, func(t *testing.T) {
+			rule, excluded := fixes[fn], 0
+			paritytest.Run(t, mathRecording, fn, c.want, func(args []json.RawMessage) (any, error, bool) {
+				if rule.affects != nil && rule.affects(args) {
+					excluded++
+					return nil, nil, false
+				}
+				return c.call(args)
+			})
+			if excluded != rule.want {
+				t.Errorf("left out %d recorded calls, want %d: %s", excluded, rule.want, rule.reason)
+			}
+		})
 	}
 }
