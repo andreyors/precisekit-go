@@ -418,11 +418,54 @@ func TestLimitBoundaries(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given one pair of maps reached twice, then it is reported once", func(t *testing.T) {
+	t.Run("given one pair of maps reached twice, then both paths are reported", func(t *testing.T) {
 		old, now := object{"x": 1}, object{"x": 2}
 		got, err := Diff(object{"a": old, "b": old}, object{"a": now, "b": now}, DiffOptions{})
-		if err != nil || len(got) != 1 {
+		want := []Change{{Path: "a.x", Kind: Changed, Before: 1, After: 2}, {Path: "b.x", Kind: Changed, Before: 1, After: 2}}
+		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("Diff = %v, %v", got, err)
+		}
+	})
+	t.Run("given a shared pair inside a cycle, then the change shows on every path", func(t *testing.T) {
+		graph := func(x int) object {
+			a, b := object{"x": x}, object{}
+			a["b"], b["a"] = b, a
+			return object{"p": a, "q": b}
+		}
+		got, err := Diff(graph(1), graph(2), DiffOptions{})
+		var paths []string
+		for _, c := range got {
+			paths = append(paths, c.Path)
+		}
+		if want := []string{"p.x", "q.a.x"}; err != nil || !slices.Equal(paths, want) {
+			t.Errorf("Diff paths = %v, %v; want %v", paths, err, want)
+		}
+	})
+}
+
+// doubled is a chain of maps that each hold the next one twice.
+func doubled(levels int, leaf any) object {
+	m := object{"x": leaf}
+	for range levels {
+		m = object{"a": m, "b": m}
+	}
+	return m
+}
+
+func TestDiffRepeatedPairs(t *testing.T) {
+	t.Run("given an unchanged shared graph, then it is compared without repeating", func(t *testing.T) {
+		if got, err := Diff(doubled(100, 1), doubled(100, 1), DiffOptions{MaxDepth: 100}); err != nil || len(got) != 0 {
+			t.Errorf("Diff = %v, %v", got, err)
+		}
+	})
+	t.Run("given more paths than the limit, then out of range", func(t *testing.T) {
+		if _, err := Diff(doubled(100, 1), doubled(100, 2), DiffOptions{MaxDepth: 100}); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given a few levels, then every path is reported", func(t *testing.T) {
+		if got, err := Diff(doubled(10, 1), doubled(10, 2), DiffOptions{}); err != nil || len(got) != 1<<10 {
+			t.Errorf("Diff = %d changes, %v", len(got), err)
 		}
 	})
 }
