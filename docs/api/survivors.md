@@ -290,38 +290,54 @@ are not machine-checked.
 | `locale/parse.go:97:15` | `>` → `>=` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `locale/parse.go:119:92` | `<` → `<=` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `locale/parse.go:119:107` | `+` → `-` | the boundary input is refused anyway; affixes of these locales cannot overlap |
-| `money/amounts.go:78:30` | `1` → `2` | only the sign of the comparison is used |
-| `money/amounts.go:83:29` | `1` → `2` | only the sign of the comparison is used |
-| `money/interest.go:86:10` | `0` → `1` | value returned beside an error |
-| `money/interest.go:90:10` | `0` → `1` | value returned beside an error |
-| `money/interest.go:93:10` | `0` → `1` | value returned beside an error |
-| `money/interest.go:131:29` | `>` → `>=` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:131:31` | `0` → `1` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:167:10` | `>` → `>=` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:172:13` | `1` → `2` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:173:58` | `10` → `11` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:176:34` | `<` → `<=` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:176:36` | `0` → `1` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:303:41` | `>=` → `>` | assigning an equal value changes nothing |
-| `money/interest.go:303:44` | `0` → `1` | assigning an equal value changes nothing |
-| `money/interest.go:305:25` | `<` → `<=` | assigning an equal value changes nothing |
-| `money/interest.go:305:27` | `0` → `1` | assigning an equal value changes nothing |
-| `money/options.go:45:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:48:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:53:11` | `0` → `1` | value returned beside an error |
-| `money/options.go:56:11` | `0` → `1` | value returned beside an error |
-| `money/options.go:62:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:65:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:95:15` | `0` → `1` | value returned beside an error |
-| `money/options.go:99:15` | `0` → `1` | value returned beside an error |
-| `money/options.go:110:9` | `>=` → `>` | zero takes the same text on either branch |
-| `money/options.go:110:12` | `0` → `1` | zero takes the same text on either branch |
-| `money/options.go:119:23` | `<` → `<=` | zero takes the same text on either branch |
-| `money/options.go:119:25` | `0` → `1` | zero takes the same text on either branch |
-| `money/options.go:175:48` | `>` → `>=` | zero takes the same text on either branch |
-| `money/split.go:30:27` | `<` → `<=` | zero has no sign to restore |
-| `money/split.go:30:29` | `0` → `1` | zero has no sign to restore |
-| `money/split.go:62:12` | `0` → `1` | a common scale factor leaves the proportions unchanged |
+| `money/amounts.go:104:30` | `1` → `2` | only the sign of the comparison is used |
+| `money/amounts.go:110:29` | `1` → `2` | only the sign of the comparison is used |
+| `money/interest.go:22:14` | `50` → `51` | a rate of 1e-51 takes the exact interest, which agrees with the first order to the 60 significant digits of intermediate results |
+| `money/interest.go:88:10` | `0` → `1` | value returned beside an error |
+| `money/interest.go:92:10` | `0` → `1` | value returned beside an error |
+| `money/interest.go:95:10` | `0` → `1` | value returned beside an error |
+| `money/interest.go:133:29` | `>` → `>=` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:133:31` | `0` → `1` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:169:10` | `>` → `>=` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:174:13` | `1` → `2` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:175:58` | `10` → `11` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:178:34` | `<` → `<=` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:178:36` | `0` → `1` | the boundary value is over the size limit or rounds the same |
+| `money/interest.go:285:47` | `<` → `<=` | at -3 the interest is too little to reach the next half or whole cent, so the shortcut and the exact path round alike |
+| `money/interest.go:285:50` | `3` → `4` | one power of ten fewer takes the shortcut, and the exact path gives the same payment |
+| `money/interest.go:297:13` | `1` → `2` | more loans take the exact fraction, which is right for any loan |
+| `money/interest.go:297:30` | `1` → `2` | more loans take the exact fraction, which is right for any loan |
+| `money/interest.go:297:33` | `<=` → `<` | at equality a tie needs a monthly rate with denominator 1, which 60 digits compute exactly |
+| `money/interest.go:318:43` | `2` → `3` | the digits grow faster; the rounding is the same |
+| `money/interest.go:324:24` | `+` → `-` | payments of about 60 digits are refined further; only payments longer than the precision, which keep its error, differ |
+| `money/interest.go:324:32` | `>=` → `>` | a payment of exactly 61 digits is refined further; it is longer than the precision, which keeps its error |
+| `money/interest.go:328:40` | `1` → `2` | a wider error bound only takes more digits before the two ends agree |
+| `money/interest.go:328:63` | `8` → `9` | a wider error bound only takes more digits before the two ends agree |
+| `money/interest.go:328:64` | `-` → `+` | a bound that never lets the ends agree runs to the most digits, which gives the same rounding, only slower |
+| `money/interest.go:345:17` | `\|\|` → `&&` | agreeing ends are then not returned early; the most digits give the same rounding |
+| `money/interest.go:345:36` | `0` → `1` | the lower end is never above the upper one, so the loop runs to the most digits and rounds the same |
+| `money/interest.go:385:41` | `>=` → `>` | assigning an equal value changes nothing |
+| `money/interest.go:385:44` | `0` → `1` | assigning an equal value changes nothing |
+| `money/interest.go:387:25` | `<` → `<=` | assigning an equal value changes nothing |
+| `money/interest.go:387:27` | `0` → `1` | assigning an equal value changes nothing |
+| `money/options.go:58:67` | `>=` → `>` | U+0080 has no other case, so it matches no currency either way |
+| `money/options.go:68:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:71:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:76:11` | `0` → `1` | value returned beside an error |
+| `money/options.go:79:11` | `0` → `1` | value returned beside an error |
+| `money/options.go:85:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:88:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:108:54` | `1` → `2` | the exact path rounds an amount below a tenth of a cent the same way |
+| `money/options.go:109:60` | `10` → `11` | any stand-in between nothing and a half rounds the same way |
+| `money/options.go:126:15` | `0` → `1` | value returned beside an error |
+| `money/options.go:130:15` | `0` → `1` | value returned beside an error |
+| `money/options.go:141:9` | `>=` → `>` | zero takes the same text on either branch |
+| `money/options.go:141:12` | `0` → `1` | zero takes the same text on either branch |
+| `money/options.go:150:23` | `<` → `<=` | zero takes the same text on either branch |
+| `money/options.go:150:25` | `0` → `1` | zero takes the same text on either branch |
+| `money/options.go:206:48` | `>` → `>=` | zero takes the same text on either branch |
+| `money/split.go:45:27` | `<` → `<=` | zero has no sign to restore |
+| `money/split.go:45:29` | `0` → `1` | zero has no sign to restore |
 | `numeric/arithmetic.go:97:12` | `>` → `>=` | a size past the limit implies both factors are non-zero and |times| > 1 |
 | `numeric/arithmetic.go:97:27` | `>` → `>=` | a size past the limit implies both factors are non-zero and |times| > 1 |
 | `numeric/arithmetic.go:97:29` | `0` → `1` | a size past the limit implies both factors are non-zero and |times| > 1 |

@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
-	"github.com/andreyors/precisekit-go/internal/uni"
 	"github.com/andreyors/precisekit-go/locale"
 )
 
@@ -24,6 +24,14 @@ type Options struct {
 	FractionDigits *int
 }
 
+const (
+	// MaxAmountDigits is the longest amount of AmortizeLoan, Allocate, Sum, Min and Max,
+	// counted as the digits of its minor units: 998 digits before the point of a USD amount.
+	MaxAmountDigits = 1000
+	// MaxAmounts is the longest list of Sum, Min and Max.
+	MaxAmounts = 10_000
+)
+
 // maxDigits bounds Options.FractionDigits.
 const maxDigits = 18
 
@@ -35,8 +43,23 @@ func overflow() error {
 	return fmt.Errorf("money: result exceeds the supported size: %w", errs.ErrOverflow)
 }
 
-// code is the currency as the original compares and prints it.
-func (o Options) code() string { return uni.ToUpper(o.Currency) }
+// checkAmount bounds an amount of a currency with digits decimals before it is turned
+// into an integer.
+func checkAmount(name string, amount decimal.Decimal, digits int) error {
+	if !amount.IsZero() && amount.Exponent() >= MaxAmountDigits-digits {
+		return outOfRange("%s has more than %d digits of minor units", name, MaxAmountDigits)
+	}
+	return nil
+}
+
+// code is the currency in upper case. A code with anything but ASCII stays as it is and so
+// matches no currency: full Unicode upper-casing would turn "ßp" into SSP.
+func (o Options) code() string {
+	if strings.ContainsFunc(o.Currency, func(r rune) bool { return r >= utf8.RuneSelf }) {
+		return o.Currency
+	}
+	return strings.ToUpper(o.Currency)
+}
 
 // scale validates the options and returns the currency's number of decimals.
 func (o Options) scale() (int, error) {
@@ -79,9 +102,17 @@ func (o Options) mode() decimal.RoundingMode {
 func (o Options) units(digits int, amounts ...decimal.Decimal) ([]*big.Int, error) {
 	out := make([]*big.Int, len(amounts))
 	for i, amount := range amounts {
-		num, den := ratio(amount)
+		var num, den *big.Int
+		// Below a tenth of a minor unit only the direction matters: stand in one tenth
+		// rather than divide by a huge power of ten.
+		if !amount.IsZero() && amount.Exponent()+digits < -1 {
+			num, den = big.NewInt(int64(amount.Sign())), big.NewInt(10)
+		} else {
+			num, den = ratio(amount)
+			num.Mul(num, pow10(digits))
+		}
 		var err error
-		if out[i], err = rounded(num.Mul(num, pow10(digits)), den, o.Rounding); err != nil {
+		if out[i], err = rounded(num, den, o.Rounding); err != nil {
 			return nil, err
 		}
 	}

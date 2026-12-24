@@ -43,28 +43,40 @@ fixed-scale strings, as in the original.
 
 ## Upstream behaviour ported as is (for you to decide)
 
-- A currency code is upper-cased by the full Unicode rules, so `"ßp"` is accepted as `SSP`
-  and `"uſd"` as `USD`.
 - `compoundInterest` and `amortizeLoan` refuse a rate by its yearly size times the number of
   periods, before dividing it into a periodic rate. A result that would fit is reported as
   `ERR_OVERFLOW`: principal 1, rate `1e31`, 100 compounds a year, 100 years gives about
   `1e290000`, inside the limit.
-- Below a rate of `1e-50`, `amortizeLoan` sets the monthly payment as if the loan were free
-  and adds the interest on top, so the payments differ from `MonthlyPayment` when the
-  rounding mode rounds interest up to a minor unit.
 
-- **Unbounded cost, inherited.** Neither function limits its input beyond what a decimal
-  holds, so a short request can stall a service. Measured on one machine:
-  - `AmortizeLoan("7e299900", "0.05", 120, USD)`: 5.8 s and 143,653,249 bytes of schedule
-    text (original 9.6 s). With 1200 months it had not finished after 60 s and held 2.48 GB
-    (original also over 60 s).
-  - `Allocate` of a 299,000-digit USD amount over `1e-300000` and 300 times `1e299999`
-    (about 2.5 KB of ratio text): 17.7 s and 409 MB (original 21.6 s); time grows with the
-    number of ratios.
+## Approved differences: fixes
 
-  Callers that pass user input should bound the principal, amount and rate, and for
-  `Allocate` also the number of ratios and the spread of their exponents. **Your choice:**
-  keep results as upstream (current), or add a size limit as an approved difference.
+- A currency code takes ASCII letters only. The original upper-cases by the full Unicode
+  rules, so it accepts `"ßp"` as `SSP` and `"uſd"` as `USD`; here such a code is unsupported.
+- `amortizeLoan` lost the rate's digits at a small rate: below `1e-50` it took the monthly
+  payment of a free loan, and from there up it subtracted two close powers, so 50,000,000
+  USD at `1e-50` repaid in one month gave a payment of `50000000.20`.
+- `amortizeLoan` rounded a payment on or next to a whole or half minor unit by the error of
+  its 60 digits: 6 USD at 1 percent repaid in one month, exactly `6.005`, gave `6.01`
+  half-even. `AmortizeLoan` rounds such a payment from the exact fraction, or takes more
+  digits until the error cannot change the result. A payment longer than 60 digits keeps
+  the error of 60.
+
+## Approved differences: size limits
+
+The original is bounded only by what a decimal holds. Here a larger input is
+`errs.ErrOutOfRange`.
+
+| Limit | Value | Applies to |
+|---|---|---|
+| `money.MaxAmountDigits` | 1000 digits of minor units (998 before the point in USD) | the principal of `AmortizeLoan`, the amount of `Allocate`, each amount of `Sum`, `Min` and `Max` |
+| `money.MaxAmounts` | 10,000 | the amounts of `Sum`, `Min` and `Max` |
+| `money.MaxRateDigits` | 1000 significant digits | the rate of `AmortizeLoan`; its size is still an `errs.ErrOverflow` as above |
+| `money.MaxRatios` | 10,000 | the ratios of `Allocate` |
+| `money.MaxRatioDigits` | 1000 digits from the leading digit of the largest ratio to the lowest digit of any | the ratios of `Allocate`; zeros do not count |
+
+The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 months),
+0.71 s and 87 MB for `Allocate` (10,000 ratios), 0.39 s and 97 MB for `Sum`, `Min` and `Max`
+(10,000 amounts).
 
 ## Accepted differences (need your approval)
 
@@ -85,9 +97,10 @@ fixed-scale strings, as in the original.
 ## Parity
 
 `scripts/record/money.mjs` records the original into `money/testdata/parity/money.jsonl`:
-22217 calls in 48 groups are compared, 58 are skipped because Go's types cannot express
-them (non-integer `parts`, `months` or `compoundsPerYear`, minor units that are not integer
-text, options of the wrong type, the locales `""` and unknown ones).
+22164 calls in 48 groups are compared and 111 are skipped: 58 because Go's types cannot
+express them (non-integer `parts`, `months` or `compoundsPerYear`, minor units that are not
+integer text, options of the wrong type, the locales `""` and unknown ones) and 53 for the
+approved differences above (21 currency codes, 23 loan payments, 9 size limits).
 
 ## Not covered
 

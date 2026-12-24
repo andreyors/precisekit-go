@@ -1,6 +1,7 @@
 package money
 
 import (
+	"math"
 	"math/big"
 	"slices"
 
@@ -10,19 +11,33 @@ import (
 // MaxParts is the largest number of shares of Split.
 const MaxParts = 1_000_000
 
+const (
+	// MaxRatios is the largest number of ratios of Allocate.
+	MaxRatios = 10_000
+	// MaxRatioDigits bounds the digits from the leading digit of the largest ratio of
+	// Allocate down to the lowest digit of any.
+	MaxRatioDigits = 1000
+)
+
 // Allocate splits amount in proportion to ratios, which may not be negative and need a
 // positive total. The shares add up to the amount: minor units left over go one each to the
 // largest remainders, and to the earlier of equal ones.
 //
-// Every ratio is scaled to the smallest exponent among them, and their number has no
-// limit, so ratios of very different sizes, such as 1e-300000 beside 1e299999, cost
-// seconds of CPU and hundreds of megabytes. Bound the number, size and precision of
-// ratios, and the amount, before passing user input.
+// There are at most MaxRatios ratios, spread over at most MaxRatioDigits digits, and the
+// amount has at most MaxAmountDigits digits of minor units; more is errs.ErrOutOfRange.
 func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]string, error) {
-	units, digits, err := o.amount(amount)
+	digits, err := o.scale()
 	if err != nil {
 		return nil, err
 	}
+	if err := checkAmount("amount", amount, digits); err != nil {
+		return nil, err
+	}
+	converted, err := o.units(digits, amount)
+	if err != nil {
+		return nil, err
+	}
+	units := converted[0]
 	weights, total, err := weigh(ratios)
 	if err != nil {
 		return nil, err
@@ -54,22 +69,31 @@ func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]st
 
 // weigh returns ratios as whole numbers of one shared power of ten, and their total.
 func weigh(ratios []decimal.Decimal) ([]*big.Int, *big.Int, error) {
-	if len(ratios) == 0 {
-		return nil, nil, outOfRange("ratios must not be empty")
+	if len(ratios) == 0 || len(ratios) > MaxRatios {
+		return nil, nil, outOfRange("%d ratios, want 1 to %d", len(ratios), MaxRatios)
 	}
 	weights := make([]*big.Int, len(ratios))
 	exps := make([]int, len(ratios))
-	lowest := 0
+	// A zero has no digits: the exponents are those of the other ratios.
+	lowest, leading := math.MaxInt, math.MinInt
 	for i, r := range ratios {
 		if r.Sign() < 0 {
 			return nil, nil, outOfRange("ratios must not be negative")
 		}
 		weights[i], exps[i] = r.Coefficient()
-		lowest = min(lowest, exps[i])
+		if r.IsZero() {
+			continue
+		}
+		lowest, leading = min(lowest, exps[i]), max(leading, r.Exponent())
+		if leading-lowest >= MaxRatioDigits {
+			return nil, nil, outOfRange("ratios span more than %d digits", MaxRatioDigits)
+		}
 	}
 	total := new(big.Int)
 	for i, w := range weights {
-		total.Add(total, w.Mul(w, pow10(exps[i]-lowest)))
+		if w.Sign() != 0 {
+			total.Add(total, w.Mul(w, pow10(exps[i]-lowest)))
+		}
 	}
 	if total.Sign() == 0 {
 		return nil, nil, outOfRange("the total of the ratios must be positive")
