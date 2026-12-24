@@ -1,0 +1,600 @@
+package money_test
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"strings"
+	"testing"
+
+	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/internal/numarg"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
+	"github.com/andreyors/precisekit-go/money"
+)
+
+const recording = "testdata/parity/money.jsonl"
+
+// jsOptions is every options object of the original's money functions.
+type jsOptions struct {
+	Currency, RoundingMode, FractionDigits, From, To, FromFractionDigits, ToFractionDigits json.RawMessage
+	Locale, CurrencyDisplay, CurrencySign, UseGrouping, Mode, CompoundsPerYear             json.RawMessage
+}
+
+func readOptions(raw json.RawMessage) (o jsOptions) {
+	if err := json.Unmarshal(raw, &o); err != nil {
+		panic(err)
+	}
+	return o
+}
+
+// text reads an optional string. ok is false for another type.
+func text(raw json.RawMessage) (s string, ok bool) {
+	if raw == nil || string(raw) == `{"$undefined":true}` {
+		return "", true
+	}
+	return paritytest.StringArg(raw)
+}
+
+// count reads an optional whole number. ok is false when a Go int cannot hold it.
+func count(raw json.RawMessage) (*int, bool) {
+	if raw == nil || string(raw) == `{"$undefined":true}` {
+		return nil, true
+	}
+	n, ok := paritytest.IntArg(raw)
+	return &n, ok
+}
+
+// rounding reads a rounding mode. An unknown name becomes a mode that does not exist.
+func rounding(raw json.RawMessage) (*decimal.RoundingMode, bool) {
+	name, ok := text(raw)
+	if !ok || name == "" {
+		return nil, ok
+	}
+	mode, err := decimal.ParseRoundingMode(name)
+	if err != nil {
+		mode = 99
+	}
+	return &mode, true
+}
+
+func (j jsOptions) options(currency, digits json.RawMessage) (money.Options, bool) {
+	code, ok := paritytest.StringArg(currency)
+	mode, modeOK := rounding(j.RoundingMode)
+	n, digitsOK := count(digits)
+	return money.Options{Currency: code, Rounding: mode, FractionDigits: n}, ok && modeOK && digitsOK
+}
+
+func moneyOptions(raw json.RawMessage) (money.Options, bool) {
+	j := readOptions(raw)
+	return j.options(j.Currency, j.FractionDigits)
+}
+
+// valid returns the error the original would report for these options alone.
+func valid(o money.Options) error {
+	_, err := money.FromMinorUnits(new(big.Int), o)
+	return err
+}
+
+// amounts parses amounts in order. The original rounds each before it reads the next, so an
+// earlier amount that does not fit the currency wins over a later one that does not parse.
+func amounts(o money.Options, raws ...json.RawMessage) ([]decimal.Decimal, error) {
+	if err := valid(o); err != nil {
+		return nil, err
+	}
+	out := make([]decimal.Decimal, len(raws))
+	for i, raw := range raws {
+		v := numarg.Parse(raw)
+		if v.Err != nil {
+			return nil, v.Err
+		}
+		if _, err := money.ToMinorUnits(v.D, o); err != nil {
+			return nil, err
+		}
+		out[i] = v.D
+	}
+	return out, nil
+}
+
+func list(raw json.RawMessage) []json.RawMessage {
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		panic(err)
+	}
+	return items
+}
+
+func decimals(raws []json.RawMessage) ([]decimal.Decimal, error) {
+	out := make([]decimal.Decimal, len(raws))
+	for i, raw := range raws {
+		v := numarg.Parse(raw)
+		if v.Err != nil {
+			return nil, v.Err
+		}
+		out[i] = v.D
+	}
+	return out, nil
+}
+
+// plain turns a result into what the recording holds.
+func plain(v any) any {
+	switch v := v.(type) {
+	case []string:
+		out := make([]any, len(v))
+		for i, s := range v {
+			out[i] = numarg.Digest(s)
+		}
+		return out
+	case money.TaxResult:
+		return map[string]any{"subtotal": numarg.Digest(v.Subtotal), "tax": numarg.Digest(v.Tax), "total": numarg.Digest(v.Total)}
+	case money.DiscountResult:
+		return map[string]any{"original": numarg.Digest(v.Original), "discount": numarg.Digest(v.Discount), "final": numarg.Digest(v.Final)}
+	case money.Interest:
+		return map[string]any{"principal": numarg.Digest(v.Principal), "interest": numarg.Digest(v.Interest), "total": numarg.Digest(v.Total)}
+	case money.Loan:
+		return map[string]any{
+			"principal": numarg.Digest(v.Principal), "monthlyPayment": numarg.Digest(v.MonthlyPayment),
+			"totalPayment": numarg.Digest(v.TotalPayment), "totalInterest": numarg.Digest(v.TotalInterest),
+			"schedule": schedule(v.Schedule),
+		}
+	}
+	return numarg.Digest(v)
+}
+
+func schedule(rows []money.Installment) any {
+	if len(rows) > 24 {
+		var all strings.Builder
+		for _, r := range rows {
+			fmt.Fprintf(&all, "%d|%s|%s|%s|%s\n", r.Period, r.Payment, r.Principal, r.Interest, r.Balance)
+		}
+		return map[string]any{"rows": len(rows), "sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))}
+	}
+	out := make([]any, len(rows))
+	for i, r := range rows {
+		out[i] = map[string]any{"period": r.Period, "payment": numarg.Digest(r.Payment), "principal": numarg.Digest(r.Principal), "interest": numarg.Digest(r.Interest), "balance": numarg.Digest(r.Balance)}
+	}
+	return out
+}
+
+func result[T any](v T, err error) (any, error, bool) {
+	if err != nil {
+		return nil, err, true
+	}
+	return plain(v), nil, true
+}
+
+func fail(err error) (any, error, bool) { return nil, err, true }
+
+var outside = func() (any, error, bool) { return nil, nil, false }
+
+// one replays a function of an amount and options.
+func one[T any](f func(decimal.Decimal, money.Options) (T, error)) paritytest.Call {
+	return func(args []json.RawMessage) (any, error, bool) {
+		o, ok := moneyOptions(args[1])
+		if !ok {
+			return outside()
+		}
+		a, err := amounts(o, args[0])
+		if err != nil {
+			return fail(err)
+		}
+		return result(f(a[0], o))
+	}
+}
+
+// two replays a function of two amounts.
+func two[T any](f func(a, b decimal.Decimal, o money.Options) (T, error)) paritytest.Call {
+	return func(args []json.RawMessage) (any, error, bool) {
+		o, ok := moneyOptions(args[2])
+		if !ok {
+			return outside()
+		}
+		a, err := amounts(o, args[0], args[1])
+		if err != nil {
+			return fail(err)
+		}
+		return result(f(a[0], a[1], o))
+	}
+}
+
+// scaled replays a function of an amount and a number that is not an amount.
+func scaled(f func(a, n decimal.Decimal, o money.Options) (string, error)) paritytest.Call {
+	return func(args []json.RawMessage) (any, error, bool) {
+		o, ok := moneyOptions(args[2])
+		if !ok {
+			return outside()
+		}
+		a, err := amounts(o, args[0])
+		if err != nil {
+			return fail(err)
+		}
+		n := numarg.Parse(args[1])
+		if n.Err != nil {
+			return fail(n.Err)
+		}
+		return result(f(a[0], n.D, o))
+	}
+}
+
+// listed replays a function of a list of amounts.
+func listed(f func([]decimal.Decimal, money.Options) (string, error)) paritytest.Call {
+	return func(args []json.RawMessage) (any, error, bool) {
+		o, ok := moneyOptions(args[1])
+		if !ok {
+			return outside()
+		}
+		a, err := amounts(o, list(args[0])...)
+		if err != nil {
+			return fail(err)
+		}
+		return result(f(a, o))
+	}
+}
+
+func fromMinorUnits(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[1])
+	if !ok {
+		return outside()
+	}
+	units, isBig := paritytest.BigArg(args[0])
+	if !isBig {
+		// The original also takes integer text, which big.Int reads for a Go caller.
+		s, isText := paritytest.StringArg(args[0])
+		if !isText {
+			return outside()
+		}
+		if units, isBig = new(big.Int).SetString(s, 10); !isBig {
+			return outside()
+		}
+	}
+	return result(money.FromMinorUnits(units, o))
+}
+
+func allocate(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[2])
+	if !ok {
+		return outside()
+	}
+	a, err := amounts(o, args[0])
+	if err != nil {
+		return fail(err)
+	}
+	ratios, err := decimals(list(args[1]))
+	if err != nil {
+		return fail(err)
+	}
+	return result(money.Allocate(a[0], ratios, o))
+}
+
+func split(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[2])
+	parts, partsOK := paritytest.IntArg(args[1])
+	if !ok || !partsOK {
+		return outside()
+	}
+	v := numarg.Parse(args[0])
+	if v.Err != nil {
+		return fail(v.Err)
+	}
+	return result(money.Split(v.D, parts, o))
+}
+
+func prorate(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[3])
+	if !ok {
+		return outside()
+	}
+	a, err := amounts(o, args[0])
+	if err != nil {
+		return fail(err)
+	}
+	n, err := decimals(args[1:3])
+	if err != nil {
+		return fail(err)
+	}
+	return result(money.Prorate(a[0], n[0], n[1], o))
+}
+
+func tax(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[2])
+	mode, modeOK := text(readOptions(args[2]).Mode)
+	if !ok || !modeOK {
+		return outside()
+	}
+	a, err := amounts(o, args[0])
+	if err != nil {
+		return fail(err)
+	}
+	rate := numarg.Parse(args[1])
+	if rate.Err != nil {
+		return fail(rate.Err)
+	}
+	return result(money.CalculateTax(a[0], rate.D, money.TaxMode(mode), o))
+}
+
+func discount(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[2])
+	var d struct {
+		Type  string
+		Value json.RawMessage
+	}
+	if !ok || json.Unmarshal(args[1], &d) != nil {
+		return outside()
+	}
+	a, err := amounts(o, args[0])
+	if err != nil {
+		return fail(err)
+	}
+	value := numarg.Parse(d.Value)
+	got, err := money.ApplyDiscount(a[0], money.Discount{Type: money.DiscountType(d.Type), Value: value.D}, o)
+	if err == nil {
+		err = value.Err
+	}
+	return result(got, err)
+}
+
+func convertArgs(raw json.RawMessage) (money.ConvertOptions, bool) {
+	j := readOptions(raw)
+	from, fromOK := j.options(j.From, j.FromFractionDigits)
+	to, toOK := j.options(j.To, j.ToFractionDigits)
+	return money.ConvertOptions{From: from.Currency, To: to.Currency, Rounding: from.Rounding, FromFractionDigits: from.FractionDigits, ToFractionDigits: to.FractionDigits}, fromOK && toOK
+}
+
+func convert(args []json.RawMessage) (any, error, bool) {
+	o, ok := convertArgs(args[2])
+	if !ok {
+		return outside()
+	}
+	from := money.Options{Currency: o.From, Rounding: o.Rounding, FractionDigits: o.FromFractionDigits}
+	// Zero at a rate of one succeeds unless the options are bad.
+	if _, err := money.Convert(decimal.Decimal{}, decimal.FromInt(1), o); err != nil {
+		return fail(err)
+	}
+	a, err := amounts(from, args[0])
+	if err != nil {
+		return fail(err)
+	}
+	rate := numarg.Parse(args[1])
+	if rate.Err != nil {
+		return fail(rate.Err)
+	}
+	return result(money.Convert(a[0], rate.D, o))
+}
+
+// formatArgs reads format options. Other locales than the three are outside the port.
+func formatArgs(raw json.RawMessage) (money.FormatOptions, bool) {
+	j := readOptions(raw)
+	o, ok := moneyOptions(raw)
+	f := money.FormatOptions{Options: o}
+	var localeOK, displayOK, signOK bool
+	f.Locale, localeOK = text(j.Locale)
+	f.CurrencyDisplay, displayOK = text(j.CurrencyDisplay)
+	f.CurrencySign, signOK = text(j.CurrencySign)
+	switch string(j.UseGrouping) {
+	case "true":
+		f.UseGrouping = "always"
+	case "false":
+		f.UseGrouping = "false"
+	default:
+		grouping, groupingOK := text(j.UseGrouping)
+		f.UseGrouping, ok = grouping, ok && groupingOK
+	}
+	switch {
+	case f.Locale == "xx", string(j.Locale) == `""`:
+		ok = false
+	}
+	return f, ok && localeOK && displayOK && signOK
+}
+
+func format(args []json.RawMessage) (any, error, bool) {
+	o, ok := formatArgs(args[1])
+	if !ok {
+		return outside()
+	}
+	v := numarg.Parse(args[0])
+	if v.Err != nil {
+		return fail(v.Err)
+	}
+	return result(money.Format(v.D, o))
+}
+
+func compound(args []json.RawMessage) (any, error, bool) {
+	base, ok := moneyOptions(args[3])
+	periods, periodsOK := count(readOptions(args[3]).CompoundsPerYear)
+	if !ok || !periodsOK {
+		return outside()
+	}
+	o := money.CompoundOptions{Options: base, CompoundsPerYear: periods}
+	var in [3]decimal.Decimal // zero stands for a value that does not parse
+	var parseErr error
+	for i := range in {
+		v := numarg.Parse(args[i])
+		if v.Err != nil {
+			parseErr = v.Err
+			break
+		}
+		in[i] = v.D
+	}
+	got, err := money.CompoundInterest(in[0], in[1], in[2], o)
+	if err == nil {
+		err = parseErr
+	}
+	return result(got, err)
+}
+
+func amortize(args []json.RawMessage) (any, error, bool) {
+	o, ok := moneyOptions(args[3])
+	months, monthsOK := paritytest.IntArg(args[2])
+	if !ok || !monthsOK {
+		return outside()
+	}
+	var in [2]decimal.Decimal
+	var parseErr error
+	for i := range in {
+		v := numarg.Parse(args[i])
+		if v.Err != nil {
+			parseErr = v.Err
+			break
+		}
+		in[i] = v.D
+	}
+	got, err := money.AmortizeLoan(in[0], in[1], months, o)
+	if err == nil {
+		err = parseErr
+	}
+	return result(got, err)
+}
+
+// helper replays a method of the helper made from the first argument.
+func helper(f func(h *money.Helper, args []json.RawMessage) (any, error, bool)) paritytest.Call {
+	return func(args []json.RawMessage) (any, error, bool) {
+		o, ok := formatArgs(args[0])
+		if !ok {
+			return outside()
+		}
+		h, err := money.NewHelper(o)
+		if err != nil {
+			return fail(err)
+		}
+		return f(h, args[1:])
+	}
+}
+
+// method replays a helper method of one amount.
+func method[T any](f func(*money.Helper, decimal.Decimal) (T, error)) paritytest.Call {
+	return helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+		v := numarg.Parse(args[0])
+		if v.Err != nil {
+			return fail(v.Err)
+		}
+		return result(f(h, v.D))
+	})
+}
+
+// numbers replays a helper method of several numbers.
+func numbers[T any](f func(*money.Helper, []decimal.Decimal) (T, error), raws func([]json.RawMessage) []json.RawMessage) paritytest.Call {
+	return helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+		n, err := decimals(raws(args))
+		if err != nil {
+			return fail(err)
+		}
+		return result(f(h, n))
+	})
+}
+
+func all(args []json.RawMessage) []json.RawMessage   { return args }
+func first(args []json.RawMessage) []json.RawMessage { return list(args[0]) }
+
+func TestParity(t *testing.T) {
+	calls := map[string]struct {
+		want int
+		call paritytest.Call
+	}{
+		"toMinorUnits":      {1196, one(money.ToMinorUnits)},
+		"fromMinorUnits":    {972, fromMinorUnits},
+		"addMoney":          {735, two(money.Add)},
+		"subtractMoney":     {701, two(money.Subtract)},
+		"compareMoney":      {700, two(money.Compare)},
+		"multiplyMoney":     {701, scaled(money.Multiply)},
+		"percentageOfMoney": {700, scaled(money.PercentageOf)},
+		"absMoney":          {700, one(money.Abs)},
+		"negateMoney":       {702, one(money.Negate)},
+		"isZeroMoney":       {700, one(money.IsZero)},
+		"isPositiveMoney":   {735, one(money.IsPositive)},
+		"isNegativeMoney":   {700, one(money.IsNegative)},
+		"roundMoney":        {814, one(money.Round)},
+		"sumMoney":          {509, listed(money.Sum)},
+		"minMoney":          {509, listed(money.Min)},
+		"maxMoney":          {509, listed(money.Max)},
+		"allocateMoney":     {918, allocate},
+		"splitMoney":        {637, split},
+		"prorateMoney":      {610, prorate},
+		"calculateTax":      {712, tax},
+		"applyDiscount":     {718, discount},
+		"convertMoney":      {712, convert},
+		"formatMoney":       {2759, format},
+		"compoundInterest":  {735, compound},
+		"amortizeLoan":      {529, amortize},
+
+		"helper.toMinorUnits": {100, method((*money.Helper).ToMinorUnits)},
+		"helper.fromMinorUnits": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			units, ok := paritytest.BigArg(args[0])
+			if !ok {
+				return outside()
+			}
+			return result(h.FromMinorUnits(units))
+		})},
+		"helper.add":      {104, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Add(n[0], n[1]) }, all)},
+		"helper.subtract": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Subtract(n[0], n[1]) }, all)},
+		"helper.sum":      {100, numbers((*money.Helper).Sum, first)},
+		"helper.compare":  {100, numbers(func(h *money.Helper, n []decimal.Decimal) (int, error) { return h.Compare(n[0], n[1]) }, all)},
+		"helper.multiply": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Multiply(n[0], n[1]) }, all)},
+		"helper.allocate": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			a, err := decimals(args[:1])
+			if err != nil {
+				return fail(err)
+			}
+			ratios, err := decimals(list(args[1]))
+			if err != nil {
+				return fail(err)
+			}
+			return result(h.Allocate(a[0], ratios))
+		})},
+		"helper.split": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			a, err := decimals(args[:1])
+			if err != nil {
+				return fail(err)
+			}
+			parts, ok := paritytest.IntArg(args[1])
+			if !ok {
+				return outside()
+			}
+			return result(h.Split(a[0], parts))
+		})},
+		"helper.prorate":      {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Prorate(n[0], n[1], n[2]) }, all)},
+		"helper.percentageOf": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.PercentageOf(n[0], n[1]) }, all)},
+		"helper.calculateTax": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			n, err := decimals(args[:2])
+			if err != nil {
+				return fail(err)
+			}
+			mode, _ := paritytest.StringArg(args[2])
+			return result(h.CalculateTax(n[0], n[1], money.TaxMode(mode)))
+		})},
+		"helper.applyDiscount": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			var d struct {
+				Type  string
+				Value json.RawMessage
+			}
+			if json.Unmarshal(args[1], &d) != nil {
+				return outside()
+			}
+			n, err := decimals([]json.RawMessage{args[0], d.Value})
+			if err != nil {
+				return fail(err)
+			}
+			return result(h.ApplyDiscount(n[0], money.Discount{Type: money.DiscountType(d.Type), Value: n[1]}))
+		})},
+		"helper.abs":        {100, method((*money.Helper).Abs)},
+		"helper.negate":     {100, method((*money.Helper).Negate)},
+		"helper.min":        {100, numbers((*money.Helper).Min, first)},
+		"helper.max":        {100, numbers((*money.Helper).Max, first)},
+		"helper.isZero":     {100, method((*money.Helper).IsZero)},
+		"helper.isPositive": {100, method((*money.Helper).IsPositive)},
+		"helper.isNegative": {100, method((*money.Helper).IsNegative)},
+		"helper.convert": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
+			n, err := decimals(args[:2])
+			if err != nil {
+				return fail(err)
+			}
+			to, _ := paritytest.StringArg(args[2])
+			return result(h.Convert(n[0], n[1], to))
+		})},
+		"helper.round":  {100, method((*money.Helper).Round)},
+		"helper.format": {100, method((*money.Helper).Format)},
+	}
+	for fn, c := range calls {
+		t.Run(fn, func(t *testing.T) { paritytest.Run(t, recording, fn, c.want, c.call) })
+	}
+}
