@@ -372,3 +372,39 @@ func TestGCDAndLCM(t *testing.T) {
 		}
 	})
 }
+
+// nearTie returns a base whose power of 2^squarings is above the tie 2.00005 by about two
+// unit in the given decimal place, so only about that many working digits can round it.
+func nearTie(t *testing.T, squarings, places int) decimal.Decimal {
+	t.Helper()
+	scale := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(places)), nil)
+	root := new(big.Int).Quo(new(big.Int).Mul(big.NewInt(200_005), scale), big.NewInt(100_000))
+	for range squarings {
+		root.Sqrt(root.Mul(root, scale))
+	}
+	base, err := decimal.New(root.Add(root, big.NewInt(2)), -places)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base
+}
+
+func TestPowWork(t *testing.T) {
+	const squarings = 200
+	exponent, err := decimal.FromBig(new(big.Int).Lsh(big.NewInt(1), squarings))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("given a huge exponent and a tie within its work limit, when raised, then it is rounded up", func(t *testing.T) {
+		got, err := nearTie(t, squarings, 3_000).Pow(exponent, 5)
+		if err != nil || got.String() != "2.0001" {
+			t.Errorf("Pow = %v, %v; want 2.0001", got, err)
+		}
+	})
+	t.Run("given a huge exponent and a tie beyond its work limit, when raised, then it is refused", func(t *testing.T) {
+		got, err := nearTie(t, squarings, 10_000).Pow(exponent, 5)
+		if !errors.Is(err, errs.ErrPrecisionLoss) {
+			t.Errorf("Pow = %v, %v; want %v", got, err, errs.ErrPrecisionLoss)
+		}
+	})
+}
