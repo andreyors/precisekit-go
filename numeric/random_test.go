@@ -24,7 +24,7 @@ func TestRandomInt(t *testing.T) {
 			low, high int64
 			draw      float64
 			want      int64
-		}{{1, 6, 0, 1}, {1, 6, 0.9999999999999999, 6}, {-3, 3, 0.5, 0}, {6, 6, 0.7, 6}, {-(1 << 52), 1<<52 - 1, 0, -(1 << 52)}, {-(1 << 52), 1 << 52, 0.9999999999999999, 1<<52 - 1}} {
+		}{{1, 6, 0, 1}, {1, 6, 0.9999999999999999, 6}, {-3, 3, 0.5, 0}, {6, 6, 0.7, 6}, {-(1 << 52), 1<<52 - 1, 0, -(1 << 52)}, {-(1 << 52), 1<<52 - 1, 0.9999999999999999, 1<<52 - 1}, {1, 1 << 53, 0.9999999999999999, 1 << 53}} {
 			if got, err := RandomInt(c.low, c.high, replay(c.draw)); err != nil || got != c.want {
 				t.Errorf("RandomInt(%d, %d, %v) = %d, %v; want %d", c.low, c.high, c.draw, got, err, c.want)
 			}
@@ -41,7 +41,7 @@ func TestRandomInt(t *testing.T) {
 		}
 	})
 	t.Run("given a bad range or a bad draw, when asked, then it is out of range", func(t *testing.T) {
-		for _, args := range [][2]int64{{6, 1}, {0, 1<<53 + 2}, {math.MinInt64, math.MaxInt64}} {
+		for _, args := range [][2]int64{{6, 1}, {0, 1 << 53}, {-(1 << 52), 1 << 52}, {0, 1<<53 + 2}, {math.MinInt64, math.MaxInt64}} {
 			if _, err := RandomInt(args[0], args[1], replay(0)); !errors.Is(err, errs.ErrOutOfRange) {
 				t.Errorf("RandomInt(%d, %d) error = %v", args[0], args[1], err)
 			}
