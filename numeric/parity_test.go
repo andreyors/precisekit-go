@@ -288,6 +288,13 @@ func underflows(args []json.RawMessage) bool {
 	return ok && err == nil && f == 0 && strings.ContainsAny(mantissa, "123456789")
 }
 
+// overwide reports number bounds that hold 2^53+1 integers.
+func overwide(args []json.RawMessage) bool {
+	low, ok1 := paritytest.IntArg(args[0])
+	high, ok2 := paritytest.IntArg(args[1])
+	return ok1 && ok2 && int64(high)-int64(low) == maxSpan
+}
+
 func TestMathParity(t *testing.T) {
 	median := func(v []decimal.Decimal) (decimal.Decimal, error) { return Median(v) }
 	unary := func(op func(decimal.Decimal) (decimal.Decimal, error)) paritytest.Call {
@@ -315,7 +322,7 @@ func TestMathParity(t *testing.T) {
 		"medianBig":           {328, aggregate(numarg.String, median)},
 		"minBig":              {326, extreme(slices.MinFunc)},
 		"maxBig":              {326, extreme(slices.MaxFunc)},
-		"randomInt":           {671, randomIntCall},
+		"randomInt":           {670, randomIntCall},
 		"toNumber":            {353, stringArg(func(s string) (any, error) { f, err := ToNumber(s); return f, err })},
 		"safeToNumber":        {354, stringArg(func(s string) (any, error) { return safely(SafeToNumber(s)) })},
 		"safeToInteger":       {353, stringArg(func(s string) (any, error) { return safely(SafeToInteger(s)) })},
@@ -324,6 +331,7 @@ func TestMathParity(t *testing.T) {
 	}
 	fixes := map[string]fixed{
 		"toNumber": {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
+		"randomInt": {"a range of 2^53+1 integers is errs.ErrOutOfRange", 1, overwide},
 	}
 	for fn, c := range calls {
 		t.Run(fn, func(t *testing.T) {

@@ -28,16 +28,15 @@ func draw(random func() float64) (float64, error) {
 }
 
 // RandomInt returns an integer from low to high, both included. The range may hold at most
-// 2^53 integers; use RandomBig beyond that. Like the original it counts the range in float64,
-// so a range of 2^53+1 integers is accepted and never gives high.
+// 2^53 integers; use RandomBig beyond that.
 func RandomInt(low, high int64, random func() float64) (int64, error) {
 	if low > high {
 		return 0, fmt.Errorf("%w: min must not exceed max", errs.ErrOutOfRange)
 	}
 	// Unsigned, so that the difference of extreme bounds does not wrap.
 	width := uint64(high) - uint64(low)
-	if width > maxSpan {
-		return 0, fmt.Errorf("%w: range is wider than 2^53", errs.ErrOutOfRange)
+	if width >= maxSpan {
+		return 0, fmt.Errorf("%w: range holds more than 2^53 integers", errs.ErrOutOfRange)
 	}
 	if random == nil {
 		random = rand.Float64
