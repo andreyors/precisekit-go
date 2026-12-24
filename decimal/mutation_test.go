@@ -215,6 +215,18 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow error = %v", err)
 		}
 	})
+	t.Run("given exact powers either side of the largest magnitude, when past the work limit, then only the outside one is called too large", func(t *testing.T) {
+		for _, c := range []struct {
+			base     string
+			times    int64
+			tooLarge bool
+		}{{"1.1", 7_247_646, false}, {"1.7", 1_301_815, true}} {
+			_, err := dec(t, c.base).Pow(decimal.FromInt(c.times), 0)
+			if !errors.Is(err, errs.ErrOverflow) || strings.Contains(err.Error(), "exceeds the supported magnitude") != c.tooLarge {
+				t.Errorf("Pow(%s, %d) error = %v", c.base, c.times, err)
+			}
+		}
+	})
 	t.Run("given an exact power just inside the smallest magnitude, when past the work limit, then it is refused, not zeroed", func(t *testing.T) {
 		// Both lead at exactly 1e-300000, where a float64 logarithm lands a hair below.
 		for _, c := range []struct {
