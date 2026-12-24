@@ -138,8 +138,12 @@ are not machine-checked.
 | `decimal/divide.go:249:12` | `<=` → `<` | a drop of 0 removes no digit |
 | `decimal/divide.go:249:15` | `0` → `1` | a drop of 0 removes no digit |
 | `decimal/divide.go:261:39` | `<` → `<=` | the extra bit is 0 and nothing is squared |
-| `decimal/divide.go:298:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
-| `decimal/divide.go:298:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:300:21` | `-` → `+` | padding past the width only makes the units finer; the error bound is relative to the coefficient, so it still holds |
+| `decimal/divide.go:300:47` | `>` → `>=` | padding by no zeros is the identity |
+| `decimal/divide.go:300:49` | `0` → `1` | a coefficient one digit short keeps coarser units: a wider interval, rounded only once both bounds agree |
+| `decimal/divide.go:304:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:304:38` | `Add` → `Sub` | the padded coefficient makes the spread at least 4n+4 units, so 4n+2 still exceed the error of the cuts, under 2n |
+| `decimal/divide.go:304:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
 | `decimal/gcd.go:43:20` | `0` → `1` | value returned beside an error |
 | `decimal/gcd.go:48:21` | `0` → `1` | value returned beside an error |
 | `decimal/text.go:48:44` | `1` → `2` | any negative precision means shortest form |
