@@ -707,3 +707,56 @@ func TestWorkBoundaries(t *testing.T) {
 		}
 	}
 }
+
+// The last comparison here uses up the work limit to the last unit.
+func TestWorkLastComparison(t *testing.T) {
+	m := func() object { return object{strings.Repeat("k", 8323476): object{"a": 1}} }
+	if got, err := Diff(m(), m(), DiffOptions{}); err != nil || len(got) != 0 {
+		t.Errorf("Diff = %d changes, %v", len(got), err)
+	}
+}
+
+func TestEqualWork(t *testing.T) {
+	long := strings.Repeat("s", 128)
+	big2 := new(big.Int).Lsh(big.NewInt(1), 64)
+	for name, c := range map[string]struct {
+		value any
+		units int
+	}{
+		"long text":   {long, 1 + 2},
+		"list":        {[]any{1, 2}, 1 + diffCost + 2},
+		"long key":    {object{long: 1}, 1 + diffCost + lookupCost + 2 + 1},
+		"big integer": {big2, 1 + len(big2.Bits())},
+	} {
+		// A copy of the containers, so that they are compared.
+		work := 1000
+		if !equalWithin(c.value, Clone(c.value), &work) || 1000-work != c.units {
+			t.Errorf("%s: %d units, want %d", name, 1000-work, c.units)
+		}
+	}
+}
+
+func TestEqualTypedContainers(t *testing.T) {
+	for name, pair := range map[string][2]any{
+		"slices":       {[]int{1}, []int{2}},
+		"maps":         {map[string]int{"a": 1}, map[string]int{"a": 2}},
+		"missing keys": {map[string]int{"a": 0}, map[string]int{"b": 0}},
+	} {
+		if Equal(pair[0], pair[1]) || !Equal(pair[0], Clone(pair[0])) {
+			t.Errorf("%s compare wrongly", name)
+		}
+	}
+}
+
+func TestDiffPairMetInACycle(t *testing.T) {
+	// a and b hold each other; b is first met below a, then again at the same depth.
+	graph := func(x int) object {
+		a, b := object{"x": x}, object{}
+		a["b"], b["a"] = b, a
+		return object{"a": a, "c": object{"b": b}}
+	}
+	got, err := Diff(graph(1), graph(2), DiffOptions{})
+	if err != nil || len(got) != 2 || got[0].Path != "a.x" || got[1].Path != "c.b.a.x" {
+		t.Errorf("Diff = %v, %v", got, err)
+	}
+}
