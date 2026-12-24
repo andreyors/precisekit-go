@@ -97,48 +97,27 @@ func TestFields(t *testing.T) {
 }
 
 func TestLength(t *testing.T) {
-	t.Run("given a replacement that is a number, then a matched length truncates, as upstream does", func(t *testing.T) {
-		for replacement, want := range map[string]int{"": 0, " ": 0, "1": 1, "0x2": 2, "3.0e0": 3, "-0": 0} {
-			got, err := Fields([]any{1, 2, 3}, Options{Keys: []string{"length"}, Replacement: &replacement})
-			if list, ok := got.([]any); err != nil || !ok || len(list) != want {
-				t.Errorf("%q: %v, %v; want length %d", replacement, got, err, want)
+	t.Run("given a key that matches length, then no list is shortened or refused", func(t *testing.T) {
+		list := []any{1, map[string]any{"password": "x"}, 3}
+		for name, o := range map[string]Options{
+			"key":     {Keys: []string{"length", "password"}},
+			"pattern": {Patterns: []*regexp.Regexp{regexp.MustCompile("length|password")}},
+			"zero":    {Keys: []string{"length", "password"}, Replacement: new("0")},
+		} {
+			got, err := Fields(list, o)
+			secret := "[REDACTED]"
+			if o.Replacement != nil {
+				secret = *o.Replacement
 			}
-		}
-	})
-	t.Run("given any other replacement, then rejected", func(t *testing.T) {
-		for _, replacement := range []string{"x", "-1", "1.5", "4", "1_0", "0x_1", "Infinity"} {
-			if _, err := Fields([]any{1, 2, 3}, Options{Keys: []string{"length"}, Replacement: &replacement}); !errors.Is(err, errs.ErrInvalidArgType) {
-				t.Errorf("%q: %v", replacement, err)
+			want := []any{1, map[string]any{"password": secret}, 3}
+			if err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("%s: Fields = %v, %v", name, got, err)
 			}
 		}
 	})
 }
 
-func TestSharedTruncatedAndOrder(t *testing.T) {
-	zero := "0"
-	length := Options{Keys: []string{"length"}, Replacement: &zero}
-	t.Run("given a truncated list held twice, then both copies are truncated", func(t *testing.T) {
-		list := []any{1.0, 2.0}
-		got, err := Fields([]any{map[string]any{"a": list, "b": list}}, Options{Keys: []string{"length"}, Replacement: new("1")})
-		if err != nil {
-			t.Fatal(err)
-		}
-		m := got.([]any)[0].(map[string]any)
-		if !reflect.DeepEqual(m, map[string]any{"a": []any{1.0}, "b": []any{1.0}}) {
-			t.Fatalf("Fields = %v", m)
-		}
-	})
-	t.Run("given a truncated list that contains itself, then the inner one is truncated too", func(t *testing.T) {
-		list := []any{nil, "secret"}
-		list[0] = list
-		got, err := Fields(list, Options{Keys: []string{"length"}, Replacement: new("1")})
-		if err != nil || len(got.([]any)) != 1 || len(got.([]any)[0].([]any)) != 1 {
-			t.Fatalf("error = %v", err)
-		}
-		if got, err := Fields(map[string]any{"a": list}, length); err != nil || len(got.(map[string]any)["a"].([]any)) != 0 {
-			t.Fatalf("Fields = %v, %v", got, err)
-		}
-	})
+func TestOrder(t *testing.T) {
 	t.Run("given a Mask, then keys are visited in the order JavaScript would walk them", func(t *testing.T) {
 		input := map[string]any{"b": 1, "a": 1, "10": 1, "2": 1, "c": 1, "e": 1, "d": 1}
 		for range 20 {
