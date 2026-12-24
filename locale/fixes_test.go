@@ -1,8 +1,11 @@
 package locale
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/andreyors/precisekit-go/decimal"
 )
 
 func TestFormatDateLocalMeanTimeOffset(t *testing.T) {
@@ -28,4 +31,18 @@ func TestFormatDateThaiEraMatchesYear(t *testing.T) {
 func TestFormatDateKeepsLineBreaks(t *testing.T) {
 	got, err := FormatDate(sample, "yyyy\nMM\r\ndd\u2028HH\u2029mm", DateOptions{})
 	want(t, got, err, "2026\n05\r\n03\u202812\u202930")
+}
+
+func TestFormatBeyondFloat64(t *testing.T) {
+	huge, err := decimal.Parse("1e400")
+	if err != nil {
+		t.Fatal(err)
+	}
+	digits := "10" + strings.Repeat(",000", 133)
+	got, err := FormatNumber(huge, "en-US", Options{})
+	want(t, got, err, digits)
+	got, err = FormatNumber(huge.Neg(), "en-US", Options{Notation: "scientific"})
+	want(t, got, err, "-1E400")
+	got, err = FormatBytes(huge, BytesOptions{})
+	want(t, got, err, "10"+strings.Repeat(",000", 123)+" QB")
 }
