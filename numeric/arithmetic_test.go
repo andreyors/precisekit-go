@@ -85,7 +85,7 @@ func TestPower(t *testing.T) {
 			{"2", "0.5", 40, errs.ErrNotInteger}, {"0", "-1", 40, errs.ErrDivisionByZero}, {"2", "2", 0, errs.ErrOutOfRange},
 			{"10", "300002", 40, errs.ErrOverflow}, {"0.1", "-300002", 40, errs.ErrOverflow}, {"0.1", "300002", 40, errs.ErrUnderflow},
 			{"10", "-300002", 40, errs.ErrUnderflow}, {"1.5", "1e400", 40, errs.ErrOverflow}, {"1.5", "-1e400", 40, errs.ErrUnderflow},
-			{"0.1", "300001", 40, errs.ErrUnderflow}, {"10", "300001", 40, errs.ErrOverflow}, {"0.1", "-300001", 40, errs.ErrUnderflow},
+			{"0.1", "300001", 40, errs.ErrUnderflow}, {"10", "300001", 40, errs.ErrOverflow}, {"0.1", "-300001", 40, errs.ErrOverflow},
 		} {
 			got, err := Power(dec(c.base), dec(c.exponent), c.precision)
 			check(t, "Power("+c.base+", "+c.exponent+")", got, err, "", c.want)

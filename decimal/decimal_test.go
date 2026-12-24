@@ -294,10 +294,11 @@ func TestPow(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a power that underflows, when its reciprocal is taken, then it is zero as in the original", func(t *testing.T) {
-		got, err := dec(t, "0.1").Pow(dec(t, "-300001"), 5)
-		if err != nil || got.String() != "0" {
-			t.Errorf("Pow = %.20v, %v; want 0", got, err)
+	t.Run("given a power that underflows, when its reciprocal is taken, then it overflows", func(t *testing.T) {
+		for _, c := range [][2]string{{"0.1", "-300001"}, {"-0.1", "-300001"}, {"1e-200000", "-2"}} {
+			if got, err := dec(t, c[0]).Pow(dec(t, c[1]), 5); !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("Pow(%s, %s, 5) = %.20v, %v; want an overflow", c[0], c[1], got, err)
+			}
 		}
 	})
 	t.Run("given arguments it cannot raise, when raised, then each has its error", func(t *testing.T) {
