@@ -200,3 +200,25 @@ func TestAmortizeLoanOneMonthAtATinyRate(t *testing.T) {
 		}
 	})
 }
+
+func TestAmortizeLoanPaymentOnATie(t *testing.T) {
+	t.Run("Given a payment of exactly a whole or half minor unit When amortized Then it is rounded as that", func(t *testing.T) {
+		for _, c := range []struct {
+			principal, rate string
+			months          int
+			mode            decimal.RoundingMode
+		}{
+			{"6", "0.01", 1, decimal.HalfEven},
+			{"30", "0.01", 1, decimal.HalfEven},
+			{"12", "0.01", 1, decimal.Up},
+			{"6", "1", 2, decimal.Up},
+			// Half the principal and its interest over two months end in exactly half a cent.
+			{"1e48", "8e-50", 2, decimal.HalfEven},
+			// Over three months the same tie is passed by less than 60 digits can tell.
+			{"1.5e48", "6e-50", 3, decimal.HalfEven},
+		} {
+			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, in(c.mode))
+			check(t, got.MonthlyPayment, err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
+		}
+	})
+}
