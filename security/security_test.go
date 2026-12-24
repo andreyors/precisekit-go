@@ -9,6 +9,7 @@ import (
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
+	"github.com/andreyors/precisekit-go/internal/whatwg"
 )
 
 const recording = "testdata/parity/data.jsonl"
@@ -32,18 +33,45 @@ func (r redirect) options() RedirectOptions {
 	return RedirectOptions{AllowedOrigins: r.AllowedOrigins, DisallowRelative: r.AllowRelative != nil && !*r.AllowRelative}
 }
 
+// asUpstream ends the list at the first origin that does not parse: upstream ends the
+// check there (origin-after-bad-entry), the port goes on. cut counts the changed lists.
+func asUpstream(o RedirectOptions, cut *int) RedirectOptions {
+	for i, origin := range o.AllowedOrigins {
+		if _, ok := whatwg.Parse(origin); !ok {
+			if i < len(o.AllowedOrigins)-1 {
+				*cut++
+			}
+			o.AllowedOrigins = o.AllowedOrigins[:i]
+			break
+		}
+	}
+	return o
+}
+
 func TestRedirectParity(t *testing.T) {
+	cut := 0
+	defer func() {
+		if cut != 102 {
+			t.Errorf("origin-after-bad-entry rewrote %d calls, want 102", cut)
+		}
+	}()
 	paritytest.Run(t, recording, "isSafeRedirectUrl", 5113, func(args []json.RawMessage) (any, error, bool) {
 		value, ok := paritytest.StringArg(args[0])
-		return IsSafeRedirectURL(value, option[redirect](t, args, 1).options()), nil, ok
+		return IsSafeRedirectURL(value, asUpstream(option[redirect](t, args, 1).options(), &cut)), nil, ok
 	})
 }
 
 func TestRedirectTargetParity(t *testing.T) {
+	cut := 0
+	defer func() {
+		if cut != 24 {
+			t.Errorf("origin-after-bad-entry rewrote %d calls, want 24", cut)
+		}
+	}()
 	paritytest.Run(t, recording, "getSafeRedirectTarget", 503, func(args []json.RawMessage) (any, error, bool) {
 		value, ok := paritytest.StringArg(args[0])
 		o := option[redirect](t, args, 1)
-		got, err := SafeRedirectTarget(value, o.Fallback, o.options())
+		got, err := SafeRedirectTarget(value, o.Fallback, asUpstream(o.options(), &cut))
 		return got, err, ok
 	})
 }
