@@ -75,30 +75,30 @@ are not machine-checked.
 | `date/local.go:119:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
 | `date/local.go:139:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
 | `date/local.go:139:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:272:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:272:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:272:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:404:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:411:50` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:411:53` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:411:56` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:411:59` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:413:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:427:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:444:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:446:13` | `3` → `4` | spare array element |
-| `date/local.go:450:73` | `1` → `2` | the pattern allows one separator in a field |
-| `date/local.go:460:20` | `>` → `>=` | at 18 digits what follows is empty |
-| `date/local.go:472:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
-| `date/local.go:486:10` | `0` -> `1` | value returned beside ok=false |
-| `date/local.go:499:31` | `1` → `2` | any negative count means all pieces |
-| `date/local.go:501:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:514:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
-| `date/local.go:518:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:529:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:536:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:543:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:570:35` | `0` → `1` | only the date fields of the base instant are replaced |
+| `date/local.go:275:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:275:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:275:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:407:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:414:50` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:53` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:56` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:59` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:416:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:430:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:449:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:451:13` | `3` → `4` | spare array element |
+| `date/local.go:455:73` | `1` → `2` | the pattern allows one separator in a field |
+| `date/local.go:465:20` | `>` → `>=` | at 18 digits what follows is empty |
+| `date/local.go:477:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
+| `date/local.go:491:10` | `0` -> `1` | value returned beside ok=false |
+| `date/local.go:504:31` | `1` → `2` | any negative count means all pieces |
+| `date/local.go:506:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:519:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
+| `date/local.go:523:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:534:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:541:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:548:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:575:35` | `0` → `1` | only the date fields of the base instant are replaced |
 | `decimal/arithmetic.go:34:9` | `0` → `1` | value returned beside an error |
 | `decimal/arithmetic.go:76:20` | `<` → `<=` | a zero sum has already returned |
 | `decimal/arithmetic.go:76:22` | `0` → `1` | a zero sum has already returned |
