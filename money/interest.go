@@ -315,16 +315,21 @@ func tinyAnnuity(units *big.Int, rate decimal.Decimal, months int, mode decimal.
 	num, den := new(big.Int).Set(units), big.NewInt(int64(months))
 	// A smaller interest than this cannot reach the next half or whole unit, and leaving it
 	// out spares a huge power of ten.
-	if len(units.String())+rate.Exponent() >= -3 {
+	counted := len(units.String())+rate.Exponent() >= -3
+	if counted {
 		a, b := ratio(rate)
 		b.Mul(b, big.NewInt(24))
 		den.Mul(den, b)
 		num.Mul(num, b.Add(b, a.Mul(a, big.NewInt(int64(months+1)))))
 	}
-	// The exact payment is above num/den: a quarter of 1/den stands for what was left out,
-	// so that a whole or half unit rounds as above it.
-	num.Lsh(num, 2).Add(num, big.NewInt(1))
-	return rounded(num, den.Lsh(den, 2), &mode)
+	// With the interest in num, one month is exact as it stands. Otherwise the exact payment
+	// is above num/den: a quarter of 1/den stands for what was left out, so that a whole or
+	// half unit rounds as above it.
+	if months > 1 || !counted {
+		num.Lsh(num, 2).Add(num, big.NewInt(1))
+		den.Lsh(den, 2)
+	}
+	return rounded(num, den, &mode)
 }
 
 // schedule pays off a balance month by month.
