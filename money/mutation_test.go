@@ -1,6 +1,7 @@
 package money_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -13,16 +14,20 @@ import (
 func TestAnswersWithAnError(t *testing.T) {
 	bad := dec(t, "0.001")
 	one := dec(t, "1")
-	for _, amounts := range [][2]decimal.Decimal{{bad, one}, {one, bad}} {
-		got, err := money.Compare(amounts[0], amounts[1], usd)
-		check(t, got, err, 0, errs.ErrOutOfRange)
+	for _, c := range []struct {
+		a, b decimal.Decimal
+		o    money.Options
+	}{{bad, one, usd}, {one, bad, usd}, {one, one, money.Options{}}} {
+		if got, err := money.Compare(c.a, c.b, c.o); got != 0 || !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Compare = %v, %v", got, err)
+		}
 	}
-	got, err := money.Compare(one, one, money.Options{})
-	check(t, got, err, 0, errs.ErrOutOfRange)
-	positive, err := money.IsPositive(bad, usd)
-	check(t, positive, err, false, errs.ErrOutOfRange)
-	negative, err := money.IsNegative(bad.Neg(), usd)
-	check(t, negative, err, false, errs.ErrOutOfRange)
+	if got, err := money.IsPositive(bad, usd); got || !errors.Is(err, errs.ErrOutOfRange) {
+		t.Errorf("IsPositive = %v, %v", got, err)
+	}
+	if got, err := money.IsNegative(bad.Neg(), usd); got || !errors.Is(err, errs.ErrOutOfRange) {
+		t.Errorf("IsNegative = %v, %v", got, err)
+	}
 }
 
 func TestCompoundInterestBoundaries(t *testing.T) {
