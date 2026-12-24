@@ -222,32 +222,33 @@ are not machine-checked.
 | `locale/date.go:40:10` | `0` → `1` | value returned beside an error |
 | `locale/date.go:50:50` | `0` → `1` | nanosecond field does not change the day number |
 | `locale/date.go:69:26` | `1` → `2` | starts the downward search one year higher |
-| `locale/date.go:123:21` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:126:39` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:128:38` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:196:18` | `\|\|` → `&&` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:196:23` | `>=` → `>` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:196:35` | `<=` → `<` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:225:14` | `&&` → `\|\|` | line breaks are already removed by the first pass; other runs are written unchanged |
+| `locale/date.go:127:21` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:130:39` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:132:38` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:200:18` | `\|\|` → `&&` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:200:23` | `>=` → `>` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:200:35` | `<=` → `<` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:222:13` | `&&` → `\|\|` | with long set, grouping any run keeps the text; without it, no P or p is left after the first pass |
+| `locale/date.go:229:14` | `&&` → `\|\|` | a run of bytes that are not letters is written unchanged, grouped or not |
+| `locale/date.go:239:19` | `4` → `5` | spare array element |
 | `locale/date.go:240:19` | `4` → `5` | spare array element |
 | `locale/date.go:241:19` | `4` → `5` | spare array element |
-| `locale/date.go:242:19` | `4` → `5` | spare array element |
-| `locale/date.go:252:8` | `<` → `<=` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:252:10` | `0` → `1` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:255:86` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:256:76` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:307:18` | `>` → `>=` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:307:20` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:445:63` | `64` → `65` | bit size 65 acts as 64 |
-| `locale/digits.go:34:10` | `0` → `1` | value returned beside an error |
-| `locale/digits.go:80:82` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
-| `locale/digits.go:84:83` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
-| `locale/digits.go:154:61` | `1` → `2` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:155:39` | `>` → `>=` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:199:14` | `>=` → `>` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:199:17` | `0` → `1` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:230:31` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
-| `locale/digits.go:234:39` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
+| `locale/date.go:251:8` | `<` → `<=` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:251:10` | `0` → `1` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:254:86` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:255:76` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:306:18` | `>` → `>=` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:306:20` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:444:63` | `64` → `65` | bit size 65 acts as 64 |
+| `locale/digits.go:33:10` | `0` → `1` | value returned beside an error |
+| `locale/digits.go:79:82` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
+| `locale/digits.go:83:83` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
+| `locale/digits.go:153:61` | `1` → `2` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:154:39` | `>` → `>=` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:198:14` | `>=` → `>` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:198:17` | `0` → `1` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:229:31` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
+| `locale/digits.go:233:39` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
 | `locale/duration.go:39:30` | `<` → `<=` | slicing to the full length changes nothing |
 | `locale/duration.go:61:9` | `0` → `1` | value returned beside ok=false |
 | `locale/duration.go:84:19` | `<` → `<=` | one extra zero digit of padding |
@@ -278,12 +279,14 @@ are not machine-checked.
 | `locale/names.go:29:19` | `7` → `8` | spare array element |
 | `locale/names.go:31:20` | `8` → `9` | spare array element |
 | `locale/names.go:31:23` | `3` → `4` | spare array element |
-| `locale/names.go:62:11` | `2` → `3` | spare array element |
-| `locale/names.go:64:11` | `2` → `3` | spare array element |
-| `locale/names.go:66:10` | `2` → `3` | spare array element |
-| `locale/names.go:75:31` | `>` → `>=` | the suffix of 10 and 20 is "th" on either branch |
-| `locale/names.go:75:44` | `<` → `<=` | the suffix of 10 and 20 is "th" on either branch |
-| `locale/names.go:75:46` | `10` → `11` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:58:26` | `2` → `3` | spare array element |
+| `locale/names.go:58:29` | `3` → `4` | spare array element |
+| `locale/names.go:72:11` | `2` → `3` | spare array element |
+| `locale/names.go:74:11` | `2` → `3` | spare array element |
+| `locale/names.go:76:10` | `2` → `3` | spare array element |
+| `locale/names.go:85:31` | `>` → `>=` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:85:44` | `<` → `<=` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:85:46` | `10` → `11` | the suffix of 10 and 20 is "th" on either branch |
 | `locale/number.go:149:39` | `0` → `1` | every unit table has the same keys |
 | `locale/number.go:304:47` | `1` → `2` | "¤" occurs once |
 | `locale/number.go:304:96` | `1` → `2` | "¤" occurs once |
