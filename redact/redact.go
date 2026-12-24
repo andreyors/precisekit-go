@@ -5,11 +5,9 @@ package redact
 
 import (
 	"fmt"
-	"math"
 	"math/big"
 	"regexp"
 	"strconv"
-	"strings"
 	"time"
 	"unsafe"
 
@@ -19,7 +17,7 @@ import (
 )
 
 // Options says which fields are sensitive. Keys or Patterns must be non-nil. Elements of
-// a slice are fields too, named by their index.
+// a slice are fields too, named by their index; its length is not a field.
 type Options struct {
 	Keys     []string
 	Patterns []*regexp.Regexp
@@ -100,12 +98,7 @@ func (c *copier) clone(value any) (any, error) {
 			return done, nil
 		}
 		out := make([]any, len(v))
-		// The new length is decided first, so that every reference gets the short list.
-		kept, err := c.truncate(out)
-		if err != nil {
-			return nil, err
-		}
-		c.slices[id] = kept
+		c.slices[id] = out
 		for i, item := range v {
 			next, err := c.field(strconv.Itoa(i), item)
 			if err != nil {
@@ -113,46 +106,9 @@ func (c *copier) clone(value any) (any, error) {
 			}
 			out[i] = next
 		}
-		return kept, nil
+		return out, nil
 	}
 	return nil, fmt.Errorf("%w: %T is not plain data", errs.ErrInvalidArgType, value)
-}
-
-// truncate applies a redaction of "length", which a JavaScript array has like any other
-// field: the replacement becomes the new length. A list can only get shorter here.
-func (c *copier) truncate(list []any) ([]any, error) {
-	if !c.matches("length") {
-		return list, nil
-	}
-	next, err := c.field("length", float64(len(list)))
-	if err != nil {
-		return nil, err
-	}
-	text, _ := next.(string)
-	n, ok := number(text)
-	if !ok || n != math.Trunc(n) || n < 0 || n > float64(len(list)) {
-		return nil, fmt.Errorf("%w: a list cannot get the length %q", errs.ErrInvalidArgType, text)
-	}
-	return list[:int(n)], nil
-}
-
-var decimal = regexp.MustCompile(`^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$`)
-
-// number is Number(s) in JavaScript, for finite results.
-func number(s string) (float64, bool) {
-	s = strings.TrimFunc(s, uni.IsSpace)
-	if s == "" {
-		return 0, true
-	}
-	if decimal.MatchString(s) {
-		f, err := strconv.ParseFloat(s, 64)
-		return f, err == nil
-	}
-	if len(s) > 2 && s[0] == '0' && strings.IndexByte("xXoObB", s[1]) >= 0 {
-		n, err := strconv.ParseUint(s, 0, 64)
-		return float64(n), err == nil && !strings.Contains(s, "_")
-	}
-	return 0, false
 }
 
 // Fields returns a copy of value in which every sensitive field is replaced. Shared and

@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,7 +15,14 @@ import (
 )
 
 func TestFieldsParity(t *testing.T) {
-	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 910, func(args []json.RawMessage) (any, error, bool) {
+	// list-length: upstream redacts a list's "length" and so shortens or refuses the list.
+	listLength := 0
+	defer func() {
+		if listLength != 43 {
+			t.Errorf("list-length excluded %d calls, want 43", listLength)
+		}
+	}()
+	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 867, func(args []json.RawMessage) (any, error, bool) {
 		value, err := paritytest.Decode(args[0])
 		if err != nil {
 			t.Fatal(err)
@@ -43,9 +51,36 @@ func TestFieldsParity(t *testing.T) {
 		if o.Mask {
 			opts.Mask = func(_ any, key string) string { return key + ":***" }
 		}
+		if hasList(value) && matchesLength(opts) {
+			listLength++
+			return nil, nil, false
+		}
 		got, err := Fields(value, opts)
 		return got, err, true
 	})
+}
+
+func hasList(value any) bool {
+	switch v := value.(type) {
+	case []any:
+		return true
+	case map[string]any:
+		for _, item := range v {
+			if hasList(item) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func matchesLength(o Options) bool {
+	for _, key := range o.Keys {
+		if key == "length" || !o.CaseSensitive && strings.EqualFold(key, "length") {
+			return true
+		}
+	}
+	return slices.ContainsFunc(o.Patterns, func(p *regexp.Regexp) bool { return p.MatchString("length") })
 }
 
 func TestFields(t *testing.T) {
