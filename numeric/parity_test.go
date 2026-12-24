@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -305,6 +306,19 @@ func hugeReciprocal(args []json.RawMessage) bool {
 	return errBase == nil && errTimes == nil && times < 0 && size > decimal.MaxExponent && size <= decimal.MaxExponent+1
 }
 
+// roundedExponent reports a finite power whose exponent no float64 holds, so that the
+// original raised to a neighbouring one.
+func roundedExponent(args []json.RawMessage) bool {
+	base, errBase := numarg.Parse(args[0]).D.Float64()
+	exponent := numarg.Parse(args[1]).D
+	times, errTimes := exponent.Float64()
+	if errBase != nil || errTimes != nil || !(math.Abs(times*math.Log10(math.Abs(base))) <= decimal.MaxExponent) {
+		return false
+	}
+	nearest, _ := big.NewFloat(times).Int(nil)
+	return exponent.IsInteger() && nearest.Cmp(exponent.BigInt()) != 0
+}
+
 func TestMathParity(t *testing.T) {
 	median := func(v []decimal.Decimal) (decimal.Decimal, error) { return Median(v) }
 	unary := func(op func(decimal.Decimal) (decimal.Decimal, error)) paritytest.Call {
@@ -316,7 +330,7 @@ func TestMathParity(t *testing.T) {
 	}{
 		"multiply":            {552, values(2, func(d []decimal.Decimal) (decimal.Decimal, error) { return Multiply(d[0], d[1]) })},
 		"divide":              {670, divideCall},
-		"power":               {966, powerCall},
+		"power":               {965, powerCall},
 		"percentage":          {527, percentageCall},
 		"percentageChange":    {514, percentageChangeCall},
 		"clamp":               {524, values(3, func(d []decimal.Decimal) (decimal.Decimal, error) { return Clamp(d[0], d[1], d[2]) })},
@@ -342,7 +356,9 @@ func TestMathParity(t *testing.T) {
 	fixes := map[string]fixed{
 		"toNumber":  {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
 		"randomInt": {"a range of 2^53+1 integers is errs.ErrOutOfRange", 1, overwide},
-		"power":     {"an overflowing reciprocal is errs.ErrOverflow, not an underflow", 1, hugeReciprocal},
+		"power": {"an overflowing reciprocal is errs.ErrOverflow and an exponent keeps every digit", 2, func(args []json.RawMessage) bool {
+			return hugeReciprocal(args) || roundedExponent(args)
+		}},
 	}
 	for fn, c := range calls {
 		t.Run(fn, func(t *testing.T) {
