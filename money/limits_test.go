@@ -1,9 +1,11 @@
 package money_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/money"
 )
@@ -37,3 +39,33 @@ func TestAmortizeLoanSizeLimits(t *testing.T) {
 	})
 }
 
+func TestAllocateSizeLimits(t *testing.T) {
+	ones := func(n int) []decimal.Decimal { return slices.Repeat(decs(t, "1"), n) }
+	t.Run("Given the most and the longest ratios When allocated Then the shares are computed", func(t *testing.T) {
+		got, err := money.Allocate(dec(t, nines(998)), ones(10_000), usd)
+		check(t, len(got), err, 10_000, nil)
+		// From the lowest digit of one ratio to the leading digit of another: 1000 digits.
+		for _, ratios := range [][]decimal.Decimal{decs(t, "1e999", "1"), decs(t, "1e998", "0.1"), decs(t, "1e-300000", "1e-299001"), decs(t, "1e200000", "1e200999"), decs(t, "1", "0e-200000")} {
+			got, err = money.Allocate(dec(t, "1"), ratios, usd)
+			check(t, len(got), err, len(ratios), nil)
+		}
+	})
+	t.Run("Given more or longer ratios or a longer amount When allocated Then it is out of range", func(t *testing.T) {
+		for _, c := range []struct {
+			amount string
+			ratios []decimal.Decimal
+		}{
+			{"1", ones(10_001)},
+			{"1", decs(t, "1e1000", "1")},
+			{"1", decs(t, strings.Repeat("1", 1001))},
+			{"1", decs(t, "1e999", "0.1")},
+			{"1", decs(t, "1e-300000", "1e-299000")},
+			{"1", decs(t, "1e-300000", "1e299999")},
+			{nines(999), ones(2)},
+			{"-" + nines(999), ones(2)},
+		} {
+			got, err := money.Allocate(dec(t, c.amount), c.ratios, usd)
+			check(t, len(got), err, 0, errs.ErrOutOfRange)
+		}
+	})
+}
