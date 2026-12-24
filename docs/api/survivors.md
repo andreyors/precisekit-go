@@ -8,6 +8,9 @@ are not machine-checked.
 
 | Site | Mutation | What is known |
 |---|---|---|
+| `decimal/divide.go:173:13` | `<` → `<=` | differs only if the float64 size estimate equals the bound exactly; no such input found or ruled out |
+| `decimal/divide.go:175:13` | `>=` → `>` | differs only if the float64 size estimate equals the bound exactly; no such input found or ruled out |
+| `decimal/divide.go:175:29` | `+` → `-` | changes which overflow message an estimate within `sizeMargin` of the largest magnitude gets; no such input tried |
 | `decimal/divide.go:201:35` | `17` → `18` | changes only the starting or largest working width; can matter only next to a rounding tie |
 | `decimal/divide.go:202:35` | `64` → `65` | changes only the starting or largest working width; can matter only next to a rounding tie |
 | `decimal/divide.go:230:48` | `1` → `2` | changes only the starting or largest working width; can matter only next to a rounding tie |
@@ -159,11 +162,6 @@ are not machine-checked.
 | `decimal/divide.go:46:20` | `0` → `1` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:57:11` | `1` → `2` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:125:10` | `<=` → `<` | a drop of 0 removes no digit |
-| `decimal/divide.go:173:13` | `<` → `<=` | margin around the size limit; the exact check follows |
-| `decimal/divide.go:175:13` | `>=` → `>` | margin around the size limit; the exact check follows |
-| `decimal/divide.go:175:27` | `+` → `-` | margin around the size limit; the exact check follows |
-| `decimal/divide.go:175:28` | `1` → `2` | margin around the size limit; the exact check follows |
-| `decimal/divide.go:175:29` | `+` → `-` | margin around the size limit; the exact check follows |
 | `decimal/divide.go:178:168` | `4` → `5` | value returned beside an error |
 | `decimal/divide.go:178:169` | `*` → `/` | number inside an error message |
 | `decimal/divide.go:196:48` | `<` → `<=` | a difference of exactly 0.5 is not reached by these estimates |
@@ -406,7 +404,6 @@ are not machine-checked.
 | `object/object.go:483:14` | `0` → `1` | value returned beside an error |
 | `parallel/parallel.go:113:11` | `0` → `1` | value returned beside ok=false |
 | `poll/poll.go:74:38` | `<=` → `<` | a pause is never negative, so the boundary stops either way |
-| `poll/poll.go:74:41` | `0` → `1` | a pause is never negative, so the boundary stops either way |
 | `poll/poll.go:104:31` | `1` → `2` | capacity or size hint |
 | `redact/redact.go:99:45` | `>` → `>=` | empty slices are indistinguishable |
 | `redact/redact.go:148:35` | `64` → `65` | bit size 65 acts as 64 |

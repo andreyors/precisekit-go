@@ -84,7 +84,8 @@ Handle every error in real code; the snippets drop some to stay short.
 ## Locales and time zones
 
 Only `en-US`, `vi-VN` and `th-TH` are supported, in any letter case. Every other locale is an
-error; there is no silent fallback.
+error. An empty `Locale` field in an options struct means `en-US`; functions that take the
+locale as an argument reject `""`.
 
 Time zones come from the operating system's database. A program for a host without one has to
 `import _ "time/tzdata"` or be built with `-tags timetzdata`.

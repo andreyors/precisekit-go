@@ -80,13 +80,16 @@ Fix any of them, or keep parity.
   `timeStyle`; no `localeMatcher` or `numberingSystem`; names come from the recorded ICU and
   CLDR; `FormatDate` prints a number or an error where upstream prints `NaN`; `ParseBytes`
   refuses a number above about 600,000 characters; one ICU carry bug is **not** ported;
-  `FormatDuration(ms, 0)` keeps every unit.
+  `FormatDuration(ms, 0)` keeps every unit; an empty `DateOptions.TimeZone` means the Location
+  of the time, where upstream rejects `""`.
 - **Dates**: no `new Date(string)` fallback; about 28 zone abbreviations and names that ICU
   knows are refused; past the last date an error replaces `NaN`; `Duration.Sign` 0 means 1.
 - **Data**: `query.Build` takes ordered fields; `null` and `undefined` are both `nil`;
   `object.Set` refuses named keys on lists and more than 65536 new elements; JSON deeper
   than 10000 levels is out of range; set functions compare maps and slices by reference and
-  grouping uses the key, not its string; `redact` patterns are RE2 and `length` is redacted
+  values Go cannot compare and separate empty slices equal
+  nothing, not even themselves; `CountBy`, `KeyBy` and `GroupBy` use the key, not its string,
+  all NaN keys are one entry reachable only by ranging, and **a key Go cannot hash panics**; `redact` patterns are RE2 and `length` is redacted
   first and cannot grow a list; `Clone` returns functions and pointers as they are; a CSV
   delimiter is one BMP rune; a zero option means the default.
 - **Async**: `parallel` and `stream` wait for running calls after a failure; `Timeout` and
@@ -115,7 +118,8 @@ then `numeric.Sum`).
   lack their suffix ([locale](locale.md)).
 - Word segmentation and URL parsing have no full proof of agreement with ICU and Node.
 - Some mutants survive every test. [survivors](survivors.md) lists all of them with the reason;
-  30 are not proven equivalent (development tool, cancellation timing, tie-breaking widths).
+  33 are not proven equivalent (development tool, cancellation timing, tie-breaking widths,
+  size-estimate bounds).
 
 ## Every upstream export
 
@@ -127,8 +131,8 @@ takes its place), **35** skipped.
 
 | Upstream | Status | Go, or why |
 |---|---|---|
-| `summary` | ported | `decimal.Decimal.Add`, `.Sub` |
-| `subtract` | ported | `decimal.Decimal.Add`, `.Sub` |
+| `summary` | ported | `decimal.Decimal.Add` |
+| `subtract` | ported | `decimal.Decimal.Sub` |
 | `multiply` | ported | `numeric.Multiply` |
 | `divide` | ported | `numeric.Divide`; `decimal.Decimal.Quo` for any rounding mode |
 | `modulo` | ported | `decimal.Decimal.Rem` |
