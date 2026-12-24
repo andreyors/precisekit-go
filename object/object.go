@@ -40,6 +40,9 @@ const (
 	flattenCost = 16
 	// lookupCost is the units of one map key, which is hashed, sorted or both.
 	lookupCost = 4
+	// elementCost is the units, beside its size, of one element copied out of a typed
+	// container.
+	elementCost = 16
 	// MaxCopied limits how many entries Unflatten copies again, over all levels, from maps
 	// that the input holds under more than one key.
 	MaxCopied = 1 << 16
@@ -399,22 +402,34 @@ func Delete(v any, path []string) (any, error) {
 	return remove(v, 0)
 }
 
-// number is the exact value of a Go number; nan is set instead for NaN.
-func number(v any) (n *big.Float, nan, ok bool) {
-	r := reflect.ValueOf(v)
+// exact is the value of a Go number, so that == compares numbers of different types.
+type exact struct {
+	negative, nan bool
+	// whole is the magnitude of an integer that fits 64 bits; other holds the rest.
+	whole uint64
+	other float64
+}
+
+func number(r reflect.Value) (exact, bool) {
 	switch {
 	case r.CanInt():
-		return new(big.Float).SetInt64(r.Int()), false, true
+		if n := r.Int(); n < 0 {
+			return exact{negative: true, whole: -uint64(n)}, true
+		}
+		return exact{whole: uint64(r.Int())}, true
 	case r.CanUint():
-		return new(big.Float).SetUint64(r.Uint()), false, true
+		return exact{whole: r.Uint()}, true
 	case r.CanFloat():
 		f := r.Float()
-		if math.IsNaN(f) {
-			return nil, true, true
+		switch {
+		case math.IsNaN(f):
+			return exact{nan: true}, true
+		case f != math.Trunc(f) || math.Abs(f) >= 1<<64:
+			return exact{other: f}, true
 		}
-		return big.NewFloat(f), false, true
+		return exact{negative: f < 0, whole: uint64(math.Abs(f))}, true
 	}
-	return nil, false, false
+	return exact{}, false
 }
 
 // Equal compares deeply. Numbers of any Go type are one kind, as in JavaScript, and NaN
@@ -425,7 +440,8 @@ func Equal(a, b any) bool {
 }
 
 // equalWithin is Equal that takes one unit of work for every value it compares, and more
-// for long text and for each pair of containers. It gives up, leaving work negative, when there is none left.
+// for long text, for each pair of containers and for what it allocates. It gives up,
+// leaving work negative, when there is none left.
 func equalWithin(a, b any, work *int) bool {
 	var seen map[[2]ident]bool
 	// first reports that the two containers have not been compared before.
@@ -442,6 +458,16 @@ func equalWithin(a, b any, work *int) bool {
 		return true
 	}
 	var equal func(a, b any) bool
+	// element compares two elements of typed containers. Numbers need no allocation.
+	element := func(x, y reflect.Value) bool {
+		if n, ok := number(x); ok {
+			*work--
+			m, _ := number(y)
+			return *work >= 0 && n == m
+		}
+		*work -= elementCost + int(x.Type().Size())
+		return equal(x.Interface(), y.Interface())
+	}
 	equal = func(a, b any) bool {
 		if *work--; *work < 0 {
 			return false
@@ -497,14 +523,14 @@ func equalWithin(a, b any, work *int) bool {
 				return true
 			}
 		}
-		if x, xNaN, ok := number(a); ok {
-			y, yNaN, ok := number(b)
-			return ok && xNaN == yNaN && (xNaN || x.Cmp(y) == 0)
-		}
 		if a == nil || b == nil {
 			return a == nil && b == nil
 		}
 		x, y := reflect.ValueOf(a), reflect.ValueOf(b)
+		if n, ok := number(x); ok {
+			m, ok := number(y)
+			return ok && n == m
+		}
 		if x.Type() != y.Type() {
 			return false
 		}
@@ -512,10 +538,19 @@ func equalWithin(a, b any, work *int) bool {
 		case time.Time:
 			return a.Equal(b.(time.Time))
 		case *regexp.Regexp:
-			return a.String() == b.(*regexp.Regexp).String()
+			b := b.(*regexp.Regexp)
+			if a == nil || b == nil {
+				return a == b
+			}
+			*work -= len(a.String()) / 64
+			return a.String() == b.String()
 		case *big.Int:
+			b := b.(*big.Int)
+			if a == nil || b == nil {
+				return a == b
+			}
 			*work -= len(a.Bits())
-			return a.Cmp(b.(*big.Int)) == 0
+			return a.Cmp(b) == 0
 		}
 		switch x.Kind() {
 		case reflect.Map, reflect.Slice:
@@ -527,23 +562,114 @@ func equalWithin(a, b any, work *int) bool {
 			}
 			if x.Kind() == reflect.Slice {
 				for i := range x.Len() {
-					if !equal(x.Index(i).Interface(), y.Index(i).Interface()) {
+					if !element(x.Index(i), y.Index(i)) {
 						return false
 					}
 				}
 				return true
 			}
 			for it := x.MapRange(); it.Next(); {
+				*work -= entryCost(it)
 				other := y.MapIndex(it.Key())
-				if !other.IsValid() || !equal(it.Value().Interface(), other.Interface()) {
+				if !other.IsValid() || !element(it.Value(), other) {
 					return false
 				}
 			}
 			return true
 		}
-		return reflect.DeepEqual(a, b)
+		return deepEqualWithin(x, y, work)
 	}
 	return equal(a, b)
+}
+
+// entryCost is the units of one entry of a typed map: reflection copies the key and both
+// values, and a text key is hashed.
+func entryCost(it *reflect.MapIter) int {
+	key := it.Key()
+	cost := diffCost + int(key.Type().Size()+it.Value().Type().Size())
+	if key.Kind() == reflect.Interface {
+		key = key.Elem()
+	}
+	if key.Kind() == reflect.String {
+		cost += key.Len() / 64
+	}
+	return cost
+}
+
+// deepEqualWithin is reflect.DeepEqual that takes work as equalWithin does.
+func deepEqualWithin(x, y reflect.Value, work *int) bool {
+	type visit struct {
+		x, y ident
+		kind reflect.Type
+	}
+	seen := map[visit]bool{}
+	var equal func(x, y reflect.Value) bool
+	equal = func(x, y reflect.Value) bool {
+		if *work--; *work < 0 || x.Type() != y.Type() {
+			return false
+		}
+		switch x.Kind() {
+		case reflect.Struct:
+			for i := range x.NumField() {
+				if !equal(x.Field(i), y.Field(i)) {
+					return false
+				}
+			}
+			return true
+		case reflect.Array:
+			for i := range x.Len() {
+				if !equal(x.Index(i), y.Index(i)) {
+					return false
+				}
+			}
+			return true
+		case reflect.String:
+			*work -= min(x.Len(), y.Len()) / 64
+			return x.String() == y.String()
+		case reflect.Interface, reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func:
+			if x.IsNil() || y.IsNil() {
+				return x.IsNil() && y.IsNil()
+			}
+		default:
+			return x.Equal(y)
+		}
+		switch x.Kind() {
+		case reflect.Func:
+			return false
+		case reflect.Interface:
+			return equal(x.Elem(), y.Elem())
+		case reflect.Slice, reflect.Map:
+			if x.Len() != y.Len() {
+				return false
+			}
+		}
+		pair := visit{identOf(x), identOf(y), x.Type()}
+		if pair.x == pair.y || seen[pair] {
+			return true
+		}
+		seen[pair] = true
+		*work -= 2 * diffCost
+		switch x.Kind() {
+		case reflect.Pointer:
+			return equal(x.Elem(), y.Elem())
+		case reflect.Slice:
+			for i := range x.Len() {
+				if !equal(x.Index(i), y.Index(i)) {
+					return false
+				}
+			}
+			return true
+		}
+		for it := x.MapRange(); it.Next(); {
+			*work -= entryCost(it)
+			other := y.MapIndex(it.Key())
+			if !other.IsValid() || !equal(it.Value(), other) {
+				return false
+			}
+		}
+		return true
+	}
+	return equal(x, y)
 }
 
 // IsEmpty reports whether v is nil or an empty string, slice or map.

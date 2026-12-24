@@ -807,3 +807,68 @@ func TestDiffOtherTypes(t *testing.T) {
 		})
 	})
 }
+
+// Types outside plain data compare as reflect.DeepEqual compares them.
+func TestEqualOtherTypes(t *testing.T) {
+	type node struct {
+		Next *node
+		V    any
+		l    []int
+	}
+	cycle := func(v any) *node {
+		n := &node{V: v}
+		n.Next = n
+		return n
+	}
+	f := func() {}
+	shared := []float64{math.NaN()}
+	values := []any{
+		node{}, node{V: 1}, node{V: "1"}, node{l: []int{}}, node{l: []int{1}}, node{l: []int{2}}, node{l: []int{1, 2}},
+		&node{}, &node{V: 1}, (*node)(nil), cycle(1), cycle(2), &node{Next: cycle(1), V: 1},
+		[2]int{1, 2}, [2]int{1, 3}, [1]string{"a"}, [1]string{"b"},
+		struct{ F func() }{}, struct{ F func() }{f},
+		struct{ M map[string]int }{}, struct{ M map[string]int }{map[string]int{}},
+		struct{ M map[string]int }{map[string]int{"a": 1}}, struct{ M map[string]int }{map[string]int{"a": 2}},
+		struct{ M map[string]int }{map[string]int{"b": 1}}, struct{ M map[any]int }{map[any]int{"a": 1, 2: 3}},
+		struct{ L []float64 }{shared}, struct{ L []float64 }{[]float64{math.NaN()}},
+		struct{ B bool }{}, struct{ B bool }{true},
+	}
+	for i, a := range values {
+		for j, b := range values {
+			if got, want := Equal(a, b), reflect.DeepEqual(a, b); got != want {
+				t.Errorf("Equal(%d, %d) = %v, want %v", i, j, got, want)
+			}
+		}
+	}
+}
+
+func TestEqualNumberTypes(t *testing.T) {
+	// Each row holds one number in several types; no two rows are equal.
+	rows := [][]any{
+		{0, uint(0), 0.0, math.Copysign(0, -1), float32(0)},
+		{1, int8(1), uint64(1), 1.0},
+		{-1, int64(-1), -1.0},
+		{0.5, float32(0.5)},
+		{-0.5},
+		{int64(math.MinInt64), -float64(1 << 63)},
+		{uint64(1 << 63), float64(1 << 63)},
+		{int64(math.MaxInt64)},
+		{uint64(math.MaxUint64)},
+		{float64(1 << 64)},
+		{-float64(1 << 64)},
+		{math.Inf(1)},
+		{math.Inf(-1)},
+		{math.NaN(), float32(math.NaN())},
+	}
+	for i, row := range rows {
+		for j, other := range rows {
+			for _, a := range row {
+				for _, b := range other {
+					if got := Equal(a, b); got != (i == j) {
+						t.Errorf("Equal(%T %v, %T %v) = %v", a, a, b, b, got)
+					}
+				}
+			}
+		}
+	}
+}

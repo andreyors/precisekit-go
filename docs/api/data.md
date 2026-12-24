@@ -126,6 +126,7 @@ in `errs`, tested with `errors.Is`.
   elements looked at, weighted by what they allocate, and bytes of path text) with
   `errs.ErrOutOfRange`; some hundred thousand values or 150,000 differences fit. Upstream
   has no such limit.
+  Typed Go containers and structs cost more per element than `[]any` and `map[string]any`.
 - `object.Unflatten` copies a map of the input once for free; copying the same map again
   under other keys is limited to `object.MaxCopied` (65,536) entries in all.
 - A CSV delimiter is one rune of the Basic Multilingual Plane.
