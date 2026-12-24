@@ -161,13 +161,17 @@ func TestOptionErrors(t *testing.T) {
 }
 
 func TestOriginOrder(t *testing.T) {
-	t.Run("given an origin that does not parse, then later ones are not tried, as upstream does", func(t *testing.T) {
-		const value = "https://example.com/"
-		if IsSafeRedirectURL(value, RedirectOptions{AllowedOrigins: []string{"", "https://example.com"}}) {
-			t.Error("accepted after a bad origin")
+	t.Run("given an origin that does not parse, then the others still count and nothing more", func(t *testing.T) {
+		o := RedirectOptions{AllowedOrigins: []string{"", "https://[", "https://example.com/path", "https://example.com"}}
+		if !IsSafeRedirectURL("https://example.com/", o) {
+			t.Error("rejected after a bad origin")
 		}
-		if !IsSafeRedirectURL(value, RedirectOptions{AllowedOrigins: []string{"https://example.com", ""}}) {
-			t.Error("rejected before the bad origin")
+		if IsSafeRedirectURL("https://evil.com/", o) {
+			t.Error("accepted an origin that is not listed")
+		}
+		o.AllowedOrigins = o.AllowedOrigins[:3]
+		if IsSafeRedirectURL("https://example.com/", o) {
+			t.Error("accepted without a valid origin")
 		}
 	})
 }
