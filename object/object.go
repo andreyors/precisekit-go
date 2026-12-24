@@ -30,6 +30,8 @@ const (
 	// maxIndexGap limits how many empty elements one Set creates over all levels, because a
 	// Go slice, unlike a JavaScript array, allocates every element in between.
 	maxIndexGap = 1 << 16
+	// maxRepeatedKeys limits the keys Diff walks in pairs of maps it has walked before.
+	maxRepeatedKeys = 1 << 16
 )
 
 func unsafeKey(key string) bool {
@@ -632,22 +634,42 @@ type DiffOptions struct {
 }
 
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
-// down to MaxDepth; everything else with Equal. Unsafe keys are ignored. As upstream does,
-// a pair of maps is compared once, so a pair reached by two paths is reported at the first.
+// down to MaxDepth; everything else with Equal. Unsafe keys are ignored. A change in a pair
+// of maps that several paths share is reported under each of them, a cycle once per path.
+// Walking such pairs again is limited to 65536 keys in all, then the error is
+// errs.ErrOutOfRange.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
 	changes := []Change{}
-	seen := map[[2]uintptr]bool{}
-	var walk func(left, right map[string]any, prefix string, depth int)
-	walk = func(left, right map[string]any, prefix string, depth int) {
+	// For each pair walked: whether it is on the current path, and once it has been
+	// reached again, whether its two maps are equal.
+	type state struct{ open, compared, equal bool }
+	seen := map[[2]uintptr]*state{}
+	repeated := 0
+	var walk func(left, right map[string]any, prefix string, depth int) error
+	walk = func(left, right map[string]any, prefix string, depth int) error {
 		pair := [2]uintptr{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
-		if pair[0] == pair[1] || seen[pair] {
-			return
+		if pair[0] == pair[1] {
+			return nil
 		}
-		seen[pair] = true
+		at, again := seen[pair]
+		if again {
+			if at.open {
+				return nil
+			}
+			if !at.compared {
+				at.compared, at.equal = true, Equal(left, right)
+			}
+			if at.equal {
+				return nil
+			}
+		} else {
+			at = &state{}
+			seen[pair] = at
+		}
 		var all []string
 		for k := range left {
 			if !unsafeKey(k) {
@@ -659,7 +681,14 @@ func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 				all = append(all, k)
 			}
 		}
+		if again {
+			if repeated += len(all); repeated > maxRepeatedKeys {
+				return fmt.Errorf("%w: maps shared by more than one path exceed %d keys to compare", errs.ErrOutOfRange, maxRepeatedKeys)
+			}
+		}
 		slices.SortFunc(all, jsdata.Compare)
+		at.open = true
+		defer func() { at.open = false }()
 		for _, k := range all {
 			path := join(prefix, delimiter, k)
 			old, inLeft := left[k]
@@ -673,13 +702,18 @@ func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 				oldMap, a := old.(map[string]any)
 				newMap, b := now.(map[string]any)
 				if depth < limit && a && b {
-					walk(oldMap, newMap, path, depth+1)
+					if err := walk(oldMap, newMap, path, depth+1); err != nil {
+						return err
+					}
 				} else if !Equal(old, now) {
 					changes = append(changes, Change{Path: path, Kind: Changed, Before: old, After: now})
 				}
 			}
 		}
+		return nil
 	}
-	walk(before, after, "", 0)
+	if err := walk(before, after, "", 0); err != nil {
+		return nil, err
+	}
 	return changes, nil
 }
