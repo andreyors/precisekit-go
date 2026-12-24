@@ -760,3 +760,50 @@ func TestDiffPairMetInACycle(t *testing.T) {
 		t.Errorf("Diff = %v, %v", got, err)
 	}
 }
+
+func TestEqualNilPointers(t *testing.T) {
+	equal := func(a, b any) (got bool, panicked any) {
+		defer func() { panicked = recover() }()
+		return Equal(a, b), nil
+	}
+	n, p := (*big.Int)(nil), (*regexp.Regexp)(nil)
+	for _, c := range []struct {
+		a, b any
+		want bool
+	}{
+		{n, n, true}, {n, big.NewInt(0), false}, {big.NewInt(0), n, false},
+		{p, p, true}, {p, regexp.MustCompile(""), false}, {regexp.MustCompile(""), p, false},
+	} {
+		if got, panicked := equal(c.a, c.b); panicked != nil || got != c.want {
+			t.Errorf("Equal(%T, %T) = %v, panic %v; want %v", c.a, c.b, got, panicked, c.want)
+		}
+	}
+}
+
+func TestDiffOtherTypes(t *testing.T) {
+	type record struct{ values []float64 }
+	const size = 5000
+	for name, shared := range map[string]func() any{
+		"int64 in a list":     func() any { return slices.Repeat([]any{int64(1000)}, size) },
+		"int32 slice":         func() any { return slices.Repeat([]int32{1000}, size) },
+		"string slice":        func() any { return slices.Repeat([]string{"a"}, size) },
+		"pointer to a struct": func() any { return &record{slices.Repeat([]float64{1}, size)} },
+		"struct":              func() any { return record{slices.Repeat([]float64{1}, size)} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			var err error
+			bytes := allocated(func() { _, err = Diff(numbered(size, shared()), numbered(size, shared()), DiffOptions{}) })
+			if bytes > 100<<20 || !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("allocated %d MB, error %v; want out of range", bytes>>20, err)
+			}
+		})
+	}
+	t.Run("int beside float64", func(t *testing.T) {
+		const n = 3000
+		before, after := slices.Repeat([]any{1000}, n), slices.Repeat([]any{1000.0}, n)
+		bounded(t, func() (int, error) {
+			got, err := Diff(numbered(n, before), numbered(n, after), DiffOptions{})
+			return len(got), err
+		})
+	})
+}
