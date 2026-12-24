@@ -5,60 +5,53 @@ the owner of this port, and where every public upstream export went. The per-sli
 ([decimal](decimal.md), [money](money.md), [text](text.md), [locale](locale.md),
 [dates](dates.md), [data](data.md), [async](async.md)) hold the details.
 
-## Needs your approval
+## Differences from upstream
 
-Each line is a choice to keep (the current state) or to change. The linked page has the full
-wording.
+Size limits and fixes for security and wrong-result bugs are approved. Other upstream behaviour
+is kept. The linked pages have the full wording.
 
-### Unbounded cost
+### Size limits added
 
-A short input can stall a service. Bound user input before calling these.
+Input past a limit is refused with a typed error.
 
-1. `money.AmortizeLoan`: a principal such as `7e299900` took 5.8 s and 144 MB of text for 120
-   months; 1200 months had not finished after 60 s and held 2.48 GB. Upstream is as slow
-   ([money](money.md)).
-2. `money.Allocate`: about 2.5 KB of ratio text over a huge amount took 17.7 s and 409 MB
-   ([money](money.md)).
-3. `csv.ParseRecords` grows with rows times distinct header names, as upstream does. Lower
-   `MaxBytes` or `MaxRows` for untrusted input ([data](data.md)).
+| Call | Limit |
+|---|---|
+| Rounded powers ([decimal](decimal.md)) | `decimal.MaxPowWidth`, `decimal.MaxPowWork` |
+| `AmortizeLoan` ([money](money.md)) | `money.MaxAmountDigits`, `money.MaxRateDigits` |
+| `Sum`, `Min`, `Max` | `money.MaxAmounts`, `money.MaxAmountDigits` |
+| `Allocate` | `money.MaxRatios`, `money.MaxRatioDigits` |
+| `csv.ParseRecords` ([data](data.md)) | `csv.DefaultMaxCells` |
+| `object.Equal`, `Diff`, `Flatten`, `Unflatten` | `object.MaxWork`, `MaxNesting`, `MaxCopied` |
+| `IsURL` with `xn--` hosts ([text](text.md)) | `validate.MaxPunycodeHost` |
 
-Choice for all three: keep upstream's results, or add size limits as an approved difference.
+A few inputs built to hit a limit still take slightly over 1 s: a near-tie power about 1.1 s,
+a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` host about
+1.15 s of CPU. `money.CompoundInterest` got no new limit.
 
-### Upstream bugs ported as they are
+### Upstream behaviour kept
 
-Fix any of them, or keep parity.
-
-- **Numbers** ([decimal](decimal.md)): `ToNumber("1e-400")` is 0 without an error;
-  `RandomInt` over 2^53+1 integers never yields the upper bound; a truncated negative power
-  can round the wrong way; a negative power can underflow to 0 without an error; a too-large
-  fraction in `GCD`/`LCM` is a bad value, not an overflow; an odd exponent above 2^53 counts
-  as even, so the sign is wrong.
-- **Money** ([money](money.md)): currency codes are upper-cased by full Unicode rules (`"ßp"`
-  is `SSP`); interest rates are refused on the yearly size even when the result would fit;
-  below a rate of `1e-50` the loan payments differ from `MonthlyPayment`.
-- **Text and validation** ([text](text.md)): `IsEmail` accepts labels ending in a hyphen;
-  `IsURL` accepts tabs, line breaks and control characters, needs protocols with their colon
-  and accepts broken `xn--` labels; `IsValidLuhn` accepts stray separators; `Record` reports
-  an unsafe schema key without a path; `CountWords` counts `__` as a word.
-- **Locale** ([locale](locale.md)): fractional-minute offsets before about 1920; `th-TH`
-  `yyyy G` mixes the Gregorian year with the Buddhist era; `FormatDate` translates only names,
-  and drops unquoted line breaks; numbers beyond a float64 print as `∞`; the parsers accept
+- **Numbers** ([decimal](decimal.md)): a too-large fraction in `GCD`/`LCM` is a bad value, not
+  an overflow.
+- **Money** ([money](money.md)): interest rates are refused on the yearly size even when the
+  result would fit.
+- **Text and validation** ([text](text.md)): `IsURL` needs protocols with their colon;
+  `Record` reports an unsafe schema key without a path; `CountWords` counts `__` as a word.
+- **Locale** ([locale](locale.md)): `FormatDate` translates only names; the parsers accept
   `007` and `-0`; `FormatRelativeTime` reads under a second as `0 seconds ago` or
   `in 0 seconds`.
-- **Dates** ([dates](dates.md)): `ParseISO` can lose a millisecond and accepts odd input
-  (`+99:00`, `24.5` hours, week 53, `2026-`); `EndOfDay` and local shifts take the first pass
-  of a repeated hour; `Duration.Format` writes `1e+21`, which `ParseDuration` rejects;
-  `timezone.EndOfDay` of the last day reports a wrong argument type.
-- **Data and security** ([data](data.md)): `query.Parse` drops two leading `?` and mangles
-  characters when an escape is broken; a redaction key matching `length` truncates a list;
-  `SanitizeFilename` expands `$&` in the replacement; an allowed origin that does not parse
-  ends the redirect check; `Unflatten` changes its input; `Diff` can miss a change behind a
-  shared object.
-- **Async** ([async](async.md)): timers run on whole milliseconds and one above about 24.8
-  days fires after 1 ms; a backoff with base 0 reaches the maximum; `AsyncCache` counts
-  lifetime from the start of the call; `Cache` and `AsyncCache` evict differently;
-  `poll.Until` skips the last attempt at the deadline and reports exhausted attempts as out of
-  range.
+- **Dates** ([dates](dates.md)): `timezone.EndOfDay` of the last day reports a wrong argument
+  type.
+- **Async** ([async](async.md)): `AsyncCache` counts lifetime from the start of the call;
+  `Cache` and `AsyncCache` evict differently; `poll.Until` skips the last attempt at the
+  deadline and reports exhausted attempts as out of range.
+
+### Known edge cases, not fixed
+
+- `date.EndOfMonth` and `EndOfYear` return 1 January when a zone skipped 31 December
+  (Kiritimati and Enderbury 1994, Manila 1844).
+- `date.StartOfMonth` and `StartOfYear` may return 01:00 instead of 00:00 when the input's own
+  day starts after a gap at midnight (read from the code, not reproduced).
+- Loan payments longer than 60 digits keep an error past the 60th digit.
 
 ### Accepted differences
 
