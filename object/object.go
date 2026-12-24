@@ -9,6 +9,7 @@ package object
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"math/big"
 	"reflect"
@@ -29,6 +30,25 @@ const (
 	// maxIndexGap limits how many empty elements one Set creates over all levels, because a
 	// Go slice, unlike a JavaScript array, allocates every element in between.
 	maxIndexGap = 1 << 16
+	// MaxWork limits what one Diff or Flatten does, in units of one key or element looked
+	// at or one byte of path text built. Some hundred thousand values, or 150,000 differences,
+	// fit.
+	MaxWork = 1 << 24
+	// MaxNesting limits how deeply Equal and Diff follow one value: each container,
+	// pointer, interface or struct inside another is one level. It bounds the stack.
+	MaxNesting = 20_000
+	// diffCost and flattenCost are the units of one map pair or difference, and of one
+	// flattened value, which each allocate.
+	diffCost    = 64
+	flattenCost = 16
+	// lookupCost is the units of one map key, which is hashed, sorted or both.
+	lookupCost = 4
+	// elementCost is the units, beside its size, of one element copied out of a typed
+	// container.
+	elementCost = 16
+	// MaxCopied limits how many entries Unflatten copies again, over all levels, from maps
+	// that the input holds under more than one key.
+	MaxCopied = 1 << 16
 )
 
 func unsafeKey(key string) bool {
@@ -385,38 +405,142 @@ func Delete(v any, path []string) (any, error) {
 	return remove(v, 0)
 }
 
-// number is the exact value of a Go number; nan is set instead for NaN.
-func number(v any) (n *big.Float, nan, ok bool) {
-	r := reflect.ValueOf(v)
+// exact is the value of a Go number, so that == compares numbers of different types.
+type exact struct {
+	negative, nan bool
+	// whole is the magnitude of an integer that fits 64 bits; other holds the rest.
+	whole uint64
+	other float64
+}
+
+func number(r reflect.Value) (exact, bool) {
 	switch {
 	case r.CanInt():
-		return new(big.Float).SetInt64(r.Int()), false, true
+		if n := r.Int(); n < 0 {
+			return exact{negative: true, whole: -uint64(n)}, true
+		}
+		return exact{whole: uint64(r.Int())}, true
 	case r.CanUint():
-		return new(big.Float).SetUint64(r.Uint()), false, true
+		return exact{whole: r.Uint()}, true
 	case r.CanFloat():
 		f := r.Float()
-		if math.IsNaN(f) {
-			return nil, true, true
+		switch {
+		case math.IsNaN(f):
+			return exact{nan: true}, true
+		case f != math.Trunc(f) || math.Abs(f) >= 1<<64:
+			return exact{other: f}, true
 		}
-		return big.NewFloat(f), false, true
+		return exact{negative: f < 0, whole: uint64(math.Abs(f))}, true
 	}
-	return nil, false, false
+	return exact{}, false
 }
 
 // Equal compares deeply. Numbers of any Go type are one kind, as in JavaScript, and NaN
-// equals NaN; *big.Int stands for bigint and equals only another *big.Int.
+// equals NaN; *big.Int stands for bigint and equals only another *big.Int. Values nested
+// deeper than MaxNesting are not equal.
 func Equal(a, b any) bool {
-	seen := map[[2]ident]bool{}
+	work := math.MaxInt
+	return equalWithin(a, b, &work)
+}
+
+// equalWithin is Equal that takes one unit of work for every value it compares, and more
+// for long text, for each pair of containers and for what it allocates. It gives up,
+// leaving work negative, when there is none left or a value nests too deeply.
+func equalWithin(a, b any, work *int) bool {
+	var seen map[[2]ident]bool
+	// first reports that the two containers have not been compared before.
+	first := func(a, b any) bool {
+		pair := [2]ident{identOf(reflect.ValueOf(a)), identOf(reflect.ValueOf(b))}
+		if seen[pair] {
+			return false
+		}
+		if seen == nil {
+			seen = map[[2]ident]bool{}
+		}
+		seen[pair] = true
+		*work -= diffCost
+		return true
+	}
 	var equal func(a, b any) bool
+	depth := 0
+	// element compares two elements of typed containers. Numbers need no allocation.
+	element := func(x, y reflect.Value) bool {
+		if n, ok := number(x); ok {
+			*work--
+			m, _ := number(y)
+			return *work >= 0 && n == m
+		}
+		*work -= elementCost + int(x.Type().Size())
+		return equal(x.Interface(), y.Interface())
+	}
 	equal = func(a, b any) bool {
-		if x, xNaN, ok := number(a); ok {
-			y, yNaN, ok := number(b)
-			return ok && xNaN == yNaN && (xNaN || x.Cmp(y) == 0)
+		if *work--; *work < 0 {
+			return false
+		}
+		if depth++; depth > MaxNesting {
+			*work = -1
+			return false
+		}
+		defer func() { depth-- }()
+		// The types of decoded JSON and int are compared without allocating.
+		switch a := a.(type) {
+		case string:
+			if b, ok := b.(string); ok {
+				*work -= min(len(a), len(b)) / 64
+				return a == b
+			}
+		case bool:
+			if b, ok := b.(bool); ok {
+				return a == b
+			}
+		case int:
+			if b, ok := b.(int); ok {
+				return a == b
+			}
+		case float64:
+			if b, ok := b.(float64); ok {
+				return a == b || math.IsNaN(a) && math.IsNaN(b)
+			}
+		case []any:
+			if b, ok := b.([]any); ok {
+				if len(a) != len(b) {
+					return false
+				}
+				if !first(a, b) {
+					return true
+				}
+				for i := range a {
+					if !equal(a[i], b[i]) {
+						return false
+					}
+				}
+				return true
+			}
+		case map[string]any:
+			if b, ok := b.(map[string]any); ok {
+				if len(a) != len(b) {
+					return false
+				}
+				if !first(a, b) {
+					return true
+				}
+				for k, v := range a {
+					*work -= lookupCost + len(k)/64
+					if other, ok := b[k]; !ok || !equal(v, other) {
+						return false
+					}
+				}
+				return true
+			}
 		}
 		if a == nil || b == nil {
 			return a == nil && b == nil
 		}
 		x, y := reflect.ValueOf(a), reflect.ValueOf(b)
+		if n, ok := number(x); ok {
+			m, ok := number(y)
+			return ok && n == m
+		}
 		if x.Type() != y.Type() {
 			return false
 		}
@@ -424,39 +548,171 @@ func Equal(a, b any) bool {
 		case time.Time:
 			return a.Equal(b.(time.Time))
 		case *regexp.Regexp:
-			return a.String() == b.(*regexp.Regexp).String()
+			b := b.(*regexp.Regexp)
+			if a == nil || b == nil {
+				return a == b
+			}
+			*work -= len(a.String()) / 64
+			return a.String() == b.String()
 		case *big.Int:
-			return a.Cmp(b.(*big.Int)) == 0
+			b := b.(*big.Int)
+			if a == nil || b == nil {
+				return a == b
+			}
+			*work -= len(a.Bits())
+			return a.Cmp(b) == 0
 		}
 		switch x.Kind() {
 		case reflect.Map, reflect.Slice:
 			if x.Len() != y.Len() {
 				return false
 			}
-			pair := [2]ident{identOf(x), identOf(y)}
-			if seen[pair] {
+			if !first(a, b) {
 				return true
 			}
-			seen[pair] = true
 			if x.Kind() == reflect.Slice {
 				for i := range x.Len() {
-					if !equal(x.Index(i).Interface(), y.Index(i).Interface()) {
+					if !element(x.Index(i), y.Index(i)) {
 						return false
 					}
 				}
 				return true
 			}
 			for it := x.MapRange(); it.Next(); {
+				if *work -= entryCost(it, work); *work < 0 {
+					return false
+				}
 				other := y.MapIndex(it.Key())
-				if !other.IsValid() || !equal(it.Value().Interface(), other.Interface()) {
+				if !other.IsValid() || !element(it.Value(), other) {
 					return false
 				}
 			}
 			return true
 		}
-		return reflect.DeepEqual(a, b)
+		return deepEqualWithin(x, y, depth, work)
 	}
 	return equal(a, b)
+}
+
+// entryCost is the units of one entry of a typed map: reflection copies the key and both
+// values. The text inside the key, which is hashed and compared, is taken from work.
+func entryCost(it *reflect.MapIter, work *int) int {
+	key := it.Key()
+	spendText(key, 0, work)
+	return diffCost + int(key.Type().Size()+it.Value().Type().Size())
+}
+
+// spendText takes the work of the text in a map key, however it is wrapped.
+func spendText(key reflect.Value, depth int, work *int) {
+	if depth > MaxNesting {
+		*work = -1
+	}
+	if *work < 0 {
+		return
+	}
+	switch key.Kind() {
+	case reflect.String:
+		*work -= key.Len() / 64
+	case reflect.Interface:
+		if !key.IsNil() {
+			spendText(key.Elem(), depth+1, work)
+		}
+	case reflect.Struct:
+		for i := range key.NumField() {
+			*work--
+			spendText(key.Field(i), depth+1, work)
+		}
+	case reflect.Array:
+		for i := range key.Len() {
+			if *work--; *work < 0 {
+				return
+			}
+			spendText(key.Index(i), depth+1, work)
+		}
+	}
+}
+
+// deepEqualWithin is reflect.DeepEqual that takes work as equalWithin does.
+func deepEqualWithin(x, y reflect.Value, depth int, work *int) bool {
+	type visit struct {
+		x, y ident
+		kind reflect.Type
+	}
+	seen := map[visit]bool{}
+	var equal func(x, y reflect.Value) bool
+	equal = func(x, y reflect.Value) bool {
+		if *work--; *work < 0 || x.Type() != y.Type() {
+			return false
+		}
+		if depth++; depth > MaxNesting {
+			*work = -1
+			return false
+		}
+		defer func() { depth-- }()
+		switch x.Kind() {
+		case reflect.Struct:
+			for i := range x.NumField() {
+				if !equal(x.Field(i), y.Field(i)) {
+					return false
+				}
+			}
+			return true
+		case reflect.Array:
+			for i := range x.Len() {
+				if !equal(x.Index(i), y.Index(i)) {
+					return false
+				}
+			}
+			return true
+		case reflect.String:
+			*work -= min(x.Len(), y.Len()) / 64
+			return x.String() == y.String()
+		case reflect.Interface, reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func:
+			if x.IsNil() || y.IsNil() {
+				return x.IsNil() && y.IsNil()
+			}
+		default:
+			return x.Equal(y)
+		}
+		switch x.Kind() {
+		case reflect.Func:
+			return false
+		case reflect.Interface:
+			return equal(x.Elem(), y.Elem())
+		case reflect.Slice, reflect.Map:
+			if x.Len() != y.Len() {
+				return false
+			}
+		}
+		pair := visit{identOf(x), identOf(y), x.Type()}
+		if pair.x == pair.y || seen[pair] {
+			return true
+		}
+		seen[pair] = true
+		*work -= 2 * diffCost
+		switch x.Kind() {
+		case reflect.Pointer:
+			return equal(x.Elem(), y.Elem())
+		case reflect.Slice:
+			for i := range x.Len() {
+				if !equal(x.Index(i), y.Index(i)) {
+					return false
+				}
+			}
+			return true
+		}
+		for it := x.MapRange(); it.Next(); {
+			if *work -= entryCost(it, work); *work < 0 {
+				return false
+			}
+			other := y.MapIndex(it.Key())
+			if !other.IsValid() || !equal(it.Value(), other) {
+				return false
+			}
+		}
+		return true
+	}
+	return equal(x, y)
 }
 
 // IsEmpty reports whether v is nil or an empty string, slice or map.
@@ -500,7 +756,8 @@ type FlattenOptions struct {
 	Arrays bool
 }
 
-// Flatten turns nested maps into one map with joined keys. Unsafe keys are dropped.
+// Flatten turns nested maps into one map with joined keys. Unsafe keys are dropped. More
+// than MaxWork units, as long keys or widely shared maps need, is errs.ErrOutOfRange.
 func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
@@ -508,8 +765,19 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 	}
 	out := map[string]any{}
 	open := map[ident]bool{}
+	work := MaxWork
+	spend := func(units int) error {
+		if work -= units; work < 0 {
+			return fmt.Errorf("%w: flattening needs more than %d units of work", errs.ErrOutOfRange, MaxWork)
+		}
+		return nil
+	}
 	var visit func(node any, prefix string, depth int) error
-	put := func(value any, key string, depth int) error {
+	put := func(value any, prefix, name string, depth int) error {
+		if err := spend(flattenCost + len(prefix) + len(delimiter) + len(name)); err != nil {
+			return err
+		}
+		key := join(prefix, delimiter, name)
 		_, isMap := value.(map[string]any)
 		_, isList := value.([]any)
 		if depth < limit && (isMap || o.Arrays && isList) {
@@ -531,7 +799,7 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 				return nil
 			}
 			for i, value := range list {
-				if err := put(value, join(prefix, delimiter, strconv.Itoa(i)), depth); err != nil {
+				if err := put(value, prefix, strconv.Itoa(i), depth); err != nil {
 					return err
 				}
 			}
@@ -542,11 +810,14 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 			out[prefix] = map[string]any{}
 			return nil
 		}
+		if err := spend(len(m)); err != nil {
+			return err
+		}
 		for _, k := range jsdata.Keys(m) {
 			if unsafeKey(k) {
 				continue
 			}
-			if err := put(m[k], join(prefix, delimiter, k), depth); err != nil {
+			if err := put(m[k], prefix, k, depth); err != nil {
 				return err
 			}
 		}
@@ -564,14 +835,20 @@ type UnflattenOptions struct {
 	MaxDepth  int
 }
 
-// Unflatten rebuilds nested maps from joined keys. As upstream does, it writes into a map
-// that the input holds as a value when another key leads into it.
+// Unflatten rebuilds nested maps from joined keys. A map that the input holds as a value
+// is copied before another key writes into it; m is not changed. The first copy of a map
+// is free; more than MaxCopied entries copied again is errs.ErrOutOfRange.
 func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
 	root := map[string]any{}
+	// The maps made here; only these are written into.
+	made := map[uintptr]bool{}
+	// The maps of the input that have been copied, and the entries copied from them again.
+	source := map[uintptr]bool{}
+	copied := 0
 	for _, full := range jsdata.Keys(m) {
 		parts := strings.Split(full, delimiter)
 		if len(parts) > limit+1 {
@@ -588,9 +865,21 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 			if has && !isMap {
 				return nil, conflict
 			}
-			if next == nil {
-				next = map[string]any{}
-				cursor[part] = next
+			if next == nil || !made[reflect.ValueOf(next).Pointer()] {
+				if next != nil {
+					id := reflect.ValueOf(next).Pointer()
+					if source[id] {
+						copied += len(next)
+					}
+					if copied > MaxCopied {
+						return nil, fmt.Errorf("%w: key %q needs more than %d entries copied again from maps of the input", errs.ErrOutOfRange, full, MaxCopied)
+					}
+					source[id] = true
+				}
+				clone := make(map[string]any, len(next)+1)
+				maps.Copy(clone, next)
+				made[reflect.ValueOf(clone).Pointer()] = true
+				cursor[part], next = clone, clone
 			}
 			cursor = next
 		}
@@ -627,54 +916,126 @@ type DiffOptions struct {
 }
 
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
-// down to MaxDepth; everything else with Equal. Unsafe keys are ignored. As upstream does,
-// a pair of maps is compared once, so a pair reached by two paths is reported at the first.
+// down to MaxDepth; everything else with Equal. Unsafe keys are ignored. A change in a pair
+// of maps that several paths share is reported under each of them, a cycle once per path.
+// More than MaxWork units, or values nested deeper than MaxNesting, is errs.ErrOutOfRange.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
 	changes := []Change{}
-	seen := map[[2]uintptr]bool{}
-	var walk func(left, right map[string]any, prefix string, depth int)
-	walk = func(left, right map[string]any, prefix string, depth int) {
-		pair := [2]uintptr{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
-		if pair[0] == pair[1] || seen[pair] {
-			return
+	work := MaxWork
+	exceeded := fmt.Errorf("%w: comparing needs more than %d units of work or %d levels of nesting", errs.ErrOutOfRange, MaxWork, MaxNesting)
+	spend := func(units int) error {
+		if work -= units; work < 0 {
+			return exceeded
 		}
-		seen[pair] = true
-		var all []string
-		for k := range left {
-			if !unsafeKey(k) {
-				all = append(all, k)
+		return nil
+	}
+	type pair [2]uintptr
+	type at struct {
+		pair  pair
+		depth int
+	}
+	// open holds the pairs on the current path; clean, those without a difference.
+	open, clean := map[pair]bool{}, map[at]bool{}
+	// walk reports whether it stopped at a pair that is on the current path.
+	var walk func(left, right map[string]any, prefix string, depth int) (bool, error)
+	walk = func(left, right map[string]any, prefix string, depth int) (bool, error) {
+		p := pair{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
+		switch {
+		case p[0] == p[1], clean[at{p, depth}]:
+			return false, nil
+		case open[p]:
+			return true, nil
+		}
+		if err := spend(diffCost + lookupCost*(len(left)+len(right))); err != nil {
+			return false, err
+		}
+		// Only the keys that differ or lead to two maps are sorted and walked.
+		var keys []string
+		add := func(k string) error {
+			keys = append(keys, k)
+			return spend(diffCost + len(k))
+		}
+		for k, old := range left {
+			if unsafeKey(k) {
+				continue
+			}
+			work -= len(k) / 64
+			if now, ok := right[k]; ok {
+				oldMap, a := old.(map[string]any)
+				newMap, b := now.(map[string]any)
+				if a && b && depth < limit {
+					if reflect.ValueOf(oldMap).Pointer() == reflect.ValueOf(newMap).Pointer() {
+						continue
+					}
+				} else {
+					same := equalWithin(old, now, &work)
+					if work < 0 {
+						return false, exceeded
+					}
+					if same {
+						continue
+					}
+				}
+			}
+			if err := add(k); err != nil {
+				return false, err
 			}
 		}
 		for k := range right {
 			if _, ok := left[k]; !ok && !unsafeKey(k) {
-				all = append(all, k)
-			}
-		}
-		slices.SortFunc(all, jsdata.Compare)
-		for _, k := range all {
-			path := join(prefix, delimiter, k)
-			old, inLeft := left[k]
-			now, inRight := right[k]
-			switch {
-			case !inLeft:
-				changes = append(changes, Change{Path: path, Kind: Added, After: now})
-			case !inRight:
-				changes = append(changes, Change{Path: path, Kind: Removed, Before: old})
-			default:
-				oldMap, a := old.(map[string]any)
-				newMap, b := now.(map[string]any)
-				if depth < limit && a && b {
-					walk(oldMap, newMap, path, depth+1)
-				} else if !Equal(old, now) {
-					changes = append(changes, Change{Path: path, Kind: Changed, Before: old, After: now})
+				if err := add(k); err != nil {
+					return false, err
 				}
 			}
 		}
+		slices.SortFunc(keys, jsdata.Compare)
+		open[p] = true
+		defer delete(open, p)
+		start, cycle := len(changes), false
+		path := func(key string) (string, error) {
+			if err := spend(len(prefix) + len(delimiter) + len(key)); err != nil {
+				return "", err
+			}
+			return join(prefix, delimiter, key), nil
+		}
+		for _, k := range keys {
+			old, inLeft := left[k]
+			now, inRight := right[k]
+			kind := Changed
+			switch {
+			case !inLeft:
+				kind = Added
+			case !inRight:
+				kind = Removed
+			}
+			name, err := path(k)
+			if err != nil {
+				return false, err
+			}
+			oldMap, a := old.(map[string]any)
+			newMap, b := now.(map[string]any)
+			if a && b && depth < limit {
+				cut, err := walk(oldMap, newMap, name, depth+1)
+				if err != nil {
+					return false, err
+				}
+				cycle = cycle || cut
+				continue
+			}
+			changes = append(changes, Change{Path: name, Kind: kind, Before: old, After: now})
+		}
+		// Nothing below differs, so later paths need not look.
+		if !cycle && len(changes) == start {
+			clean[at{p, depth}] = true
+		}
+		return cycle, nil
 	}
-	walk(before, after, "", 0)
+	if _, err := walk(before, after, "", 0); err != nil {
+		return nil, err
+	}
 	return changes, nil
 }

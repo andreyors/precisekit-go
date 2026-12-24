@@ -83,20 +83,22 @@ in `errs`, tested with `errors.Is`.
 | `heapify` | replaced: `container/heap.Init` |
 | `binarySearch`, `linearSearch` | replaced: `slices.BinarySearch`, `slices.Index` |
 
-## Upstream bugs ported as they are
+## Fixed, differs from upstream
 
-1. `parseQueryString` drops two leading `?`, not one.
-2. When a query string has a broken escape or bytes that are not UTF-8, every literal
-   character is cut to the low byte of its UTF-16 units (Node's `URLSearchParams`).
-3. A redaction key that matches `length` truncates a list to `Number(replacement)`, or
-   fails.
-4. `sanitizeFilename` expands `$&`, `$$`, `` $` `` and `$'` in the replacement.
-5. An allowed origin that does not parse stops the redirect check: later origins are not
-   looked at.
-6. `unflattenObject` writes into a map that the input holds, so it changes the input.
-7. `diffObjects` compares each pair of objects once, so a pair reached by two paths is
-   reported under the first path only: a change behind a shared object can be missing from
-   the second.
+1. `query.Parse` drops one leading `?`; upstream drops two (5 recorded calls excluded).
+2. A broken escape or bytes that are not UTF-8 leave the literal characters of a query
+   name or value whole; upstream (Node) cuts each to the low byte of its UTF-16 units.
+   The 344 recorded calls with such text are replayed with their input cut that way.
+3. A redaction key that matches `length` does not touch a list; upstream truncates it or
+   fails (39 recorded calls excluded).
+4. `SanitizeFilename` writes the replacement as given; upstream expands `$&`, `$$`,
+   `` $` `` and `$'` (66 recorded calls excluded).
+5. An allowed origin that does not parse is skipped; upstream ends the redirect check
+   there. The 126 recorded calls with such a list are replayed with the list ended there.
+6. `object.Unflatten` copies a map of the input before writing into it; upstream changes
+   the input.
+7. `object.Diff` reports a change in a pair of maps under every path that reaches it;
+   upstream reports the first path only.
 
 ## Differences that need your approval
 
@@ -113,27 +115,34 @@ in `errs`, tested with `errors.Is`.
   slices), equal nothing, not even themselves.
 - `CountBy`, `KeyBy` and `GroupBy` use the key itself, not `String(key)`. All NaN keys are
   one entry, which only ranging over the map can reach. A key Go cannot hash panics.
-- `redact.Fields` redacts a list's `length` before its elements, which changes the order in
-  which `Mask` is called.
 - `object.Clone` returns functions, channels, pointers and structs as they are; upstream
   throws for functions and symbols.
 - `redact.Options.Patterns` are Go `regexp` (RE2): no lookahead or backreferences, and
   `\s` and case folding are narrower than in JavaScript.
 - `uuid.NewV7`, `safeJsonStringify`, `serializeError` and the decimal sums: see above.
+- `csv.ParseRecords` returns at most `MaxCells` cells, rows times distinct header names
+  (default `csv.DefaultMaxCells`, 500,000); upstream has no such limit.
+- `object.Diff` and `object.Flatten` stop at `object.MaxWork` (16,777,216 units: keys and
+  elements looked at, weighted by what they allocate, and bytes of path text) with
+  `errs.ErrOutOfRange`; some hundred thousand values or 150,000 differences fit. Upstream
+  has no such limit.
+  Typed Go containers and structs cost more per element than `[]any` and `map[string]any`;
+  a `[]byte` inside a struct is walked byte by byte.
+- `object.Equal` and `object.Diff` follow a value at most `object.MaxNesting` (20,000)
+  levels deep; deeper values are unequal to `Equal` and `errs.ErrOutOfRange` to `Diff`.
+- `object.Unflatten` copies a map of the input once for free; copying the same map again
+  under other keys is limited to `object.MaxCopied` (65,536) entries in all.
 - A CSV delimiter is one rune of the Basic Multilingual Plane.
 - A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
   or an empty delimiter cannot happen.
-- A redacted `length` larger than the list is refused; upstream grows the list.
 
 ## Not covered
 
-- Parity is the recorded calls only (32,876 compared). 237 recorded calls cannot be
-  expressed by the Go types: non-object arguments, non-integer limits, a named write on a
-  list, a non-string input or a non-list given to `flattenDeep`.
+- Parity is the recorded calls only (32,766 compared, 110 excluded by the fixes above).
+  237 recorded calls cannot be expressed by the Go types: non-object arguments, non-integer
+  limits, a named write on a list, a non-string input or a non-list given to `flattenDeep`.
 - Redirect and logging parity relies on `internal/whatwg`; hosts beyond the recorded
   hostile inputs and fuzzed pieces were not compared with Node.
 - Fuzzing checks properties of the Go code; it does not call the original.
 - Redaction patterns were compared only for the recorded patterns.
 - Very large inputs and memory use were not measured, apart from the cases above.
-  `csv.ParseRecords` still grows with rows times distinct header names, as upstream does;
-  lower `MaxBytes` or `MaxRows` for untrusted input.

@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -333,11 +334,13 @@ func TestMergeFlattenDiff(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a plain object inside the input, then unflatten writes into it, as upstream does", func(t *testing.T) {
-		inner := object{}
-		got, err := Unflatten(object{"a": inner, "a.b": 1}, UnflattenOptions{})
-		if err != nil || inner["b"] != 1 || !slices.Equal([]any{got["a"].(object)["b"]}, []any{1}) {
-			t.Fatalf("Unflatten = %v, %v; inner %v", got, err, inner)
+	t.Run("given a map inside the input, then unflatten leaves it as it was", func(t *testing.T) {
+		inner, deeper := object{}, object{"x": 0}
+		in := object{"a": inner, "a.b": 1, "c": object{"d": deeper}, "c.d.e": 2}
+		got, err := Unflatten(in, UnflattenOptions{})
+		want := object{"a": object{"b": 1}, "c": object{"d": object{"x": 0, "e": 2}}}
+		if err != nil || !reflect.DeepEqual(got, want) || len(inner) != 0 || len(deeper) != 1 || len(in["c"].(object)) != 1 {
+			t.Fatalf("Unflatten = %v, %v; input %v", got, err, in)
 		}
 	})
 }
@@ -416,11 +419,54 @@ func TestLimitBoundaries(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given one pair of maps reached twice, then it is reported once", func(t *testing.T) {
+	t.Run("given one pair of maps reached twice, then both paths are reported", func(t *testing.T) {
 		old, now := object{"x": 1}, object{"x": 2}
 		got, err := Diff(object{"a": old, "b": old}, object{"a": now, "b": now}, DiffOptions{})
-		if err != nil || len(got) != 1 {
+		want := []Change{{Path: "a.x", Kind: Changed, Before: 1, After: 2}, {Path: "b.x", Kind: Changed, Before: 1, After: 2}}
+		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("Diff = %v, %v", got, err)
+		}
+	})
+	t.Run("given a shared pair inside a cycle, then the change shows on every path", func(t *testing.T) {
+		graph := func(x int) object {
+			a, b := object{"x": x}, object{}
+			a["b"], b["a"] = b, a
+			return object{"p": a, "q": b}
+		}
+		got, err := Diff(graph(1), graph(2), DiffOptions{})
+		var paths []string
+		for _, c := range got {
+			paths = append(paths, c.Path)
+		}
+		if want := []string{"p.x", "q.a.x"}; err != nil || !slices.Equal(paths, want) {
+			t.Errorf("Diff paths = %v, %v; want %v", paths, err, want)
+		}
+	})
+}
+
+// doubled is a chain of maps that each hold the next one twice.
+func doubled(levels int, leaf any) object {
+	m := object{"x": leaf}
+	for range levels {
+		m = object{"a": m, "b": m}
+	}
+	return m
+}
+
+func TestDiffRepeatedPairs(t *testing.T) {
+	t.Run("given an unchanged shared graph, then it is compared without repeating", func(t *testing.T) {
+		if got, err := Diff(doubled(100, 1), doubled(100, 1), DiffOptions{MaxDepth: 100}); err != nil || len(got) != 0 {
+			t.Errorf("Diff = %v, %v", got, err)
+		}
+	})
+	t.Run("given more paths than the limit, then out of range", func(t *testing.T) {
+		if _, err := Diff(doubled(100, 1), doubled(100, 2), DiffOptions{MaxDepth: 100}); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("error = %v", err)
+		}
+	})
+	t.Run("given a few levels, then every path is reported", func(t *testing.T) {
+		if got, err := Diff(doubled(10, 1), doubled(10, 2), DiffOptions{}); err != nil || len(got) != 1<<10 {
+			t.Errorf("Diff = %d changes, %v", len(got), err)
 		}
 	})
 }
@@ -443,4 +489,507 @@ func TestSetGapBudget(t *testing.T) {
 			t.Errorf("100 levels: %v", err)
 		}
 	})
+}
+
+// allocated is how many bytes fn allocates.
+func allocated(fn func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	fn()
+	runtime.ReadMemStats(&after)
+	return after.TotalAlloc - before.TotalAlloc
+}
+
+// numbered is a map of n keys, each holding value.
+func numbered(n int, value any) object {
+	m := object{}
+	for i := range n {
+		m[strconv.Itoa(i)] = value
+	}
+	return m
+}
+
+func TestDiffWork(t *testing.T) {
+	check := func(t *testing.T, before, after object, changes int) {
+		t.Helper()
+		var got []Change
+		var err error
+		bytes := allocated(func() { got, err = Diff(before, after, DiffOptions{}) })
+		if err != nil || len(got) != changes {
+			t.Fatalf("Diff = %d changes, %v; want %d", len(got), err, changes)
+		}
+		if bytes > 50<<20 {
+			t.Errorf("Diff allocated %d MB", bytes>>20)
+		}
+	}
+	t.Run("given an equal list beside a change in a shared pair, then it is compared once", func(t *testing.T) {
+		list := func() []any { return slices.Repeat([]any{1}, 1000) }
+		p, q := object{"l": list(), "x": 1}, object{"l": list(), "x": 2}
+		check(t, numbered(3000, p), numbered(3000, q), 3000)
+	})
+	t.Run("given many shared pairs over one large map, then it is compared once", func(t *testing.T) {
+		big, same := numbered(1000, 1), numbered(1000, 1)
+		before, after := object{}, object{}
+		for i := range 1000 {
+			p, q := object{"b": big}, object{"b": same}
+			for _, k := range []string{"a" + strconv.Itoa(i), "c" + strconv.Itoa(i)} {
+				before[k], after[k] = p, q
+			}
+		}
+		check(t, before, after, 0)
+	})
+	t.Run("given shared maps that differ under unsafe keys only, then there is no change and no limit", func(t *testing.T) {
+		old, now := numbered(70000, 1), numbered(70000, 1)
+		old["__proto__"], now["__proto__"] = 1, 2
+		check(t, object{"a": old, "b": old}, object{"a": now, "b": now}, 0)
+	})
+}
+
+func TestUnflattenCopies(t *testing.T) {
+	// into returns keys that hold one map of size entries and write into each of them.
+	into := func(maps, size int) object {
+		big, in := numbered(size, 1), object{}
+		for i := range maps {
+			key := "p" + strconv.Itoa(i)
+			in[key], in[key+".x"] = big, 1
+		}
+		return in
+	}
+	if got, err := Unflatten(into(65, 1024), UnflattenOptions{}); err != nil || len(got) != 65 {
+		t.Errorf("at the limit: %d, %v", len(got), err)
+	}
+	if _, err := Unflatten(into(66, 1024), UnflattenOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+		t.Errorf("past the limit: %v", err)
+	}
+	// A map is copied once, however many keys write into the copy.
+	in := object{"p": numbered(1024, 1)}
+	for i := range 100 {
+		in["p.a"+strconv.Itoa(i)] = 1
+	}
+	if got, err := Unflatten(in, UnflattenOptions{}); err != nil || len(got) != 1 {
+		t.Errorf("one map, many keys: %d, %v", len(got), err)
+	}
+}
+
+func TestDiffAtDepthLimit(t *testing.T) {
+	equal := func() object { return object{"a": object{"b": object{"c": 1}}} }
+	if got, err := Diff(equal(), equal(), DiffOptions{MaxDepth: 1}); err != nil || len(got) != 0 {
+		t.Errorf("Diff = %v, %v; want no change", got, err)
+	}
+}
+
+// bounded runs fn, which may refuse as out of range, within 100 MB of allocations.
+func bounded(t *testing.T, fn func() (int, error)) {
+	t.Helper()
+	var n int
+	var err error
+	if bytes := allocated(func() { n, err = fn() }); bytes > 100<<20 {
+		t.Errorf("allocated %d MB", bytes>>20)
+	}
+	if !errors.Is(err, errs.ErrOutOfRange) && (err != nil || n != 0) {
+		t.Errorf("%d results, %v; want none or out of range", n, err)
+	}
+}
+
+// halves is two equal graphs; before shares maps by the first half of the path to them,
+// after by the last half, so almost every pair of maps is met only once.
+func halves(levels int) (before, after object) {
+	build := func(keep func(level int) bool) object {
+		made := map[string]object{}
+		var node func(path string) object
+		node = func(path string) object {
+			key := []byte(path)
+			for i := range key {
+				if !keep(i) {
+					key[i] = '-'
+				}
+			}
+			if m, ok := made[string(key)]; ok {
+				return m
+			}
+			m := object{"x": 1}
+			if len(path) < levels {
+				m = object{"0": node(path + "0"), "1": node(path + "1")}
+			}
+			made[string(key)] = m
+			return m
+		}
+		return node("")
+	}
+	return build(func(i int) bool { return i < levels/2 }), build(func(i int) bool { return i >= levels/2 })
+}
+
+func TestDiffTotalWork(t *testing.T) {
+	diff := func(t *testing.T, before, after object, o DiffOptions) {
+		t.Helper()
+		bounded(t, func() (int, error) {
+			got, err := Diff(before, after, o)
+			return len(got), err
+		})
+	}
+	list := func() []any { return slices.Repeat([]any{1.5}, 3000) }
+	t.Run("given one list under many keys, then bounded", func(t *testing.T) {
+		diff(t, numbered(3000, list()), numbered(3000, list()), DiffOptions{})
+	})
+	t.Run("given one list inside many maps, then bounded", func(t *testing.T) {
+		wrapped := func() object {
+			m, shared := object{}, list()
+			for i := range 3000 {
+				m[strconv.Itoa(i)] = object{"l": shared}
+			}
+			return m
+		}
+		diff(t, wrapped(), wrapped(), DiffOptions{})
+	})
+	t.Run("given one map inside many maps at the depth limit, then bounded", func(t *testing.T) {
+		wrapped := func() object {
+			m, shared := object{}, numbered(3000, 1.5)
+			for i := range 3000 {
+				m[strconv.Itoa(i)] = object{"b": object{"g": shared}}
+			}
+			return m
+		}
+		diff(t, wrapped(), wrapped(), DiffOptions{MaxDepth: 1})
+	})
+	t.Run("given as many pairs as the product of the maps, then bounded", func(t *testing.T) {
+		before, after := halves(20)
+		diff(t, before, after, DiffOptions{})
+	})
+	t.Run("given a long key above many changes, then out of range", func(t *testing.T) {
+		key := strings.Repeat("x", 100_000)
+		before, after := object{key: numbered(10000, 1)}, object{key: numbered(10000, 2)}
+		diff(t, before, after, DiffOptions{})
+	})
+}
+
+func TestFlattenPathText(t *testing.T) {
+	m := object{strings.Repeat("x", 100_000): numbered(10000, 1)}
+	bounded(t, func() (int, error) {
+		got, err := Flatten(m, FlattenOptions{})
+		return len(got), err
+	})
+	bounded(t, func() (int, error) {
+		got, err := Flatten(doubled(20, 1), FlattenOptions{})
+		return min(len(got), 1<<20), err
+	})
+}
+
+func TestUnflattenFirstCopy(t *testing.T) {
+	in := object{"big": numbered(100_000, 1), "big.x": 1}
+	if got, err := Unflatten(in, UnflattenOptions{}); err != nil || len(got) != 1 {
+		t.Errorf("Unflatten = %d, %v", len(got), err)
+	}
+}
+
+func TestDiffWalkOrder(t *testing.T) {
+	old, now := object{"x": object{"constructor": 1}}, object{"x": object{"constructor": 2}}
+	before := object{"a": old, "b": object{"c": old}}
+	after := object{"a": now, "b": object{"c": now}}
+	got, err := Diff(before, after, DiffOptions{MaxDepth: 2})
+	if err != nil || len(got) != 1 || got[0].Path != "b.c.x" {
+		t.Errorf("Diff = %v, %v; want b.c.x as without a", got, err)
+	}
+}
+
+// The lengths here use up the work limit to the last unit.
+func TestWorkBoundaries(t *testing.T) {
+	for _, n := range []int{8323512, 8323513} {
+		key := strings.Repeat("k", n)
+		_, err := Diff(object{key: 1}, object{key: 2}, DiffOptions{})
+		if n == 8323512 && err != nil || n != 8323512 && !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Diff, a key of %d bytes: %v", n, err)
+		}
+	}
+	for _, n := range []int{16777198, 16777199} {
+		_, err := Flatten(object{strings.Repeat("k", n): 1}, FlattenOptions{})
+		if n == 16777198 && err != nil || n != 16777198 && !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Flatten, a key of %d bytes: %v", n, err)
+		}
+	}
+}
+
+// The last comparison here uses up the work limit to the last unit.
+func TestWorkLastComparison(t *testing.T) {
+	m := func() object { return object{strings.Repeat("k", 8323476): object{"a": 1}} }
+	if got, err := Diff(m(), m(), DiffOptions{}); err != nil || len(got) != 0 {
+		t.Errorf("Diff = %d changes, %v", len(got), err)
+	}
+}
+
+func TestEqualWork(t *testing.T) {
+	long := strings.Repeat("s", 128)
+	big2 := new(big.Int).Lsh(big.NewInt(1), 64)
+	for name, c := range map[string]struct {
+		value any
+		units int
+	}{
+		"long text":   {long, 1 + 2},
+		"list":        {[]any{1, 2}, 1 + diffCost + 2},
+		"long key":    {object{long: 1}, 1 + diffCost + lookupCost + 2 + 1},
+		"big integer": {big2, 1 + len(big2.Bits())},
+	} {
+		// A copy of the containers, so that they are compared.
+		work := 1000
+		if !equalWithin(c.value, Clone(c.value), &work) || 1000-work != c.units {
+			t.Errorf("%s: %d units, want %d", name, 1000-work, c.units)
+		}
+	}
+}
+
+func TestEqualTypedContainers(t *testing.T) {
+	for name, pair := range map[string][2]any{
+		"slices":       {[]int{1}, []int{2}},
+		"maps":         {map[string]int{"a": 1}, map[string]int{"a": 2}},
+		"missing keys": {map[string]int{"a": 0}, map[string]int{"b": 0}},
+	} {
+		if Equal(pair[0], pair[1]) || !Equal(pair[0], Clone(pair[0])) {
+			t.Errorf("%s compare wrongly", name)
+		}
+	}
+}
+
+func TestDiffPairMetInACycle(t *testing.T) {
+	// a and b hold each other; b is first met below a, then again at the same depth.
+	graph := func(x int) object {
+		a, b := object{"x": x}, object{}
+		a["b"], b["a"] = b, a
+		return object{"a": a, "c": object{"b": b}}
+	}
+	got, err := Diff(graph(1), graph(2), DiffOptions{})
+	if err != nil || len(got) != 2 || got[0].Path != "a.x" || got[1].Path != "c.b.a.x" {
+		t.Errorf("Diff = %v, %v", got, err)
+	}
+}
+
+func TestEqualNilPointers(t *testing.T) {
+	equal := func(a, b any) (got bool, panicked any) {
+		defer func() { panicked = recover() }()
+		return Equal(a, b), nil
+	}
+	n, p := (*big.Int)(nil), (*regexp.Regexp)(nil)
+	for _, c := range []struct {
+		a, b any
+		want bool
+	}{
+		{n, n, true}, {n, big.NewInt(0), false}, {big.NewInt(0), n, false},
+		{p, p, true}, {p, regexp.MustCompile(""), false}, {regexp.MustCompile(""), p, false},
+	} {
+		if got, panicked := equal(c.a, c.b); panicked != nil || got != c.want {
+			t.Errorf("Equal(%T, %T) = %v, panic %v; want %v", c.a, c.b, got, panicked, c.want)
+		}
+	}
+}
+
+func TestDiffOtherTypes(t *testing.T) {
+	type record struct{ values []float64 }
+	const size = 5000
+	for name, shared := range map[string]func() any{
+		"int64 in a list":     func() any { return slices.Repeat([]any{int64(1000)}, size) },
+		"int32 slice":         func() any { return slices.Repeat([]int32{1000}, size) },
+		"string slice":        func() any { return slices.Repeat([]string{"a"}, size) },
+		"pointer to a struct": func() any { return &record{slices.Repeat([]float64{1}, size)} },
+		"struct":              func() any { return record{slices.Repeat([]float64{1}, size)} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			var err error
+			bytes := allocated(func() { _, err = Diff(numbered(size, shared()), numbered(size, shared()), DiffOptions{}) })
+			if bytes > 100<<20 || !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("allocated %d MB, error %v; want out of range", bytes>>20, err)
+			}
+		})
+	}
+	t.Run("int beside float64", func(t *testing.T) {
+		const n = 3000
+		before, after := slices.Repeat([]any{1000}, n), slices.Repeat([]any{1000.0}, n)
+		bounded(t, func() (int, error) {
+			got, err := Diff(numbered(n, before), numbered(n, after), DiffOptions{})
+			return len(got), err
+		})
+	})
+}
+
+// Types outside plain data compare as reflect.DeepEqual compares them.
+func TestEqualOtherTypes(t *testing.T) {
+	type node struct {
+		Next *node
+		V    any
+		l    []int
+	}
+	cycle := func(v any) *node {
+		n := &node{V: v}
+		n.Next = n
+		return n
+	}
+	f := func() {}
+	shared := []float64{math.NaN()}
+	values := []any{
+		node{}, node{V: 1}, node{V: "1"}, node{l: []int{}}, node{l: []int{1}}, node{l: []int{2}}, node{l: []int{1, 2}},
+		&node{}, &node{V: 1}, (*node)(nil), cycle(1), cycle(2), &node{Next: cycle(1), V: 1},
+		[2]int{1, 2}, [2]int{1, 3}, [1]string{"a"}, [1]string{"b"},
+		struct{ F func() }{}, struct{ F func() }{f},
+		struct{ M map[string]int }{}, struct{ M map[string]int }{map[string]int{}},
+		struct{ M map[string]int }{map[string]int{"a": 1}}, struct{ M map[string]int }{map[string]int{"a": 2}},
+		struct{ M map[string]int }{map[string]int{"b": 1}}, struct{ M map[any]int }{map[any]int{"a": 1, 2: 3}},
+		struct{ L []float64 }{shared}, struct{ L []float64 }{[]float64{math.NaN()}},
+		struct{ B bool }{}, struct{ B bool }{true},
+	}
+	for i, a := range values {
+		for j, b := range values {
+			if got, want := Equal(a, b), reflect.DeepEqual(a, b); got != want {
+				t.Errorf("Equal(%d, %d) = %v, want %v", i, j, got, want)
+			}
+		}
+	}
+}
+
+func TestEqualNumberTypes(t *testing.T) {
+	// Each row holds one number in several types; no two rows are equal.
+	rows := [][]any{
+		{0, uint(0), 0.0, math.Copysign(0, -1), float32(0)},
+		{1, int8(1), uint64(1), 1.0},
+		{-1, int64(-1), -1.0},
+		{0.5, float32(0.5)},
+		{-0.5},
+		{int64(math.MinInt64), -float64(1 << 63)},
+		{uint64(1 << 63), float64(1 << 63)},
+		{int64(math.MaxInt64)},
+		{uint64(math.MaxUint64)},
+		{float64(1 << 64)},
+		{-float64(1 << 64)},
+		{math.Inf(1)},
+		{math.Inf(-1)},
+		{math.NaN(), float32(math.NaN())},
+	}
+	for i, row := range rows {
+		for j, other := range rows {
+			for _, a := range row {
+				for _, b := range other {
+					if got := Equal(a, b); got != (i == j) {
+						t.Errorf("Equal(%T %v, %T %v) = %v", a, a, b, b, got)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Each value is compared with a copy of itself, which takes exactly these units of
+// work: one unit less is not enough.
+func TestEqualWorkUnits(t *testing.T) {
+	long := strings.Repeat("a", 640)
+	type text struct{ S string }
+	type index struct{ M map[string]int }
+	for name, c := range map[string]struct {
+		make  func() any
+		units int
+	}{
+		"numbers in a typed list":   {func() any { return []int{1, 2} }, 67},
+		"text in a typed list":      {func() any { return []string{strings.Clone(long)} }, 108},
+		"a pattern":                 {func() any { return regexp.MustCompile(long) }, 11},
+		"a long key in a typed map": {func() any { return map[string]int{long: 1} }, 164},
+		"a number key":              {func() any { return map[int]int{1: 1} }, 146},
+		"a long key of any type":    {func() any { return map[any]int{long: 1} }, 164},
+		"a pointer to text":         {func() any { return &text{strings.Clone(long)} }, 142},
+		"a map in a struct":         {func() any { return index{map[string]int{long: 1}} }, 230},
+		"text in an array key":      {func() any { return map[[2]string]int{{long, long}: 1} }, 192},
+		"text in a struct key":      {func() any { return map[struct{ A, B string }]int{{long, long}: 1} }, 192},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a, b := c.make(), c.make()
+			work := c.units
+			if !equalWithin(a, b, &work) || work != 0 {
+				t.Errorf("with %d units: %d left", c.units, work)
+			}
+			work = c.units - 1
+			if equalWithin(a, b, &work); work >= 0 {
+				t.Errorf("%d units do not run out", c.units-1)
+			}
+		})
+	}
+}
+
+func TestNestingAndKeyText(t *testing.T) {
+	type box struct{ V any }
+	refused := func(t *testing.T, value func() any, keys int) {
+		t.Helper()
+		a, b := value(), value()
+		_, err := Diff(numbered(keys, a), numbered(keys, b), DiffOptions{})
+		if !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Diff: %v, want out of range", err)
+		}
+	}
+	nested := func(levels int, wrap func(any) any) func() any {
+		return func() any {
+			var v any = 1
+			for range levels {
+				v = wrap(v)
+			}
+			return v
+		}
+	}
+	long := strings.Repeat("a", 1<<20)
+	t.Run("given lists nested too deep, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return []any{v} }), 1)
+	})
+	t.Run("given maps nested too deep in a list, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return []any{map[string]any{"a": v}} }), 1)
+	})
+	t.Run("given structs nested too deep, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return box{v} }), 1)
+	})
+	t.Run("given long text in a struct key, then it is charged", func(t *testing.T) {
+		refused(t, func() any { return map[box]int{{long}: 1} }, 2000)
+	})
+	t.Run("given long text in an array key, then it is charged", func(t *testing.T) {
+		refused(t, func() any { return map[[2]string]int{{"", long}: 1} }, 2000)
+	})
+	t.Run("given a key nested too deep, then out of range", func(t *testing.T) {
+		key := nested(30_000, func(v any) any { return box{v} })()
+		refused(t, func() any { return map[any]int{key: 1} }, 1)
+	})
+}
+
+// The deepest level here is exactly MaxNesting; one more is refused. Width is not depth.
+func TestNestingLimit(t *testing.T) {
+	type box struct{ V any }
+	lists := func(levels int) any {
+		var v any = 1
+		for range levels {
+			v = []any{v}
+		}
+		return v
+	}
+	boxes := func(levels int) box {
+		var v any = 1
+		for range levels - 1 {
+			v = box{v}
+		}
+		return box{v}
+	}
+	wide := func() any {
+		return struct{ L []int }{make([]int, 3*MaxNesting)}
+	}
+	for name, c := range map[string]struct {
+		value func() any
+		equal bool
+	}{
+		"lists at the limit":            {func() any { return lists(19_999) }, true},
+		"lists past the limit":          {func() any { return lists(20_000) }, false},
+		"structs at the limit":          {func() any { return boxes(9_999) }, true},
+		"structs past the limit":        {func() any { return boxes(10_000) }, false},
+		"a struct key at the limit":     {func() any { return map[box]int{boxes(10_000): 1} }, true},
+		"a struct key past the limit":   {func() any { return map[box]int{boxes(10_001): 1} }, false},
+		"an any key past the limit":     {func() any { return map[any]int{boxes(10_000): 1} }, false},
+		"an array key at the limit":     {func() any { return map[[1]any]int{{boxes(9_999)}: 1} }, true},
+		"an array key past the limit":   {func() any { return map[[1]any]int{{boxes(10_000)}: 1} }, false},
+		"many values side by side":      {func() any { return make([]any, 3*MaxNesting) }, true},
+		"many values inside one struct": {wide, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Keys that hold boxes are equal by ==, so each side builds the same key.
+			if got := Equal(c.value(), c.value()); got != c.equal {
+				t.Errorf("Equal = %v, want %v", got, c.equal)
+			}
+		})
+	}
 }

@@ -21,6 +21,10 @@ const (
 	bom             = "\ufeff"
 )
 
+// DefaultMaxCells is how many cells, rows times distinct header names, ParseRecords
+// returns at most when ParseOptions.MaxCells is 0.
+const DefaultMaxCells = 500_000
+
 // Options configures writing. The zero value separates with "," and protects formulas.
 type Options struct {
 	// Delimiter is one character of the Basic Multilingual Plane; 0 means ",".
@@ -154,6 +158,9 @@ type ParseOptions struct {
 	SkipEmptyLines bool
 	MaxBytes       int
 	MaxRows        int
+	// MaxCells limits ParseRecords, where every row has a cell for every distinct name of
+	// the header: rows times names may not exceed it. 0 means DefaultMaxCells.
+	MaxCells int
 }
 
 func limit(name string, value, fallback int) (int, error) {
@@ -277,6 +284,10 @@ func quotedField(s string) (string, int, error) {
 // ParseRecords reads the first row as names and returns every other row as a map. Missing
 // cells are empty, extra cells are dropped, and a repeated name keeps its last cell.
 func ParseRecords(input string, o ParseOptions) ([]map[string]string, error) {
+	maxCells, err := limit("MaxCells", o.MaxCells, DefaultMaxCells)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := Parse(input, o)
 	if err != nil {
 		return nil, err
@@ -289,6 +300,10 @@ func ParseRecords(input string, o ParseOptions) ([]map[string]string, error) {
 	columns := map[string]int{}
 	for i, name := range rows[0] {
 		columns[name] = i
+	}
+	// Every row has at least one field, so there is at least one name.
+	if len(rows)-1 > maxCells/len(columns) {
+		return nil, fmt.Errorf("%w: %d rows of %d names exceed MaxCells (%d)", errs.ErrOutOfRange, len(rows)-1, len(columns), maxCells)
 	}
 	for _, row := range rows[1:] {
 		record := make(map[string]string, len(columns))

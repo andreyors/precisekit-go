@@ -3,11 +3,7 @@ package form
 
 import (
 	"encoding/hex"
-	"net/url"
-	"regexp"
 	"strings"
-	"unicode/utf16"
-	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/internal/jsdata"
 )
@@ -55,8 +51,6 @@ func encode(out *strings.Builder, s string) {
 	}
 }
 
-var percentHex = regexp.MustCompile(`%[0-9a-fA-F]{2}`)
-
 func unescape(in []byte) []byte {
 	out := make([]byte, 0, len(in))
 	for i := 0; i < len(in); i++ {
@@ -72,28 +66,13 @@ func unescape(in []byte) []byte {
 	return out
 }
 
-// wellEscaped reports whether every "%" in s starts an escape.
-func wellEscaped(s string) bool {
-	_, err := url.PathUnescape(s)
-	return err == nil
-}
-
-// decode reads one name or value as URLSearchParams in Node does, including its fallback:
-// when an escape is broken or the bytes are not UTF-8, every literal character is first
-// cut to the low byte of each of its UTF-16 code units.
+// decode reads one name or value as URLSearchParams does: "+" is a space, a complete
+// escape is its byte, a broken one stays as text and bytes that are not UTF-8 become
+// U+FFFD. Unlike Node, literal characters are never cut to bytes on the way.
 func decode(s string) string {
 	s = strings.ReplaceAll(s, "+", " ")
-	if !percentHex.MatchString(s) {
+	if !strings.Contains(s, "%") {
 		return s
 	}
-	out := unescape([]byte(s))
-	if wellEscaped(s) && utf8.Valid(out) {
-		return string(out)
-	}
-	units := utf16.Encode([]rune(s))
-	low := make([]byte, len(units))
-	for i, u := range units {
-		low[i] = byte(u)
-	}
-	return jsdata.DecodeUTF8(string(unescape(low)))
+	return jsdata.DecodeUTF8(string(unescape([]byte(s))))
 }

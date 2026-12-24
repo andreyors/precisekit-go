@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -213,6 +214,49 @@ func TestHostileShapes(t *testing.T) {
 		}
 		if got, err := FormatRow([]any{x, 1}, Options{}); err != nil || got != ",1" {
 			t.Errorf("FormatRow = %q, %v", got, err)
+		}
+	})
+}
+
+// wideRecords is CSV with 1000 distinct names and the given number of one-cell rows.
+func wideRecords(rows int) string {
+	var header strings.Builder
+	for i := range 1000 {
+		if i > 0 {
+			header.WriteByte(',')
+		}
+		header.WriteString(strconv.Itoa(i))
+	}
+	return header.String() + "\n" + strings.Repeat("x\n", rows)
+}
+
+func TestRecordCells(t *testing.T) {
+	t.Run("given more cells than the default allows, then out of range", func(t *testing.T) {
+		if got, err := ParseRecords(wideRecords(500), ParseOptions{}); err != nil || len(got) != 500 {
+			t.Fatalf("at the limit: %d records, %v", len(got), err)
+		}
+		if _, err := ParseRecords(wideRecords(501), ParseOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Fatalf("past the limit: %v", err)
+		}
+		if got := DefaultMaxCells; got != 500*1000 {
+			t.Fatalf("DefaultMaxCells = %d", got)
+		}
+	})
+	t.Run("given MaxCells, then it replaces the default", func(t *testing.T) {
+		const input = "a,b\n1,2\n3,4"
+		if got, err := ParseRecords(input, ParseOptions{MaxCells: 4}); err != nil || len(got) != 2 {
+			t.Fatalf("at the limit: %v, %v", got, err)
+		}
+		if _, err := ParseRecords(input, ParseOptions{MaxCells: 3}); err == nil || !strings.Contains(err.Error(), "2 rows of 2 names") {
+			t.Errorf("the error does not name the size: %v", err)
+		}
+		for _, max := range []int{3, -1} {
+			if _, err := ParseRecords(input, ParseOptions{MaxCells: max}); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("MaxCells %d: %v", max, err)
+			}
+		}
+		if got, err := ParseRecords("a,b", ParseOptions{MaxCells: 1}); err != nil || len(got) != 0 {
+			t.Errorf("a header alone has no cells: %v, %v", got, err)
 		}
 	})
 }

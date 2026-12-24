@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
+	"github.com/andreyors/precisekit-go/internal/whatwg"
 )
 
 const recording = "testdata/parity/data.jsonl"
@@ -31,18 +33,45 @@ func (r redirect) options() RedirectOptions {
 	return RedirectOptions{AllowedOrigins: r.AllowedOrigins, DisallowRelative: r.AllowRelative != nil && !*r.AllowRelative}
 }
 
+// asUpstream ends the list at the first origin that does not parse: upstream ends the
+// check there (origin-after-bad-entry), the port goes on. cut counts the changed lists.
+func asUpstream(o RedirectOptions, cut *int) RedirectOptions {
+	for i, origin := range o.AllowedOrigins {
+		if _, ok := whatwg.Parse(origin); !ok {
+			if i < len(o.AllowedOrigins)-1 {
+				*cut++
+			}
+			o.AllowedOrigins = o.AllowedOrigins[:i]
+			break
+		}
+	}
+	return o
+}
+
 func TestRedirectParity(t *testing.T) {
+	cut := 0
+	defer func() {
+		if cut != 102 {
+			t.Errorf("origin-after-bad-entry rewrote %d calls, want 102", cut)
+		}
+	}()
 	paritytest.Run(t, recording, "isSafeRedirectUrl", 5113, func(args []json.RawMessage) (any, error, bool) {
 		value, ok := paritytest.StringArg(args[0])
-		return IsSafeRedirectURL(value, option[redirect](t, args, 1).options()), nil, ok
+		return IsSafeRedirectURL(value, asUpstream(option[redirect](t, args, 1).options(), &cut)), nil, ok
 	})
 }
 
 func TestRedirectTargetParity(t *testing.T) {
+	cut := 0
+	defer func() {
+		if cut != 24 {
+			t.Errorf("origin-after-bad-entry rewrote %d calls, want 24", cut)
+		}
+	}()
 	paritytest.Run(t, recording, "getSafeRedirectTarget", 503, func(args []json.RawMessage) (any, error, bool) {
 		value, ok := paritytest.StringArg(args[0])
 		o := option[redirect](t, args, 1)
-		got, err := SafeRedirectTarget(value, o.Fallback, o.options())
+		got, err := SafeRedirectTarget(value, o.Fallback, asUpstream(o.options(), &cut))
 		return got, err, ok
 	})
 }
@@ -61,7 +90,14 @@ func TestLoggingParity(t *testing.T) {
 }
 
 func TestFilenameParity(t *testing.T) {
-	paritytest.Run(t, recording, "sanitizeFilename", 1526, func(args []json.RawMessage) (any, error, bool) {
+	// replacement-patterns: upstream expands "$&", "$$", "$`" and "$'" in the replacement.
+	expanded := 0
+	defer func() {
+		if expanded != 66 {
+			t.Errorf("replacement-patterns excluded %d calls, want 66", expanded)
+		}
+	}()
+	paritytest.Run(t, recording, "sanitizeFilename", 1460, func(args []json.RawMessage) (any, error, bool) {
 		name, ok := paritytest.StringArg(args[0])
 		o := option[struct {
 			Replacement *string
@@ -76,6 +112,16 @@ func TestFilenameParity(t *testing.T) {
 			opts.MaxLength = int(*o.MaxLength)
 		}
 		got, err := SanitizeFilename(name, opts)
+		// In two calls upstream's expansion happens to give the same text.
+		same := name == ".*nul" || name == "\":>A:.pdf\ufeff\u061c"
+		// Only a result that still shows the pattern differs: upstream has expanded it.
+		if r := o.Replacement; !same && err == nil && r != nil && strings.ContainsAny(name, forbidden) &&
+			(strings.Contains(*r, "$$") || strings.Contains(*r, "$&") || strings.Contains(*r, "$`") || strings.Contains(*r, "$'")) &&
+			// A cut result may keep the "$" of a pattern that upstream replaced; "$$" leaves one.
+			(strings.Contains(got, *r) || !strings.HasPrefix(*r, "$$") && strings.Contains(got, "$")) {
+			expanded++
+			return nil, nil, false
+		}
 		return got, err, ok
 	})
 }
@@ -148,13 +194,17 @@ func TestOptionErrors(t *testing.T) {
 }
 
 func TestOriginOrder(t *testing.T) {
-	t.Run("given an origin that does not parse, then later ones are not tried, as upstream does", func(t *testing.T) {
-		const value = "https://example.com/"
-		if IsSafeRedirectURL(value, RedirectOptions{AllowedOrigins: []string{"", "https://example.com"}}) {
-			t.Error("accepted after a bad origin")
+	t.Run("given an origin that does not parse, then the others still count and nothing more", func(t *testing.T) {
+		o := RedirectOptions{AllowedOrigins: []string{"", "https://[", "https://example.com/path", "https://example.com"}}
+		if !IsSafeRedirectURL("https://example.com/", o) {
+			t.Error("rejected after a bad origin")
 		}
-		if !IsSafeRedirectURL(value, RedirectOptions{AllowedOrigins: []string{"https://example.com", ""}}) {
-			t.Error("rejected before the bad origin")
+		if IsSafeRedirectURL("https://evil.com/", o) {
+			t.Error("accepted an origin that is not listed")
+		}
+		o.AllowedOrigins = o.AllowedOrigins[:3]
+		if IsSafeRedirectURL("https://example.com/", o) {
+			t.Error("accepted without a valid origin")
 		}
 	})
 }
@@ -216,4 +266,13 @@ func TestDoubledPercent(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestFilenameReplacementIsLiteral(t *testing.T) {
+	for _, replacement := range []string{"$&", "$$", "$`", "$'", "a$&b"} {
+		got, err := SanitizeFilename("x:y", FilenameOptions{Replacement: &replacement})
+		if want := "x" + replacement + "y"; err != nil || got != want {
+			t.Errorf("%q: %q, %v; want %q", replacement, got, err, want)
+		}
+	}
 }

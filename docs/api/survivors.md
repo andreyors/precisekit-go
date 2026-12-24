@@ -16,12 +16,12 @@ are not machine-checked.
 | `collection/collection.go:327:62` | `1` → `2` | any negative precision means shortest form |
 | `collection/collection.go:358:9` | `<` → `<=` | end == start gives an empty range in either direction |
 | `collection/collection.go:390:21` | `<=` → `<` | a zero quotient gives a count of 0, the same empty slice |
-| `csv/csv.go:37:10` | `0` → `1` | value returned beside an error |
-| `csv/csv.go:163:11` | `<` → `<=` | 0 has already returned |
-| `csv/csv.go:163:13` | `0` → `1` | 0 has already returned |
-| `csv/csv.go:164:10` | `0` → `1` | value returned beside an error |
-| `csv/csv.go:265:15` | `0` → `1` | value returned beside an error |
-| `csv/csv.go:265:121` | `20` → `21` | value returned beside an error |
+| `csv/csv.go:41:10` | `0` → `1` | value returned beside an error |
+| `csv/csv.go:170:11` | `<` → `<=` | 0 has already returned |
+| `csv/csv.go:170:13` | `0` → `1` | 0 has already returned |
+| `csv/csv.go:171:10` | `0` → `1` | value returned beside an error |
+| `csv/csv.go:272:15` | `0` → `1` | value returned beside an error |
+| `csv/csv.go:272:121` | `20` → `21` | value returned beside an error |
 | `date/calendar.go:29:62` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
 | `date/calendar.go:33:49` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
 | `date/calendar.go:33:52` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
@@ -387,26 +387,33 @@ are not machine-checked.
 | `numeric/random.go:39:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:46:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:75:38` | `<=` → `<` | for a span of exactly 2^32 both paths draw once and give the same value |
-| `object/object.go:309:40` | `>` → `>=` | appends nothing, or a size hint |
-| `object/object.go:321:37` | `+` → `-` | appends nothing, or a size hint |
-| `object/object.go:321:38` | `1` → `2` | capacity or size hint |
-| `object/object.go:483:14` | `0` → `1` | value returned beside an error |
+| `object/object.go:329:40` | `>` → `>=` | appends nothing, or a size hint |
+| `object/object.go:341:37` | `+` → `-` | appends nothing, or a size hint |
+| `object/object.go:341:38` | `1` → `2` | capacity or size hint |
+| `object/object.go:739:14` | `0` → `1` | value returned beside an error |
+| `object/object.go:879:44` | `+` → `-` | capacity or size hint |
+| `object/object.go:879:45` | `1` → `2` | capacity or size hint |
+| `object/object.go:868:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
+| `object/object.go:936:13` | `2` → `3` | the third element is always zero |
+| `object/object.go:481:13` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:608:12` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:648:13` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:610:11` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:610:13` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:22` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:24` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
 | `parallel/parallel.go:113:11` | `0` → `1` | value returned beside ok=false |
 | `poll/poll.go:74:38` | `<=` → `<` | a pause is never negative, so the boundary stops either way |
 | `poll/poll.go:104:31` | `1` → `2` | capacity or size hint |
-| `redact/redact.go:99:45` | `>` → `>=` | empty slices are indistinguishable |
-| `redact/redact.go:148:35` | `64` → `65` | bit size 65 acts as 64 |
-| `redact/redact.go:151:12` | `>` → `>=` | both branches refuse the same strings |
-| `redact/redact.go:151:16` | `&&` → `\|\|` | both branches refuse the same strings |
-| `redact/redact.go:155:9` | `0` → `1` | value returned beside ok=false |
+| `redact/redact.go:97:45` | `>` → `>=` | empty slices are indistinguishable |
 | `retry/retry.go:69:9` | `<` → `<=` | 0 stays 0 |
 | `retry/retry.go:69:11` | `0` → `1` | 0 stays 0 |
-| `security/filename.go:80:17` | `<` → `<=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
-| `security/filename.go:80:19` | `0` → `1` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
-| `security/filename.go:86:12` | `1` → `2` | only the sign of a comparator is used |
-| `security/filename.go:116:53` | `>` → `>=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
-| `security/filename.go:116:55` | `0` → `1` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
-| `security/filename.go:118:48` | `<` → `<=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
+| `security/filename.go:78:17` | `<` → `<=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
+| `security/filename.go:78:19` | `0` → `1` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
+| `security/filename.go:84:12` | `1` → `2` | only the sign of a comparator is used |
+| `security/filename.go:114:53` | `>` → `>=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
+| `security/filename.go:114:55` | `0` → `1` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
+| `security/filename.go:116:48` | `<` → `<=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
 | `security/redirect.go:26:58` | `0x1f` → `32` | a space is already caught |
 | `stream/batch.go:32:31` | `1` → `2` | capacity or size hint |
 | `stream/batch.go:44:45` | `\|\|` → `&&` | the consumer has already stopped, so no further element is used |

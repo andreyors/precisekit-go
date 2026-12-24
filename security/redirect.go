@@ -62,12 +62,11 @@ func IsSafeRedirectURL(value string, o RedirectOptions) bool {
 	if !ok || target.Username != "" || target.Password != "" {
 		return false
 	}
-	// As upstream, an origin that does not parse stops the search: later ones are not
-	// reached.
+	// An entry that is not an origin allows nothing; the others still count.
 	for _, origin := range o.AllowedOrigins {
 		allowed, ok := whatwg.Parse(origin)
 		if !ok {
-			return false
+			continue
 		}
 		if allowed.Username == "" && allowed.Password == "" && allowed.Path == "/" &&
 			(allowed.Query == nil || *allowed.Query == "") && (allowed.Fragment == nil || *allowed.Fragment == "") &&
