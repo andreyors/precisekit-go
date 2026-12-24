@@ -3,6 +3,7 @@ package numeric
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -295,6 +296,15 @@ func overwide(args []json.RawMessage) bool {
 	return ok1 && ok2 && int64(high)-int64(low) == maxSpan
 }
 
+// hugeReciprocal reports a negative power just past 1e300000 of a base below 1, which the
+// original computes as the reciprocal of an underflowed zero.
+func hugeReciprocal(args []json.RawMessage) bool {
+	base, errBase := numarg.Parse(args[0]).D.Float64()
+	times, errTimes := numarg.Parse(args[1]).D.Float64()
+	size := math.Log10(math.Abs(base)) * times
+	return errBase == nil && errTimes == nil && times < 0 && size > decimal.MaxExponent && size <= decimal.MaxExponent+1
+}
+
 func TestMathParity(t *testing.T) {
 	median := func(v []decimal.Decimal) (decimal.Decimal, error) { return Median(v) }
 	unary := func(op func(decimal.Decimal) (decimal.Decimal, error)) paritytest.Call {
@@ -306,7 +316,7 @@ func TestMathParity(t *testing.T) {
 	}{
 		"multiply":            {552, values(2, func(d []decimal.Decimal) (decimal.Decimal, error) { return Multiply(d[0], d[1]) })},
 		"divide":              {670, divideCall},
-		"power":               {967, powerCall},
+		"power":               {966, powerCall},
 		"percentage":          {527, percentageCall},
 		"percentageChange":    {514, percentageChangeCall},
 		"clamp":               {524, values(3, func(d []decimal.Decimal) (decimal.Decimal, error) { return Clamp(d[0], d[1], d[2]) })},
@@ -332,6 +342,7 @@ func TestMathParity(t *testing.T) {
 	fixes := map[string]fixed{
 		"toNumber":  {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
 		"randomInt": {"a range of 2^53+1 integers is errs.ErrOutOfRange", 1, overwide},
+		"power":     {"an overflowing reciprocal is errs.ErrOverflow, not an underflow", 1, hugeReciprocal},
 	}
 	for fn, c := range calls {
 		t.Run(fn, func(t *testing.T) {

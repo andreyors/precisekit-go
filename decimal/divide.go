@@ -139,7 +139,8 @@ const maxExactBits = 1 << 22
 // Pow returns d raised to an integer exponent. A precision of 0 asks for the exact value,
 // which needs a non-negative exponent; otherwise a result with more digits than precision is
 // rounded half-up to them. A fractional exponent, or one beyond the float64 range, is
-// errs.ErrInvalidArgValue; 0 to a negative power is errs.ErrDivisionByZero.
+// errs.ErrInvalidArgValue; 0 to a negative power is errs.ErrDivisionByZero. A negative power
+// whose positive power is below 1e-300000 is errs.ErrOverflow.
 func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 	times, err := exponent.times()
 	if err != nil {
@@ -280,11 +281,6 @@ func powRounded(base Decimal, times float64, reciprocal, neg bool, precision int
 			return quo(one, divisor, false, precision, HalfUp)
 		}
 		if !truncated {
-			// The original divides by an underflowed power and then drops the infinity it
-			// gets, which leaves a zero.
-			if reciprocal && low.IsZero() {
-				return finish(low)
-			}
 			result, err := bounded(low, low)
 			if err != nil {
 				return Decimal{}, err
