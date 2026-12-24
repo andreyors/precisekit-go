@@ -3,10 +3,15 @@ package query
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
+	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
@@ -32,10 +37,12 @@ func TestBuildParity(t *testing.T) {
 
 func TestParseParity(t *testing.T) {
 	// one-question-mark: upstream drops two leading "?", the port only one.
-	oneQuestionMark := 0
+	// literal-characters: beside a broken escape upstream cuts literal characters to
+	// bytes, the port keeps them. Those calls are compared after cutting the input.
+	oneQuestionMark, literalCharacters := 0, 0
 	defer func() {
-		if oneQuestionMark != 5 {
-			t.Errorf("one-question-mark excluded %d calls, want 5", oneQuestionMark)
+		if oneQuestionMark != 5 || literalCharacters != 344 {
+			t.Errorf("one-question-mark excluded %d calls, want 5; literal-characters rewrote %d, want 344", oneQuestionMark, literalCharacters)
 		}
 	}()
 	paritytest.Run(t, recording, "parseQueryString", 1210, func(args []json.RawMessage) (any, error, bool) {
@@ -46,6 +53,10 @@ func TestParseParity(t *testing.T) {
 		if strings.HasPrefix(s, "??") {
 			oneQuestionMark++
 			return nil, nil, false
+		}
+		if cut := cutAsUpstream(s); cut != s {
+			literalCharacters++
+			s = cut
 		}
 		values, err := Parse(s)
 		got := map[string]any{}
@@ -58,6 +69,43 @@ func TestParseParity(t *testing.T) {
 		}
 		return got, err, true
 	})
+}
+
+// cutAsUpstream writes, as escapes, the bytes upstream makes of literal characters: in a
+// name or value with a complete escape and either a broken one or bytes that are not
+// UTF-8, every UTF-16 unit outside ASCII keeps its low byte only.
+func cutAsUpstream(s string) string {
+	escape := regexp.MustCompile(`%[0-9a-fA-F]{2}`)
+	cut := func(text string) string {
+		if !escape.MatchString(text) {
+			return text
+		}
+		if decoded, err := url.PathUnescape(text); err == nil && utf8.ValidString(decoded) {
+			return text
+		}
+		var out strings.Builder
+		for _, unit := range utf16.Encode([]rune(text)) {
+			if unit < utf8.RuneSelf {
+				out.WriteByte(byte(unit))
+			} else {
+				fmt.Fprintf(&out, "%%%02X", byte(unit))
+			}
+		}
+		return out.String()
+	}
+	body, marked := strings.CutPrefix(s, "?")
+	parts := strings.Split(body, "&")
+	for i, part := range parts {
+		name, value, found := strings.Cut(part, "=")
+		parts[i] = cut(name)
+		if found {
+			parts[i] += "=" + cut(value)
+		}
+	}
+	if marked {
+		return "?" + strings.Join(parts, "&")
+	}
+	return strings.Join(parts, "&")
 }
 
 func TestBuild(t *testing.T) {
