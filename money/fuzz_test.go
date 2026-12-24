@@ -106,6 +106,34 @@ func FuzzMinorUnits(f *testing.F) {
 
 // FuzzRounding checks every mode against math/big: the result is a neighbour of the exact
 // value, on the side the mode names.
+// nearest rounds an exact value to a whole number.
+func nearest(x *big.Rat, mode decimal.RoundingMode) *big.Int {
+	q, r := new(big.Int).QuoRem(x.Num(), x.Denom(), new(big.Int))
+	if r.Sign() == 0 {
+		return q
+	}
+	half := r.Abs(r).Lsh(r, 1).Cmp(x.Denom())
+	var away bool
+	switch mode {
+	case decimal.Up:
+		away = true
+	case decimal.Ceil:
+		away = x.Sign() > 0
+	case decimal.Floor:
+		away = x.Sign() < 0
+	case decimal.HalfUp:
+		away = half >= 0
+	case decimal.HalfDown:
+		away = half > 0
+	case decimal.HalfEven:
+		away = half > 0 || half == 0 && q.Bit(0) == 1
+	}
+	if away {
+		q.Add(q, big.NewInt(int64(x.Sign())))
+	}
+	return q
+}
+
 func FuzzRounding(f *testing.F) {
 	for mode := range modes {
 		for _, a := range [][2]int64{{25, 5}, {-25, 5}, {35, 5}, {-35, 5}, {1, 4}, {-1, 6}, {100, 10}, {5, 50}, {-5, 50}, {15, 50}, {7, 40}} {
@@ -181,6 +209,8 @@ func FuzzAllocate(f *testing.F) {
 	f.Add([]byte{1}, true, []byte{0, 7, 3}, uint8(0))
 	f.Add([]byte{0}, false, []byte{5}, uint8(2))
 	f.Add([]byte{1, 0, 0}, true, []byte{255, 1, 0, 9, 9, 9, 9}, uint8(2))
+	f.Add([]byte{5}, false, []byte{3, 8}, uint8(1))
+	f.Add([]byte{1}, false, []byte{1, 1}, uint8(1))
 	reached := fuzztest.RequireKinds(f, "negative", "zero ratio", "left over", "even")
 	f.Fuzz(func(t *testing.T, a []byte, negative bool, weights []byte, c uint8) {
 		weights = weights[:min(len(weights), 50)]
@@ -205,26 +235,43 @@ func FuzzAllocate(f *testing.F) {
 		if got := total(t, currency.digits, shares...); got.Cmp(x) != 0 {
 			t.Fatalf("shares %v add up to %v, not %v", shares, got, x)
 		}
+		// Each share is its proportion cut to whole units, or one unit more. The units
+		// left over go to the largest remainders, and to the earlier of equal ones.
 		whole := big.NewInt(int64(sum))
+		remainders := make([]*big.Int, len(shares))
+		up := make([]bool, len(shares))
 		for i, share := range shares {
-			// share*sum - x*weight is how far the share is from its proportion, in
-			// parts of 1/sum of a unit: below one unit.
 			got := units(t, share, currency.digits)
-			off := new(big.Int).Mul(got, whole)
-			off.Sub(off, new(big.Int).Mul(x, big.NewInt(int64(weights[i]))))
-			if off.CmpAbs(whole) >= 0 {
+			if got.Sign()*x.Sign() < 0 {
+				t.Fatalf("share %d of %v has the wrong sign", i, shares)
+			}
+			product := new(big.Int).Abs(x)
+			product.Mul(product, big.NewInt(int64(weights[i])))
+			floor, remainder := product.QuoRem(product, whole, new(big.Int))
+			remainders[i] = remainder
+			extra := got.Abs(got).Sub(got, floor)
+			if !extra.IsInt64() || extra.Int64() != 0 && extra.Int64() != 1 {
 				t.Fatalf("share %d of %v is a unit or more from its ratio", i, shares)
 			}
+			up[i] = extra.Int64() == 1
 			switch {
 			case weights[i] == 0:
 				reached("zero ratio")
-				if got.Sign() != 0 {
+				if up[i] {
 					t.Fatalf("a zero ratio got %s", share)
 				}
-			case off.Sign() == 0:
+			case remainder.Sign() == 0:
 				reached("even")
 			default:
 				reached("left over")
+			}
+		}
+		for i := range shares {
+			for j := range shares {
+				c := remainders[i].Cmp(remainders[j])
+				if up[i] && !up[j] && (c < 0 || c == 0 && i > j) {
+					t.Fatalf("share %d was rounded up before share %d: %v", i, j, shares)
+				}
 			}
 		}
 	})
@@ -278,6 +325,7 @@ func FuzzTaxAndDiscount(f *testing.F) {
 	f.Add(int64(-1000), uint16(7), false, uint8(4))
 	f.Add(int64(999), uint16(50), false, uint8(3))
 	f.Add(int64(0), uint16(0), true, uint8(0))
+	f.Add(int64(1000), uint16(8), false, uint8(2))
 	reached := fuzztest.RequireKinds(f, "inclusive", "exclusive", "refund", "discounted")
 	f.Add(int64(1), uint16(100), false, uint8(3))
 	f.Fuzz(func(t *testing.T, amount int64, percent uint16, inclusive bool, m uint8) {
@@ -300,6 +348,16 @@ func FuzzTaxAndDiscount(f *testing.F) {
 		if kept := map[bool]string{true: tax.Total, false: tax.Subtotal}[inclusive]; units(t, kept, 2).Cmp(x) != 0 {
 			t.Fatalf("the amount %v changed: %+v", x, tax)
 		}
+		// An inclusive amount gives the subtotal, an exclusive one the tax.
+		rate := big.NewRat(int64(percent), 100)
+		if inclusive {
+			exact := new(big.Rat).Quo(new(big.Rat).SetInt(x), rate.Add(rate, big.NewRat(1, 1)))
+			if want := nearest(exact, mode); units(t, tax.Subtotal, 2).Cmp(want) != 0 {
+				t.Fatalf("subtotal of %+v, want %v", tax, want)
+			}
+		} else if want := nearest(rate.Mul(rate, new(big.Rat).SetInt(x)), mode); units(t, tax.Tax, 2).Cmp(want) != 0 {
+			t.Fatalf("tax of %+v, want %v", tax, want)
+		}
 		if amount < 0 {
 			reached("refund")
 			return
@@ -312,6 +370,10 @@ func FuzzTaxAndDiscount(f *testing.F) {
 		reached("discounted")
 		if total(t, 2, got.Discount, got.Final).Cmp(x) != 0 || units(t, got.Final, 2).Sign() < 0 {
 			t.Fatalf("discount %+v of %v", got, x)
+		}
+		exact := new(big.Rat).Mul(new(big.Rat).SetInt(x), big.NewRat(int64(percent%101), 100))
+		if want := nearest(exact, mode); units(t, got.Discount, 2).Cmp(want) != 0 {
+			t.Fatalf("discount %+v, want %v", got, want)
 		}
 	})
 }
@@ -341,10 +403,44 @@ func FuzzAmortizeLoan(f *testing.F) {
 		default:
 			reached("interest")
 		}
+		// The payment is P*r*(1+r)^n / ((1+r)^n - 1) for the monthly rate r, or P/n for a
+		// free loan. The original works at 60 digits, so next to a whole number it may
+		// round the annuity one unit differently.
+		rate := big.NewRat(int64(basisPoints), 120_000)
+		payment := units(t, loan.MonthlyPayment, 2)
+		exact := big.NewRat(int64(principal), int64(months))
+		if basisPoints != 0 {
+			one := big.NewRat(1, 1)
+			base := new(big.Rat).Add(one, rate)
+			power := big.NewInt(int64(months))
+			growth := new(big.Rat).SetFrac(new(big.Int).Exp(base.Num(), power, nil), new(big.Int).Exp(base.Denom(), power, nil))
+			exact.SetInt64(int64(principal)).Mul(exact, rate).Mul(exact, growth).Quo(exact, growth.Sub(growth, one))
+			off := new(big.Rat).Sub(new(big.Rat).SetInt(payment), exact)
+			if off.Abs(off).Cmp(one) > 0 {
+				t.Fatalf("monthly payment %s, want about %s", loan.MonthlyPayment, exact.FloatString(4))
+			}
+		} else if want := nearest(exact, mode); payment.Cmp(want) != 0 {
+			t.Fatalf("monthly payment %s, want %v", loan.MonthlyPayment, want)
+		}
+		if units(t, loan.Principal, 2).Cmp(big.NewInt(int64(principal))) != 0 {
+			t.Fatalf("principal %s, want %d minor units", loan.Principal, principal)
+		}
 		balance := big.NewInt(int64(principal))
 		paid, interest := new(big.Int), new(big.Int)
 		for i, row := range loan.Schedule {
 			part, cost := units(t, row.Principal, 2), units(t, row.Interest, 2)
+			due := nearest(new(big.Rat).Mul(new(big.Rat).SetInt(balance), rate), mode)
+			// The payment less the interest goes to the principal, at least nothing and at
+			// most the balance; the last month takes all of it.
+			owed := new(big.Int).Sub(payment, due)
+			if i == months-1 || owed.Cmp(balance) > 0 {
+				owed.Set(balance)
+			} else if owed.Sign() < 0 {
+				owed.SetInt64(0)
+			}
+			if cost.Cmp(due) != 0 || part.Cmp(owed) != 0 {
+				t.Fatalf("row %d: %+v, want interest %v and principal %v", i, row, due, owed)
+			}
 			balance.Sub(balance, part)
 			paid.Add(paid, units(t, row.Payment, 2))
 			interest.Add(interest, cost)
