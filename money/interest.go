@@ -11,6 +11,8 @@ import (
 const (
 	// MaxMonths is the longest loan of AmortizeLoan.
 	MaxMonths = 1200
+	// MaxRateDigits is the most significant digits of the yearly rate of AmortizeLoan.
+	MaxRateDigits = 1000
 	// maxPeriods is the most compounding periods of CompoundInterest.
 	maxPeriods = 10_000
 	// precision is the number of significant digits of intermediate results.
@@ -197,9 +199,8 @@ type Loan struct {
 // last payment takes what is left, so that the balance ends at zero and the principal parts
 // add up to the principal.
 //
-// The only limits are MaxMonths and the size of a decimal, and every row holds four
-// amounts at full length, so a short principal such as 7e299900 costs seconds of CPU and
-// gigabytes of memory. Bound the principal and the rate before passing user input.
+// The principal has at most MaxAmountDigits digits of minor units and the rate at most
+// MaxRateDigits significant digits; a longer one is errs.ErrOutOfRange.
 func AmortizeLoan(principal, annualRate decimal.Decimal, months int, o Options) (Loan, error) {
 	digits, err := o.scale()
 	if err != nil {
@@ -207,6 +208,12 @@ func AmortizeLoan(principal, annualRate decimal.Decimal, months int, o Options) 
 	}
 	if months < 1 || months > MaxMonths {
 		return Loan{}, outOfRange("months %d, want 1 to %d", months, MaxMonths)
+	}
+	if err := checkAmount("principal", principal, digits); err != nil {
+		return Loan{}, err
+	}
+	if err := checkRate(annualRate); err != nil {
+		return Loan{}, err
 	}
 	units, err := o.loan(digits, principal, annualRate)
 	if err != nil {
@@ -220,6 +227,18 @@ func AmortizeLoan(principal, annualRate decimal.Decimal, months int, o Options) 
 		}
 	}
 	return schedule(units, payment, digits, months, interest)
+}
+
+// checkRate bounds the digits of a yearly rate before it is turned into integers. Its size
+// is bounded by checkGrowth.
+func checkRate(rate decimal.Decimal) error {
+	if rate.IsZero() {
+		return nil
+	}
+	if _, low := rate.Coefficient(); rate.Exponent()-low >= MaxRateDigits {
+		return outOfRange("annualRate has more than %d digits", MaxRateDigits)
+	}
+	return nil
 }
 
 // terms returns the monthly payment and the interest of a month on a balance.

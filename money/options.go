@@ -24,6 +24,10 @@ type Options struct {
 	FractionDigits *int
 }
 
+// MaxAmountDigits is the longest amount of AmortizeLoan and Allocate, counted as the
+// digits of its minor units: 998 digits before the point of a USD amount.
+const MaxAmountDigits = 1000
+
 // maxDigits bounds Options.FractionDigits.
 const maxDigits = 18
 
@@ -33,6 +37,15 @@ func outOfRange(format string, args ...any) error {
 
 func overflow() error {
 	return fmt.Errorf("money: result exceeds the supported size: %w", errs.ErrOverflow)
+}
+
+// checkAmount bounds an amount of a currency with digits decimals before it is turned
+// into an integer.
+func checkAmount(name string, amount decimal.Decimal, digits int) error {
+	if !amount.IsZero() && amount.Exponent() >= MaxAmountDigits-digits {
+		return outOfRange("%s has more than %d digits of minor units", name, MaxAmountDigits)
+	}
+	return nil
 }
 
 // code is the currency as the original compares and prints it.

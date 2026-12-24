@@ -439,6 +439,10 @@ func amortize(args []json.RawMessage) (any, error, bool) {
 		}
 		in[i] = v.D
 	}
+	// Difference: the original takes a principal of any length.
+	if in[0].Exponent() >= money.MaxAmountDigits {
+		return outside()
+	}
 	got, err := money.AmortizeLoan(in[0], in[1], months, o)
 	if err == nil {
 		err = parseErr
@@ -515,7 +519,7 @@ func TestParity(t *testing.T) {
 		"convertMoney":      {712, convert},
 		"formatMoney":       {2759, format},
 		"compoundInterest":  {735, compound},
-		"amortizeLoan":      {529, amortize},
+		"amortizeLoan":      {527, amortize},
 
 		"helper.toMinorUnits": {100, method((*money.Helper).ToMinorUnits)},
 		"helper.fromMinorUnits": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
