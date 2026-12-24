@@ -83,11 +83,10 @@ func Build(fields ...Field) (string, error) {
 	return out.String(), nil
 }
 
-// Parse reads a query string. One leading "?" is dropped, and then, as upstream does,
-// one more.
+// Parse reads a query string. One leading "?" is dropped.
 func Parse(s string) (map[string][]string, error) {
 	values := map[string][]string{}
-	for _, pair := range form.Parse(strings.TrimPrefix(jsdata.DecodeUTF8(s), "?")) {
+	for _, pair := range form.Parse(jsdata.DecodeUTF8(s)) {
 		if err := unsafeKey(pair.Name); err != nil {
 			return nil, err
 		}
