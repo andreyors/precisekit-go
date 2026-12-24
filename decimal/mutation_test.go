@@ -318,3 +318,13 @@ func TestMutationPowWidth(t *testing.T) {
 		}
 	})
 }
+
+func TestMutationPowLongBase(t *testing.T) {
+	t.Run("given a long base whose cut ends in zeros, when raised, then it is rounded and not refused", func(t *testing.T) {
+		base := newDec(t, new(big.Int).Add(tenTo(200_000), big.NewInt(1)), 0)
+		got, err := base.Pow(decimal.FromInt(1), 5)
+		if want := newDec(t, big.NewInt(1), 200_000); err != nil || got.Cmp(want) != 0 {
+			t.Errorf("Pow exponent = %d, %v; want 1e200000", got.Exponent(), err)
+		}
+	})
+}
