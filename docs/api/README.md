@@ -117,9 +117,8 @@ then `numeric.Sum`).
 - Zone names are sampled every 15 days, and a few `longGeneric` names around clock changes
   lack their suffix ([locale](locale.md)).
 - Word segmentation and URL parsing have no full proof of agreement with ICU and Node.
-- Some mutants survive every test. [survivors](survivors.md) lists all of them with the reason;
-  33 are not proven equivalent (development tool, cancellation timing, tie-breaking widths,
-  size-estimate bounds).
+- Some mutants survive every test. [survivors](survivors.md) lists all of them, each with the
+  reason no test can tell it from the original. The reasons come from reading the code.
 
 ## Every upstream export
 

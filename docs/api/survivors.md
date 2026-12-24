@@ -4,44 +4,6 @@ Every mutant that survived the last full run of `internal/tools/mutate`, with th
 test catches it. The reasons come from reading the code, one reason per group of sites; they
 are not machine-checked.
 
-## Not proven equivalent
-
-| Site | Mutation | What is known |
-|---|---|---|
-| `decimal/divide.go:173:13` | `<` → `<=` | differs only if the float64 size estimate equals the bound exactly; no such input found or ruled out |
-| `decimal/divide.go:175:13` | `>=` → `>` | differs only if the float64 size estimate equals the bound exactly; no such input found or ruled out |
-| `decimal/divide.go:175:29` | `+` → `-` | changes which overflow message an estimate within `sizeMargin` of the largest magnitude gets; no such input tried |
-| `decimal/divide.go:201:35` | `17` → `18` | changes only the starting or largest working width; can matter only next to a rounding tie |
-| `decimal/divide.go:202:35` | `64` → `65` | changes only the starting or largest working width; can matter only next to a rounding tie |
-| `decimal/divide.go:230:48` | `1` → `2` | changes only the starting or largest working width; can matter only next to a rounding tie |
-| `decimal/divide.go:312:26` | `0` → `1` | changes only the starting or largest working width; can matter only next to a rounding tie |
-| `decimal/divide.go:312:51` | `400` → `401` | changes only the starting or largest working width; can matter only next to a rounding tie |
-| `internal/tools/mutate/main.go:36:37` | `1` → `2` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:36:56` | `/` → `*` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:36:57` | `2` → `3` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:5` | `flag.NArg() != 1 \|\| *workers <` → `!(flag.NArg() != 1 \|\| *workers` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:17` | `!=` → `==` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:20` | `1` → `2` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:22` | `\|\|` → `&&` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:34` | `<` → `<=` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:36` | `1` → `2` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:38` | `\|\|` → `&&` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:50` | `<=` → `<` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:38:53` | `0` → `1` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:40:11` | `2` → `3` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:44:32` | `0` → `1` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:47:11` | `!=` → `==` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:49:11` | `2` → `3` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:50:21` | `>` → `>=` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:50:23` | `0` → `1` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:51:11` | `1` → `2` | command wrapper main() has no test (development tool) |
-| `internal/tools/mutate/main.go:110:21` | `&&` → `\|\|` | mutant selection or output order in the development tool is not tested |
-| `internal/tools/mutate/main.go:171:70` | `-` → `+` | mutant selection or output order in the development tool is not tested |
-| `internal/tools/mutate/main.go:184:24` | `\|\|` → `&&` | mutant selection or output order in the development tool is not tested |
-| `parallel/parallel.go:127:8` | `++` → `--` | differs only if the parent context is cancelled between the last item and the return |
-| `parallel/parallel.go:166:12` | `<` → `<=` | differs only if the parent context is cancelled between the last item and the return |
-| `timezone/timezone.go:255:18` | `0` → `1` | no differing instant found in a search of the host zone database |
-
 ## Judged equivalent
 
 | Site | Mutation | Why no test can tell |
@@ -165,10 +127,14 @@ are not machine-checked.
 | `decimal/divide.go:178:168` | `4` → `5` | value returned beside an error |
 | `decimal/divide.go:178:169` | `*` → `/` | number inside an error message |
 | `decimal/divide.go:196:48` | `<` → `<=` | a difference of exactly 0.5 is not reached by these estimates |
+| `decimal/divide.go:202:35` | `64` → `65` | `strconv.ParseFloat` treats every bit size but 32 as 64 |
 | `decimal/divide.go:209:10` | `0` → `1` | value returned beside an error |
 | `decimal/divide.go:216:10` | `0` → `1` | value returned beside an error |
+| `decimal/divide.go:230:48` | `1` → `2` | `strconv.FormatFloat` gives the shortest form for every negative precision |
 | `decimal/divide.go:249:12` | `<=` → `<` | a drop of 0 removes no digit |
 | `decimal/divide.go:249:15` | `0` → `1` | a drop of 0 removes no digit |
+| `decimal/divide.go:312:26` | `0` → `1` | the lower bound never rounds above the upper one, so the loop only runs on to its width cap; wider products give a lower bound at least as high and still below the true value, which rounds to the same result (only slower) |
+| `decimal/divide.go:312:51` | `400` → `401` | differs only at width = 8·precision+401, which no run reaches: the first width is at most precision+27, and every later one is even |
 | `decimal/gcd.go:43:20` | `0` → `1` | value returned beside an error |
 | `decimal/gcd.go:48:21` | `0` → `1` | value returned beside an error |
 | `decimal/text.go:48:44` | `1` → `2` | any negative precision means shortest form |
@@ -196,16 +162,16 @@ are not machine-checked.
 | `internal/jsdata/keys.go:43:12` | `1` → `2` | only the sign of a comparator is used |
 | `internal/jsdata/keys.go:45:11` | `1` → `2` | only the sign of a comparator is used |
 | `internal/jstimer/jstimer.go:13:7` | `<` → `<=` | 1 ms is returned either way |
-| `internal/tools/mutate/main.go:58:19` | `iota` → `(iota) + 1` | outcome values only need to stay distinct |
-| `internal/tools/mutate/main.go:200:5` | `err == nil` → `!(err == nil)` | the go command sees the unresolved path too, so the overlay still matches |
-| `internal/tools/mutate/main.go:200:9` | `==` → `!=` | the go command sees the unresolved path too, so the overlay still matches |
-| `internal/tools/mutate/main.go:286:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:288:57` | `0o600` → `385` | temporary file mode, owner can still read and write |
-| `internal/tools/mutate/main.go:288:96` | `0o600` → `385` | temporary file mode, owner can still read and write |
+| `internal/tools/mutate/main.go:61:19` | `iota` → `(iota) + 1` | outcome values only need to stay distinct |
+| `internal/tools/mutate/main.go:203:5` | `err == nil` → `!(err == nil)` | the go command sees the unresolved path too, so the overlay still matches |
+| `internal/tools/mutate/main.go:203:9` | `==` → `!=` | the go command sees the unresolved path too, so the overlay still matches |
 | `internal/tools/mutate/main.go:289:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:296:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:304:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:312:9` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:291:57` | `0o600` → `385` | temporary file mode, owner can still read and write |
+| `internal/tools/mutate/main.go:291:96` | `0o600` → `385` | temporary file mode, owner can still read and write |
+| `internal/tools/mutate/main.go:292:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:299:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:307:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:315:9` | `0` → `1` | value returned beside an error |
 | `internal/uni/grapheme.go:42:8` | `<` → `<=` | the extra pass reads an empty rune and adds 0 bytes |
 | `internal/uni/grapheme.go:103:34` | `2` → `3` | a cluster never holds more than two regional indicators |
 | `internal/uni/norm.go:97:24` | `<` → `<=` | guarded or empty segment; -1 and -2 are the same sentinel |

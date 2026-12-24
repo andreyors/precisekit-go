@@ -1,6 +1,7 @@
 package timezone
 
 import (
+	"encoding/binary"
 	"errors"
 	"testing"
 	"time"
@@ -162,6 +163,57 @@ func TestInstants(t *testing.T) {
 					t.Errorf("%s: error = %v", s, err)
 				}
 			}
+		}
+	})
+}
+
+// zone builds a zone whose offset from UTC is at[i].offset seconds from at[i].from on, and
+// zero before at[0].from: a TZif file of version 1.
+func zone(t *testing.T, at ...struct {
+	from   time.Time
+	offset int32
+}) *time.Location {
+	t.Helper()
+	data := append([]byte("TZif"), make([]byte, 16)...)
+	// Counts: isut, isstd, leap, transitions, types, name bytes.
+	for _, n := range []int{0, 0, 0, len(at), len(at) + 1, 4} {
+		data = binary.BigEndian.AppendUint32(data, uint32(n))
+	}
+	for _, a := range at {
+		data = binary.BigEndian.AppendUint32(data, uint32(a.from.Unix()))
+	}
+	for i := range at {
+		data = append(data, byte(i+1))
+	}
+	types := []int32{0}
+	for _, a := range at {
+		types = append(types, a.offset)
+	}
+	for _, offset := range types {
+		data = append(binary.BigEndian.AppendUint32(data, uint32(offset)), 0, 0)
+	}
+	loc, err := time.LoadLocationFromTZData("Test/Zone", append(data, "ZZZ\x00"...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
+// No zone of the database changes its offset twice within hours, which is what it takes for
+// only one of the offsets tried around a wall-clock time to fit it.
+func TestResolveWithASingleCandidate(t *testing.T) {
+	type change = struct {
+		from   time.Time
+		offset int32
+	}
+	start := time.Date(2001, 6, 1, 0, 0, 0, 0, time.UTC)
+	end := start.Add(2 * time.Hour)
+	loc := zone(t, change{start, 2 * 3600}, change{end, 3600})
+	t.Run("given a time that fits one offset only, when duplicates are rejected, then it is returned", func(t *testing.T) {
+		wall := end.Add(30 * time.Minute)
+		got, err := resolve(wall, loc, Reject)
+		if want := wall.Add(-2 * time.Hour); err != nil || !got.Equal(want) {
+			t.Errorf("resolve = %v, %v; want %v", got, err, want)
 		}
 	})
 }

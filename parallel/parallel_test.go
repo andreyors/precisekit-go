@@ -249,3 +249,32 @@ func TestCallThatExits(t *testing.T) {
 		}
 	})
 }
+
+// expiring is a context that reports itself canceled from the given call of Err on. It has no
+// Done channel, so nothing but the calls of Err observes it, in a fixed order.
+type expiring struct {
+	context.Context
+	left atomic.Int32
+}
+
+func (c *expiring) Err() error {
+	if c.left.Add(-1) >= 0 {
+		return nil
+	}
+	return context.Canceled
+}
+
+func TestCancelAfterTheLastItem(t *testing.T) {
+	t.Run("given a context canceled once every item has finished, when mapping, then the results are returned", func(t *testing.T) {
+		// Err is asked before the run and when the item finishes.
+		ctx := &expiring{Context: context.Background()}
+		ctx.left.Store(2)
+		got, err := parallel.Map(ctx, []int{4}, 1, tenfold)
+		if err != nil || !slices.Equal(got, []int{40}) {
+			t.Errorf("Map = %v, %v; want [40]", got, err)
+		}
+		if ctx.Err() == nil {
+			t.Error("the context was never canceled")
+		}
+	})
+}

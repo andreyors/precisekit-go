@@ -33,7 +33,7 @@ import (
 
 func main() {
 	timeout := flag.Duration("timeout", time.Minute, "time limit for the tests of one mutant")
-	workers := flag.Int("workers", max(1, runtime.NumCPU()/2), "mutants tested in parallel")
+	workers := flag.Int("workers", defaultWorkers(runtime.NumCPU()), "mutants tested in parallel")
 	flag.Parse()
 	if flag.NArg() != 1 || *workers < 1 || *timeout <= 0 {
 		fmt.Fprintln(os.Stderr, "usage: mutate [-timeout 60s] [-workers n] <package dir>")
@@ -51,6 +51,9 @@ func main() {
 		os.Exit(1)
 	}
 }
+
+// defaultWorkers leaves half of the processors to the go commands that build each mutant.
+func defaultWorkers(cpus int) int { return max(1, cpus/2) }
 
 type outcome int
 

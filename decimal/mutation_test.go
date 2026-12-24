@@ -5,6 +5,7 @@ package decimal_test
 
 import (
 	"errors"
+	"math"
 	"math/big"
 	"strings"
 	"testing"
@@ -264,4 +265,44 @@ func TestMutationPow(t *testing.T) {
 			}
 		}
 	})
+}
+
+// An exact power that is too long to build is sorted into zero, too large or "pass a
+// precision" by a float64 estimate of its decimal logarithm. These inputs put the estimate
+// exactly on, or right next to, the edges.
+func TestExactPowerEstimateEdges(t *testing.T) {
+	const tooLong, tooLarge = "an exact power may not need more than", "result exceeds the supported magnitude"
+	// nearOne is 1 + x, whose logarithm the estimate takes from x itself.
+	nearOne := func(x float64) decimal.Decimal {
+		d, err := decimal.FromFloat(x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d, err = d.Add(decimal.FromInt(1)); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	long, err := decimal.Parse("15.84837724192007107")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name  string
+		base  decimal.Decimal
+		times int64
+		want  string
+	}{
+		{"given an estimate exactly on the lower edge", nearOne(-0x1.ee186e5c531fap-02), 1 << 20, tooLong},
+		{"given an estimate exactly on the upper edge", nearOne(0x1.8f7b0eaa2fa49p-02), 1 << 21, tooLarge},
+		{"given an estimate between the largest magnitude and the upper edge", nearOne(math.Expm1(300001.0 / (1 << 20) * math.Ln10)), 1 << 20, tooLong},
+		{"given a base whose 18th digit would move the estimate below the edge", long, 250004, tooLarge},
+	} {
+		t.Run(c.name+", when raised exactly, then the error says which", func(t *testing.T) {
+			got, err := c.base.Pow(decimal.FromInt(c.times), 0)
+			if !errors.Is(err, errs.ErrOverflow) || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("Pow = %.20s, %v; want an error saying %q", got, err, c.want)
+			}
+		})
+	}
 }
