@@ -167,3 +167,25 @@ func TestPunycodeHostLimit(t *testing.T) {
 		t.Error("a long host without xn-- labels is rejected")
 	}
 }
+
+func TestLuhnSeparators(t *testing.T) {
+	cases := []struct {
+		scenario string
+		got      bool
+		want     bool
+	}{
+		{"given one space or hyphen between digits, then it is accepted", IsValidLuhn("4539 1488-0343 6467"), true},
+		{"given a leading separator, then it is rejected", IsValidLuhn(" 0390027126"), false},
+		{"given a trailing separator, then it is rejected", IsValidLuhn("4-036-"), false},
+		{"given two separators together, then it is rejected", IsValidLuhn("0  0"), false},
+		{"given two different separators together, then it is rejected", IsValidLuhn("0 -0"), false},
+		{"given separators only around zeros, then it is rejected", IsValidLuhn("- 0 0 -"), false},
+	}
+	for _, c := range cases {
+		t.Run(c.scenario, func(t *testing.T) {
+			if c.got != c.want {
+				t.Errorf("got %v, want %v", c.got, c.want)
+			}
+		})
+	}
+}
