@@ -52,11 +52,14 @@ fixed-scale strings, as in the original.
 
 - A currency code takes ASCII letters only. The original upper-cases by the full Unicode
   rules, so it accepts `"ßp"` as `SSP` and `"uſd"` as `USD`; here such a code is unsupported.
-- At a small rate `amortizeLoan` lost the rate's digits. Below `1e-50` it took the monthly
-  payment of a free loan, so a payment of exactly a half or whole minor unit was not rounded
-  up. From `1e-50` up it subtracted two close powers: 50,000,000 USD at `1e-50` repaid in
-  one month gave a payment of `50000000.20`. `AmortizeLoan` rounds the annuity, worked out
-  to 60 significant digits.
+- `amortizeLoan` lost the rate's digits at a small rate: below `1e-50` it took the monthly
+  payment of a free loan, and from there up it subtracted two close powers, so 50,000,000
+  USD at `1e-50` repaid in one month gave a payment of `50000000.20`.
+- `amortizeLoan` rounded a payment on or next to a whole or half minor unit by the error of
+  its 60 digits: 6 USD at 1 percent repaid in one month, exactly `6.005`, gave `6.01`
+  half-even. `AmortizeLoan` rounds such a payment from the exact fraction, or takes more
+  digits until the error cannot change the result. A payment longer than 60 digits keeps
+  the error of 60.
 
 ## Approved differences: size limits
 
@@ -94,10 +97,10 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
 ## Parity
 
 `scripts/record/money.mjs` records the original into `money/testdata/parity/money.jsonl`:
-22165 calls in 48 groups are compared and 110 are skipped: 58 because Go's types cannot
+22164 calls in 48 groups are compared and 111 are skipped: 58 because Go's types cannot
 express them (non-integer `parts`, `months` or `compoundsPerYear`, minor units that are not
-integer text, options of the wrong type, the locales `""` and unknown ones) and 52 for the
-approved differences above (21 currency codes, 22 small rates, 9 size limits).
+integer text, options of the wrong type, the locales `""` and unknown ones) and 53 for the
+approved differences above (21 currency codes, 23 loan payments, 9 size limits).
 
 ## Not covered
 

@@ -467,10 +467,11 @@ func loan(args []json.RawMessage) (money.Loan, error, bool) {
 	return got, err, true
 }
 
-// amortize is loan with the original's error at small rates set aside. There it lost the
-// digits of the rate: below 1e-50 it took the payment of a free loan, and from there up it
-// subtracted two close powers. A recorded payment that is not the annuity is outside, once
-// Go's is checked to be.
+// amortize is loan with the original's errors in the monthly payment set aside. It lost the
+// digits of a small rate - below 1e-50 it took the payment of a free loan, and from there
+// up it subtracted two close powers - and rounded a payment next to a whole or half unit by
+// the error of 60 digits. A recorded payment that is not the annuity is outside, once Go's
+// is checked to be. At a rate below 1e-20 every payment is checked.
 func amortize(t *testing.T) paritytest.Call {
 	recorded := recordedPayments(t)
 	return func(args []json.RawMessage) (any, error, bool) {
@@ -482,26 +483,32 @@ func amortize(t *testing.T) paritytest.Call {
 			return fail(err)
 		}
 		rate := numarg.Parse(args[1]).D
-		if rate.Sign() > 0 && rate.Exponent() < -20 && dec(t, got.Principal).Sign() > 0 {
-			mode := decimal.HalfEven
-			if m, _ := rounding(readOptions(args[3]).RoundingMode); m != nil {
-				mode = *m
-			}
-			months, _ := paritytest.IntArg(args[2])
-			_, fraction, _ := strings.Cut(got.Principal, ".")
-			want := exactPayment(t, got.Principal, rate, months, len(fraction), mode)
-			// Go works to 60 significant digits, so a longer payment agrees in its first 55.
-			same := len(got.MonthlyPayment) == len(want) && got.MonthlyPayment[:min(55, len(want))] == want[:min(55, len(want))]
-			if !same {
-				return nil, fmt.Errorf("monthlyPayment %s, the annuity is %s", got.MonthlyPayment, want), true
-			}
-			digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if recorded[fmt.Sprintf("%s", args)] != string(digest) {
-				return outside()
-			}
+		if rate.Sign() <= 0 || dec(t, got.Principal).Sign() <= 0 {
+			return result(got, nil)
+		}
+		digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment))
+		if err != nil {
+			t.Fatal(err)
+		}
+		changed := recorded[fmt.Sprintf("%s", args)] != string(digest)
+		tiny := rate.Exponent() < -20
+		if !changed && !tiny {
+			return result(got, nil)
+		}
+		mode := decimal.HalfEven
+		if m, _ := rounding(readOptions(args[3]).RoundingMode); m != nil {
+			mode = *m
+		}
+		months, _ := paritytest.IntArg(args[2])
+		_, fraction, _ := strings.Cut(got.Principal, ".")
+		want := exactPayment(t, got.Principal, rate, months, len(fraction), mode)
+		// Go works to 60 significant digits, so a longer payment agrees in its first 55.
+		same := len(got.MonthlyPayment) == len(want) && got.MonthlyPayment[:min(55, len(want))] == want[:min(55, len(want))]
+		if !same && tiny {
+			return nil, fmt.Errorf("monthlyPayment %s, the annuity is %s", got.MonthlyPayment, want), true
+		}
+		if same && changed {
+			return outside()
 		}
 		return result(got, nil)
 	}
@@ -601,7 +608,7 @@ func TestParity(t *testing.T) {
 		"convertMoney":      {712, convert},
 		"formatMoney":       {2754, format},
 		"compoundInterest":  {735, compound},
-		"amortizeLoan":      {505, amortize(t)},
+		"amortizeLoan":      {504, amortize(t)},
 
 		"helper.toMinorUnits": {100, method((*money.Helper).ToMinorUnits)},
 		"helper.fromMinorUnits": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
