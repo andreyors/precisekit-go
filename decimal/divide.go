@@ -141,7 +141,7 @@ const maxExactBits = 1 << 22
 // rounded half-up to them. A fractional exponent, or one beyond the float64 range, is
 // errs.ErrInvalidArgValue; 0 to a negative power is errs.ErrDivisionByZero. A negative power
 // whose positive power is below 1e-300000 is errs.ErrOverflow. A power too close to a tie to
-// be rounded in MaxPowWidth digits is errs.ErrPrecisionLoss.
+// be rounded within the width limit (MaxPowWidth, MaxPowWork) is errs.ErrPrecisionLoss.
 func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 	// times sizes the result; whole is the exponent itself, which a float64 may not hold.
 	times, err := exponent.times()
@@ -224,8 +224,9 @@ func (exponent Decimal) times() (float64, error) {
 // powRounded raises base > 0 to times > 0, or takes the reciprocal of that. Intermediate
 // products are cut to a working width, so low never exceeds the true magnitude and high
 // stays above it; when both round alike the answer is known, otherwise the width doubles up
-// to MaxPowWidth. A power whose result or reciprocal is exactly a tie is never cut once the
-// width is a few times the precision, so exact ties round exactly.
+// to MaxPowWidth, or less for a long exponent (MaxPowWork). A power whose result or
+// reciprocal is exactly a tie is never cut once the width is a few times the precision, so
+// exact ties round exactly.
 func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision int) (Decimal, error) {
 	one := FromInt(1)
 	guard := len(times.String())
@@ -235,7 +236,8 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 		value.neg = neg
 		return value, nil
 	}
-	for width := precision + guard + 4; ; width = min(width*2, MaxPowWidth) {
+	limit := min(MaxPowWidth, MaxPowWork/times.BitLen())
+	for width := precision + guard + 4; ; width = min(width*2, limit) {
 		truncated := false
 		shrink := func(a, b Decimal) (Decimal, error) {
 			product, err := a.Mul(b)
@@ -317,8 +319,8 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 		if lower.Cmp(upper) == 0 {
 			return finish(lower)
 		}
-		if width == MaxPowWidth {
-			return Decimal{}, fmt.Errorf("%w: the power is too close to a tie to be rounded in %d digits", errs.ErrPrecisionLoss, MaxPowWidth)
+		if width >= limit {
+			return Decimal{}, fmt.Errorf("%w: the power is too close to a tie to be rounded in %d digits", errs.ErrPrecisionLoss, width)
 		}
 	}
 }

@@ -306,9 +306,9 @@ func TestExactPowerEstimateEdges(t *testing.T) {
 }
 
 func TestMutationPowWidth(t *testing.T) {
-	t.Run("given the documented width limit, when read, then it is 100000 digits", func(t *testing.T) {
-		if decimal.MaxPowWidth != 100_000 {
-			t.Errorf("MaxPowWidth = %d", decimal.MaxPowWidth)
+	t.Run("given the documented width and work limits, when read, then they are 100000 digits and 500000", func(t *testing.T) {
+		if decimal.MaxPowWidth != 100_000 || decimal.MaxPowWork != 500_000 {
+			t.Errorf("MaxPowWidth, MaxPowWork = %d, %d", decimal.MaxPowWidth, decimal.MaxPowWork)
 		}
 	})
 	t.Run("given a base that cuts down to one digit, when its reciprocal is rounded, then the bound stays above it", func(t *testing.T) {

@@ -396,7 +396,7 @@ func TestPowWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("given a huge exponent and a tie within its work limit, when raised, then it is rounded up", func(t *testing.T) {
-		got, err := nearTie(t, squarings, 3_000).Pow(exponent, 5)
+		got, err := nearTie(t, squarings, 2_000).Pow(exponent, 5)
 		if err != nil || got.String() != "2.0001" {
 			t.Errorf("Pow = %v, %v; want 2.0001", got, err)
 		}

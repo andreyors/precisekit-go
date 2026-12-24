@@ -27,6 +27,10 @@ const (
 	// MaxPowWidth is the most digits a rounded power is worked in. Only a power next to a tie
 	// between two results, by less than about 1e-100000 of its size, needs more.
 	MaxPowWidth = 100_000
+	// MaxPowWork bounds the width of a rounded power times the bit length of its exponent,
+	// one squaring each: from an exponent of 32 on, the width falls below MaxPowWidth. The
+	// first pass, a little over the precision, is made whatever the limit.
+	MaxPowWork = 500_000
 )
 
 // Decimal is an immutable exact decimal number. The zero value is 0.

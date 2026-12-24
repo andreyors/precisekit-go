@@ -142,8 +142,9 @@ For you to decide.
    limit (300001 nines and `.5`, exponent 1, precision 5), the original loses the infinity and
    reports `ERR_UNDERFLOW`. Go returns `errs.ErrOverflow`.
 8. **Power working width limit.** A rounded power is worked in at most
-   `decimal.MaxPowWidth` (100,000) digits. One closer to a tie than that can decide, by less
-   than about 1e-100000 of its size, is `errs.ErrPrecisionLoss`. The original returns a
+   `decimal.MaxPowWidth` (100,000) digits, and in at most `decimal.MaxPowWork` (500,000)
+   divided by the bit length of the exponent. A power that neither that width nor the first
+   pass (a little over the precision) can round is `errs.ErrPrecisionLoss`. The original returns a
    result that may be rounded the wrong way.
 
 ## Not covered
