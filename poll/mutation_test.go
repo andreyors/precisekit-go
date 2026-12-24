@@ -55,3 +55,17 @@ func TestUntilAtTheDeadline(t *testing.T) {
 		})
 	}
 }
+
+// With no pause, any time left before the deadline is enough for another attempt.
+func TestUntilWithOneNanosecondLeft(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		options := poll.Defaults()
+		options.Timeout, options.Interval, options.MaxAttempts = 1, 0, 5
+		got, err := poll.Until(t.Context(), options, func(_ context.Context, attempt int) (int, bool, error) {
+			return attempt, attempt == 2, nil
+		})
+		if got != 2 || err != nil {
+			t.Errorf("Until = %d, %v; want 2, nil", got, err)
+		}
+	})
+}
