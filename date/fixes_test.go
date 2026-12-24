@@ -107,3 +107,22 @@ func TestParseISORefusesUnreadOffsets(t *testing.T) {
 		}
 	}
 }
+
+// Nuuk skipped 23:00 to 24:00 of 28 March 2026, Madrid of 12 April 1975, and Kathmandu the
+// first quarter of an hour of 1986.
+func TestEndOfAPeriodBeforeAGapOverMidnight(t *testing.T) {
+	check := func(name string, got time.Time, want string) {
+		if s := got.UTC().Format(time.RFC3339Nano); s != want {
+			t.Errorf("%s = %s, want %s", name, s, want)
+		}
+	}
+	nuuk := time.Date(2026, 3, 28, 12, 0, 0, 0, zone(t, "America/Nuuk"))
+	check("EndOfDay", EndOfDay(nuuk), "2026-03-29T00:59:59.999Z")
+	week, err := EndOfWeek(nuuk, time.Sunday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("EndOfWeek", week, "2026-03-29T00:59:59.999Z")
+	check("EndOfDay in Madrid", EndOfDay(time.Date(1975, 4, 12, 12, 0, 0, 0, zone(t, "Europe/Madrid"))), "1975-04-12T21:59:59.999Z")
+	check("EndOfYear", EndOfYear(time.Date(1985, 6, 1, 0, 0, 0, 0, zone(t, "Asia/Kathmandu"))), "1985-12-31T18:29:59.999Z")
+}
