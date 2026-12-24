@@ -13,7 +13,7 @@ import (
 func TestToNumber(t *testing.T) {
 	t.Run("given decimal text, when converted, then it is the nearest float64", func(t *testing.T) {
 		for in, want := range map[string]float64{
-			"12.5": 12.5, "-0": math.Copysign(0, -1), "1e-400": 0, "-1e-999999999": math.Copysign(0, -1), "9007199254740991": 1<<53 - 1, "0e999999999": 0, "1" + strings.Repeat("0", 20_000) + "e-20000": 1,
+			"12.5": 12.5, "-0": math.Copysign(0, -1), "5e-324": math.SmallestNonzeroFloat64, "9007199254740991": 1<<53 - 1, "0e999999999": 0, "1" + strings.Repeat("0", 20_000) + "e-20000": 1,
 		} {
 			got, err := ToNumber(in)
 			if err != nil || math.Float64bits(got) != math.Float64bits(want) {
@@ -25,6 +25,7 @@ func TestToNumber(t *testing.T) {
 		for in, want := range map[string]error{
 			" 1": errs.ErrInvalidArgType, "1 ": errs.ErrInvalidArgType, "": errs.ErrInvalidArgType, "0x1": errs.ErrInvalidArgType,
 			"1e400": errs.ErrInvalidArgValue, "-1e999999999": errs.ErrInvalidArgValue, "9007199254740992": errs.ErrOutOfRange, "-1e21": errs.ErrOutOfRange,
+			"1e-400": errs.ErrUnderflow, "-1e-999999999": errs.ErrUnderflow, "0.001e-321": errs.ErrUnderflow,
 		} {
 			if _, err := ToNumber(in); !errors.Is(err, want) {
 				t.Errorf("ToNumber(%q) error = %v, want %v", in, err, want)
