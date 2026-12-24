@@ -209,14 +209,13 @@ func FuzzLocal(f *testing.F) {
 	})
 }
 
-// An instant written with its offset reads back as itself. The original adds the seconds as a
-// binary fraction and cuts towards 1970, so it can lose one millisecond on the way; so does this.
+// An instant written with its offset reads back as itself.
 func FuzzParseISO(f *testing.F) {
 	f.Add(int64(0), int32(0), int16(0))
 	f.Add(int64(-30_000_000_000), int32(999), int16(-330))
 	f.Add(int64(100_000_000_000), int32(1), int16(420))
 	f.Add(int64(8), int32(24), int16(0))
-	reached := fuzztest.RequireKinds(f, "east", "west", "millisecond lost")
+	reached := fuzztest.RequireKinds(f, "east", "west")
 	f.Fuzz(func(t *testing.T, seconds int64, millis int32, offset int16) {
 		zone := time.FixedZone("", int(offset%1440)*60)
 		at := time.Unix(seconds%60_000_000_000, int64(millis%1000)*1e6).In(zone)
@@ -233,16 +232,8 @@ func FuzzParseISO(f *testing.F) {
 		if err != nil {
 			t.Fatal(text, err)
 		}
-		lost := at.Sub(got)
-		if at.UnixMilli() < 0 {
-			lost = -lost
-		}
-		switch lost {
-		case 0:
-		case time.Millisecond:
-			reached("millisecond lost")
-		default:
-			t.Fatalf("%s: got %v %v, want %v", text, got, err, at)
+		if !got.Equal(at) {
+			t.Fatalf("%s: got %v, want %v", text, got, at)
 		}
 	})
 }

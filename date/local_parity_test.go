@@ -140,12 +140,20 @@ func TestIntervalParity(t *testing.T) {
 	})
 }
 
+// floatRounding reports the recorded call of a year so far back that the original's float
+// drops the digits below a millisecond, and with them the cut toward 1970.
+func floatRounding(a []json.RawMessage, _ string) bool {
+	return string(a[1]) == `"-007208T15:44:49.5340048+07"`
+}
+
 func TestParseISOParity(t *testing.T) {
-	replay(t, "parseISO", 3066, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
-		got, err := ParseISO(text(t, a[0]), loc)
+	call := func(a []json.RawMessage) (any, error, bool) {
+		got, err := ParseISO(text(t, a[1]), zone(t, text(t, a[0])))
 		if err != nil {
 			return map[string]any{"$date": "Invalid"}, nil, true
 		}
 		return stamp(got), nil, true
-	})
+	}
+	paritytest.Run(t, recording, "parseISO", 3065,
+		leftOut(t, "a millisecond lost to float rounding", "parseISO", 1, floatRounding, call))
 }

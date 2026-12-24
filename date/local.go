@@ -2,7 +2,7 @@ package date
 
 import (
 	"fmt"
-	"math"
+	"math/bits"
 	"regexp"
 	"strconv"
 	"strings"
@@ -416,33 +416,62 @@ func parseDay(text string, year int) (int, bool) {
 	return dayOf(year, month, max(ordinal, day)), true
 }
 
-// parseClock returns the milliseconds since midnight that text names.
-func parseClock(text string) (float64, bool) {
+// Fraction digits past the 18th cannot change the millisecond of a time a clock can show.
+const (
+	fractionDigits = 18
+	fractionScale  = 1_000_000_000_000_000_000
+)
+
+// parseClock returns the milliseconds since midnight that text names, cut off below one
+// millisecond, and whether anything was cut off. It counts in integers: a float loses the
+// millisecond of 08.024.
+func parseClock(text string) (ms int64, more, ok bool) {
 	m := isoClock.FindStringSubmatch(text)
 	if m == nil {
-		return 0, false
+		return 0, false, false
 	}
-	var v [3]float64
-	for i := range v {
-		v[i], _ = strconv.ParseFloat(strings.Replace(m[i+1], ",", ".", 1), 64) // absent is 0
+	var whole [3]int
+	var rest uint64 // parts of fractionScale of a millisecond
+	tail := false   // a digit that is not zero follows those counted
+	for i, unit := range [...]uint64{3_600_000, 60_000, 1000} {
+		integer, fraction, _ := strings.Cut(strings.Replace(m[i+1], ",", ".", 1), ".")
+		whole[i], _ = strconv.Atoi(integer) // absent is 0
+		ms += int64(whole[i]) * int64(unit)
+		var scaled uint64
+		for n := range fractionDigits {
+			scaled *= 10
+			if n < len(fraction) {
+				scaled += uint64(fraction[n] - '0')
+			}
+		}
+		if len(fraction) > fractionDigits {
+			tail = tail || strings.Trim(fraction[fractionDigits:], "0") != ""
+		}
+		high, low := bits.Mul64(scaled, unit)
+		quotient, remainder := bits.Div64(high, low, fractionScale)
+		ms += int64(quotient)
+		if rest += remainder; rest >= fractionScale {
+			rest -= fractionScale
+			ms++
+		}
 	}
-	hours, minutes, seconds := v[0], v[1], v[2]
-	valid := seconds < 60 && minutes < 60 && hours < 25
+	hours, minutes, seconds := whole[0], whole[1], whole[2]
+	ok = seconds < 60 && minutes < 60 && hours < 25
 	if hours == 24 {
-		valid = minutes == 0 && seconds == 0
+		ok = minutes == 0 && seconds == 0
 	}
-	return hours*3_600_000 + minutes*60_000 + seconds*1000, valid
+	return ms, rest > 0 || tail, ok
 }
 
 // parseOffset returns the milliseconds to add to reach UTC. Text that is no offset counts as 0.
-func parseOffset(text string) (float64, bool) {
+func parseOffset(text string) (int64, bool) {
 	m := isoOffset.FindStringSubmatch(text)
 	if m == nil {
 		return 0, true
 	}
 	hours, _ := strconv.Atoi(m[2])
 	minutes, _ := strconv.Atoi(m[3]) // absent is 0
-	ms := float64(hours*3_600_000 + minutes*60_000)
+	ms := int64(hours)*3_600_000 + int64(minutes)*60_000
 	if m[1] == "+" {
 		ms = -ms
 	}
@@ -450,7 +479,7 @@ func parseOffset(text string) (float64, bool) {
 }
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.
-func parseISO(s string) (wall float64, offset *float64, ok bool) {
+func parseISO(s string) (wall int64, offset *int64, ok bool) {
 	pieces := isoBreak.Split(s, -1)
 	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
 		return 0, nil, false
@@ -483,13 +512,14 @@ func parseISO(s string) (wall float64, offset *float64, ok bool) {
 	if !ok {
 		return 0, nil, false
 	}
-	wall = float64(day) * 86_400_000
+	wall = int64(day) * 86_400_000
+	var more bool
 	if timeText != "" {
-		clock, ok := parseClock(timeText)
+		clock, cut, ok := parseClock(timeText)
 		if !ok {
 			return 0, nil, false
 		}
-		wall += clock
+		wall, more = wall+clock, cut
 	}
 	if zoneText != "" {
 		ms, ok := parseOffset(zoneText)
@@ -497,6 +527,14 @@ func parseISO(s string) (wall float64, offset *float64, ok bool) {
 			return 0, nil, false
 		}
 		offset = &ms
+	}
+	// The original cuts what lies below a millisecond toward 1970.
+	total := wall
+	if offset != nil {
+		total += *offset
+	}
+	if more && total < 0 {
+		wall++
 	}
 	return wall, offset, true
 }
@@ -507,8 +545,8 @@ func ParseISO(s string, loc *time.Location) (time.Time, error) {
 	if offset != nil {
 		wall += *offset
 	}
-	if ok = ok && math.Abs(wall) <= limitMillis; ok {
-		t := time.UnixMilli(int64(wall)).In(loc)
+	if ok = ok && wall >= -limitMillis && wall <= limitMillis; ok {
+		t := time.UnixMilli(wall).In(loc)
 		if offset == nil {
 			// The original sets the date on 1970-01-01 and the clock afterwards.
 			at := t.UTC()
