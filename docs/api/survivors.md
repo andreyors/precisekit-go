@@ -57,43 +57,48 @@ are not machine-checked.
 | `date/duration.go:74:72` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/duration.go:74:76` | `64` → `65` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/duration.go:87:13` | `++` → `--` | the counter or index is only compared with its start value |
-| `date/duration.go:102:11` | `1` → `2` | the counter or index is only compared with its start value |
-| `date/duration.go:141:42` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
-| `date/duration.go:143:68` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
-| `date/duration.go:146:7` | `>` → `>=` | the exponent is never 0 in the scientific branch |
-| `date/duration.go:146:9` | `0` → `1` | the exponent is never 0 in the scientific branch |
+| `date/duration.go:103:11` | `1` → `2` | the counter or index is only compared with its start value |
+| `date/duration.go:134:50` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/local.go:32:38` | `48` → `49` | no zone has two transitions inside the widened window |
 | `date/local.go:32:77` | `48` → `49` | no zone has two transitions inside the widened window |
-| `date/local.go:66:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:81:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:81:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:93:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:94:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:109:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:109:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:129:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:129:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:261:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:261:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:261:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:393:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:400:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:414:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:423:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:427:66` | `1` → `2` | bit size 65 acts as 64 |
-| `date/local.go:427:70` | `64` → `65` | bit size 65 acts as 64 |
-| `date/local.go:454:31` | `1` → `2` | any negative count means all pieces |
-| `date/local.go:456:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:469:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
-| `date/local.go:473:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:484:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:490:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:497:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:516:35` | `0` → `1` | only the date fields of the base instant are replaced |
+| `date/local.go:43:29` | `48` → `49` | no zone has two transitions inside the widened window |
+| `date/local.go:76:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:91:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:91:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:103:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:104:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:119:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:119:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:139:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:139:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:275:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:275:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:275:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:407:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:414:50` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:53` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:56` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:414:59` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:416:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:430:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:449:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:451:13` | `3` → `4` | spare array element |
+| `date/local.go:455:73` | `1` → `2` | the pattern allows one separator in a field |
+| `date/local.go:465:20` | `>` → `>=` | at 18 digits what follows is empty |
+| `date/local.go:477:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
+| `date/local.go:491:10` | `0` -> `1` | value returned beside ok=false |
+| `date/local.go:504:31` | `1` → `2` | any negative count means all pieces |
+| `date/local.go:506:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:519:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
+| `date/local.go:523:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:534:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:541:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:548:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:575:35` | `0` → `1` | only the date fields of the base instant are replaced |
 | `decimal/arithmetic.go:34:9` | `0` → `1` | value returned beside an error |
 | `decimal/arithmetic.go:76:20` | `<` → `<=` | a zero sum has already returned |
 | `decimal/arithmetic.go:76:22` | `0` → `1` | a zero sum has already returned |
@@ -226,32 +231,33 @@ are not machine-checked.
 | `locale/date.go:40:10` | `0` → `1` | value returned beside an error |
 | `locale/date.go:50:50` | `0` → `1` | nanosecond field does not change the day number |
 | `locale/date.go:69:26` | `1` → `2` | starts the downward search one year higher |
-| `locale/date.go:123:21` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:126:39` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:128:38` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
-| `locale/date.go:196:18` | `\|\|` → `&&` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:196:23` | `>=` → `>` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:196:35` | `<=` → `<` | digits and "_" are written unchanged whether grouped or not |
-| `locale/date.go:225:14` | `&&` → `\|\|` | line breaks are already removed by the first pass; other runs are written unchanged |
+| `locale/date.go:127:21` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:130:39` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:132:38` | `1` → `2` | IsInf tests only the sign; any negative precision means shortest form |
+| `locale/date.go:200:18` | `\|\|` → `&&` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:200:23` | `>=` → `>` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:200:35` | `<=` → `<` | digits and "_" are written unchanged whether grouped or not |
+| `locale/date.go:222:13` | `&&` → `\|\|` | with long set, grouping any run keeps the text; without it, no P or p is left after the first pass |
+| `locale/date.go:229:14` | `&&` → `\|\|` | a run of bytes that are not letters is written unchanged, grouped or not |
+| `locale/date.go:239:19` | `4` → `5` | spare array element |
 | `locale/date.go:240:19` | `4` → `5` | spare array element |
 | `locale/date.go:241:19` | `4` → `5` | spare array element |
-| `locale/date.go:242:19` | `4` → `5` | spare array element |
-| `locale/date.go:252:8` | `<` → `<=` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:252:10` | `0` → `1` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:255:86` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:256:76` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:307:18` | `>` → `>=` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:307:20` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
-| `locale/date.go:445:63` | `64` → `65` | bit size 65 acts as 64 |
-| `locale/digits.go:34:10` | `0` → `1` | value returned beside an error |
-| `locale/digits.go:80:82` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
-| `locale/digits.go:84:83` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
-| `locale/digits.go:154:61` | `1` → `2` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:155:39` | `>` → `>=` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:199:14` | `>=` → `>` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:199:17` | `0` → `1` | both sides of the comparison scale alike; a shift by 0 is the identity |
-| `locale/digits.go:230:31` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
-| `locale/digits.go:234:39` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
+| `locale/date.go:251:8` | `<` → `<=` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:251:10` | `0` → `1` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:254:86` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:255:76` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:306:18` | `>` → `>=` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:306:20` | `1` → `2` | the boundary case is handled earlier or each placeholder occurs once |
+| `locale/date.go:444:63` | `64` → `65` | bit size 65 acts as 64 |
+| `locale/digits.go:33:10` | `0` → `1` | value returned beside an error |
+| `locale/digits.go:79:82` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
+| `locale/digits.go:83:83` | `1` → `2` | -1 and -2 are the same "absent" sentinel |
+| `locale/digits.go:153:61` | `1` → `2` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:154:39` | `>` → `>=` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:198:14` | `>=` → `>` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:198:17` | `0` → `1` | both sides of the comparison scale alike; a shift by 0 is the identity |
+| `locale/digits.go:229:31` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
+| `locale/digits.go:233:39` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
 | `locale/duration.go:39:30` | `<` → `<=` | slicing to the full length changes nothing |
 | `locale/duration.go:61:9` | `0` → `1` | value returned beside ok=false |
 | `locale/duration.go:84:19` | `<` → `<=` | one extra zero digit of padding |
@@ -282,12 +288,14 @@ are not machine-checked.
 | `locale/names.go:29:19` | `7` → `8` | spare array element |
 | `locale/names.go:31:20` | `8` → `9` | spare array element |
 | `locale/names.go:31:23` | `3` → `4` | spare array element |
-| `locale/names.go:62:11` | `2` → `3` | spare array element |
-| `locale/names.go:64:11` | `2` → `3` | spare array element |
-| `locale/names.go:66:10` | `2` → `3` | spare array element |
-| `locale/names.go:75:31` | `>` → `>=` | the suffix of 10 and 20 is "th" on either branch |
-| `locale/names.go:75:44` | `<` → `<=` | the suffix of 10 and 20 is "th" on either branch |
-| `locale/names.go:75:46` | `10` → `11` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:58:26` | `2` → `3` | spare array element |
+| `locale/names.go:58:29` | `3` → `4` | spare array element |
+| `locale/names.go:72:11` | `2` → `3` | spare array element |
+| `locale/names.go:74:11` | `2` → `3` | spare array element |
+| `locale/names.go:76:10` | `2` → `3` | spare array element |
+| `locale/names.go:85:31` | `>` → `>=` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:85:44` | `<` → `<=` | the suffix of 10 and 20 is "th" on either branch |
+| `locale/names.go:85:46` | `10` → `11` | the suffix of 10 and 20 is "th" on either branch |
 | `locale/number.go:149:39` | `0` → `1` | every unit table has the same keys |
 | `locale/number.go:304:47` | `1` → `2` | "¤" occurs once |
 | `locale/number.go:304:96` | `1` → `2` | "¤" occurs once |
@@ -427,12 +435,12 @@ are not machine-checked.
 | `text/grapheme.go:60:17` | `>=` → `>` | both branches return the same text at the boundary |
 | `text/grapheme.go:87:17` | `>=` → `>` | both branches return the same text at the boundary |
 | `timezone/timezone.go:150:67` | `0` → `1` | only the date fields are used |
-| `timezone/timezone.go:201:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:205:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:210:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:244:14` | `24` → `25` | no zone has two transitions inside the widened window |
-| `timezone/timezone.go:271:38` | `2` → `3` | no zone has two transitions inside the widened window |
-| `timezone/timezone.go:273:38` | `2` → `3` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:216:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:220:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:225:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:259:14` | `24` → `25` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:286:38` | `2` → `3` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:288:38` | `2` → `3` | no zone has two transitions inside the widened window |
 | `timing/debounce.go:96:14` | `++` → `--` | the generation only needs to change |
 | `timing/wait.go:49:28` | `1` → `2` | capacity or size hint |
 | `validate/validate.go:108:10` | `0` → `1` | value returned beside ok=false |

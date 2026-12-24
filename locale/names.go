@@ -53,7 +53,17 @@ func cut(name string, width int) string {
 	return name
 }
 
+// thaiChristianEras are the th-TH names of the Gregorian eras, in the widths of data.Eras.
+// FormatDate writes Gregorian years, so it cannot use the Buddhist era name of data.Eras.
+var thaiChristianEras = [2][3]string{
+	{"ก่อน ค.ศ.", "ปีก่อนคริสตกาล", "ก่อน ค.ศ."},
+	{"ค.ศ.", "คริสต์ศักราช", "ค.ศ."},
+}
+
 func (n names) era(era, width int) string {
+	if n.locale == "th-TH" {
+		return thaiChristianEras[era][width]
+	}
 	if !n.english() {
 		return data.Eras[n.locale][era][width]
 	}

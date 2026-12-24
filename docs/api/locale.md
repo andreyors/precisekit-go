@@ -71,21 +71,21 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 `formatter/index.ts` also re-exports the text, case and cleaning functions, which belong to the
 text slice.
 
-## Upstream bugs ported as they are
+## Fixed, differs from upstream
 
-For you to decide.
+- `FormatDate` writes offsets in whole minutes. For a zone on local mean time (before about
+  1920) upstream prints a fraction of a minute: `+06:42.06666666666666` for Asia/Bangkok in 1900.
+- `FormatDate` with `th-TH` writes the Christian era beside the Gregorian year: `yyyy G` gives
+  `2026 ค.ศ.`, where upstream prints `2026 พ.ศ.`.
+- `FormatDate` keeps line breaks of the pattern that are not inside quotes.
+- Numbers beyond a float64 are written in full; upstream prints `∞`, and `∞ QB` for bytes.
 
-1. `formatDate` with a named zone whose offset has seconds (local mean time, before about 1920)
-   writes a fraction of a minute: Asia/Bangkok in 1900 gives `+06:42.06666666666666` for `xxx`.
-2. `formatDate` with `th-TH` writes the Gregorian year beside the Buddhist era name: `yyyy G`
-   gives `1970 พ.ศ.`. `formatInTimeZone` gives the Buddhist year.
-3. `formatDate` outside `en-US` translates month, weekday, era and AM/PM names only. Ordinals
+## Upstream behaviour ported as is
+
+1. `formatDate` outside `en-US` translates month, weekday, era and AM/PM names only. Ordinals
    are bare numbers; quarters, `b`, `B` and the `P`/`p` patterns stay English.
-4. `formatDate` drops line breaks of the pattern that are not inside quotes.
-5. Numbers beyond a float64 are written as `∞`, and by `formatBytes` as `∞ QB`, although the
-   input is exact. The parsers accept the written-out digits.
-6. The localized parsers accept leading zeros (`007`, `0,007`) and `-0`.
-7. `formatRelativeTime` with `numeric: "always"` reads a time less than one second in the past
+2. The localized parsers accept leading zeros (`007`, `0,007`) and `-0`.
+3. `formatRelativeTime` with `numeric: "always"` reads a time less than one second in the past
    as `0 seconds ago` and the same distance ahead as `in 0 seconds`.
 
 ## Accepted differences (need approval)

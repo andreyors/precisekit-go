@@ -217,3 +217,9 @@ func TestResolveWithASingleCandidate(t *testing.T) {
 		}
 	})
 }
+
+// Goose Bay went back from 00:01 to 23:01, so the last hour of 6 November 2010 ran twice.
+func TestEndOfDayOfARepeatedHour(t *testing.T) {
+	end, err := EndOfDay(utc("2010-11-06T12:00:00Z"), "America/Goose_Bay")
+	expect(t, end, err, "2010-11-07T03:59:59.999Z")
+}

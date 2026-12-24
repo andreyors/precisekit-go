@@ -1,7 +1,6 @@
 package locale
 
 import (
-	"errors"
 	"fmt"
 	"math/big"
 	"slices"
@@ -287,11 +286,6 @@ func (f *numberFormat) write(r rounded) string {
 // number rounds value and writes it in the notation of f.
 func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	n := number{neg: value.Signbit()}
-	// Intl reads its input as a double first, so what rounds to infinity shows as infinity.
-	if _, err := value.Float64(); errors.Is(err, errs.ErrOverflow) {
-		n.text = "∞"
-		return n, nil
-	}
 	s, err := newScaled(value)
 	if err != nil {
 		return n, err

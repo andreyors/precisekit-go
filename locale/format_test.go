@@ -3,6 +3,7 @@ package locale
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -124,21 +125,21 @@ func TestCurrency(t *testing.T) {
 
 func TestFormatParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatNumber", 4462, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		{"formatNumber", 4436, leftOut(t, "infinity for an exact number", "formatNumber", 26, printsInfinity, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatNumber(v, s[0], o)
-		}))},
-		{"formatCompactNumber", 1624, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		})))},
+		{"formatCompactNumber", 1605, leftOut(t, "infinity for an exact number", "formatCompactNumber", 19, printsInfinity, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatCompactNumber(v, s[0], o)
-		})},
-		{"formatPercent", 1110, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		}))},
+		{"formatPercent", 1101, leftOut(t, "infinity for an exact number", "formatPercent", 9, printsInfinity, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatPercent(v, s[0], o)
-		})},
-		{"formatCurrency", 5010, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		}))},
+		{"formatCurrency", 4979, leftOut(t, "infinity for an exact number", "formatCurrency", 31, printsInfinity, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatCurrency(v, s[0], s[1], o)
-		})},
-		{"formatUnit", 3086, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		}))},
+		{"formatUnit", 3078, leftOut(t, "infinity for an exact number", "formatUnit", 8, printsInfinity, formatter(t, 2, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatUnit(v, s[0], s[1], o)
-		})},
+		}))},
 		{"getCurrencyName", 507, func(a []json.RawMessage) (any, error, bool) {
 			got, err := CurrencyName(unmarshal[string](t, a[0]), unmarshal[string](t, a[1]))
 			return got, err, true
@@ -157,3 +158,6 @@ func TestFormatParity(t *testing.T) {
 		}},
 	})
 }
+
+// printsInfinity reports a result that shows an exact input as infinity.
+func printsInfinity(_ []json.RawMessage, ok string) bool { return strings.Contains(ok, "∞") }

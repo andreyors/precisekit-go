@@ -52,19 +52,28 @@ time is always an argument.
 | `getTimeZoneName`, `TimeZoneNameStyle`, `formatInTimeZone` | deferred to the locale slice | they format through `Intl` |
 | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced: `errors.Is` | |
 
-## Upstream behaviour ported as is, for you to decide
+## Fixed, differs from upstream
 
-1. `parseISO` can lose a millisecond: `1970-01-01T00:00:08.024+00:00` reads as `…08.023`.
-2. `parseISO` reads an offset it does not understand as UTC (`…T10:00+5`), accepts offsets such
-   as `+99:00`, ignores text after `Z`, accepts `24.5` hours, accepts week 53 in a year of 52
-   weeks, and reads `2026-` as 1 January.
-3. `endOfDay` (local) takes the first pass of a repeated last hour: in America/Santiago on
-   2026-04-04 it is one hour before the next `startOfDay`. `timezone.EndOfDay` is right.
-4. Local shifts take the first pass of a repeated hour, even for a shift of zero from the
+- `ParseISO` reads the fraction of a time exactly; upstream can lose a millisecond
+  (`1970-01-01T00:00:08.024+00:00` reads as `…08.023`).
+- `ParseISO` refuses offsets of 24 hours or more, times past 24:00 such as `24.5`, week 53 of
+  a year of 52 weeks, and a date ending in `-` such as `2026-`.
+- `ParseISO` refuses an offset it cannot read (`…T10:00+5`) and text after `Z`; upstream
+  reads both as UTC.
+- `EndOfDay`, and the other ends of periods, take the last pass of a repeated last hour, in
+  `date` and in `timezone`. Upstream `endOfDay` in America/Santiago on 2026-04-04 is one hour
+  before the next `startOfDay`; `endOfDayInTimeZone` is short where clocks went back from just
+  past midnight (America/Goose_Bay, 2010-11-06).
+- The end of a day whose last millisecond clocks skip is the millisecond before the jump
+  (America/Nuuk, 2026-03-28); upstream `endOfDay` and `endOfWeek` return a time of the next day.
+- `Duration.Format` writes numbers in full. Upstream writes `1e+21` and `1e-7`, which
+  `parseIsoDuration` rejects.
+
+## Upstream behaviour ported as is
+
+1. Local shifts take the first pass of a repeated hour, even for a shift of zero from the
    second pass.
-5. `formatIsoDuration` writes very large and small numbers as `1e+21`, `1e-7`, which
-   `parseIsoDuration` rejects.
-6. `endOfDayInTimeZone` on the last day JavaScript can hold reports a wrong argument type.
+2. `endOfDayInTimeZone` on the last day JavaScript can hold reports a wrong argument type.
 
 ## Accepted differences (need approval)
 

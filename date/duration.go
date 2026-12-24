@@ -93,7 +93,8 @@ func ParseDuration(s string) (Duration, error) {
 }
 
 // Format writes d as an ISO 8601 duration, leaving out zero components. Only the last
-// component that is written may have a fraction.
+// component that is written may have a fraction. Numbers are written out in full, without
+// an exponent.
 func (d Duration) Format() (string, error) {
 	if d.Sign != 0 && d.Sign != 1 && d.Sign != -1 {
 		return "", fmt.Errorf("date: duration sign %d is not 1 or -1: %w", d.Sign, errs.ErrInvalidArgValue)
@@ -130,21 +131,7 @@ func (d Duration) Format() (string, error) {
 		if i >= firstTime && !inTime {
 			out, inTime = append(out, 'T'), true
 		}
-		out = append(appendNumber(out, v), "YMWDHMS"[i])
+		out = append(strconv.AppendFloat(out, v, 'f', -1, 64), "YMWDHMS"[i])
 	}
 	return string(out), nil
-}
-
-// appendNumber writes a positive finite number as JavaScript does.
-func appendNumber(b []byte, v float64) []byte {
-	if v >= 1e-6 && v < 1e21 {
-		return strconv.AppendFloat(b, v, 'f', -1, 64)
-	}
-	mantissa, exponent, _ := strings.Cut(strconv.FormatFloat(v, 'e', -1, 64), "e")
-	n, _ := strconv.Atoi(exponent)
-	b = append(append(b, mantissa...), 'e')
-	if n > 0 {
-		b = append(b, '+')
-	}
-	return strconv.AppendInt(b, int64(n), 10)
 }

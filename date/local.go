@@ -2,7 +2,7 @@ package date
 
 import (
 	"fmt"
-	"math"
+	"math/bits"
 	"regexp"
 	"strconv"
 	"strings"
@@ -35,6 +35,16 @@ func resolve(wall time.Time, loc *time.Location) time.Time {
 		return b.In(loc)
 	}
 	return a.In(loc)
+}
+
+// resolveLast is resolve, but of a repeated time it takes the last.
+func resolveLast(wall time.Time, loc *time.Location) time.Time {
+	first := resolve(wall, loc)
+	after := offsetAt(wall.Add(48*time.Hour), loc)
+	if last := wall.Add(-after); last.After(first) && offsetAt(last, loc) == after {
+		return last.In(loc)
+	}
+	return first
 }
 
 // onDate keeps the wall-clock time of t on another date. Days and months overflow into the next.
@@ -139,9 +149,16 @@ func StartOfDay(t time.Time) time.Time {
 	return atClock(t, 0, 0, 0, 0)
 }
 
-// EndOfDay returns 23:59:59.999 of the day of t.
+// EndOfDay returns 23:59:59.999 of the day of t, the second time where clocks show it twice.
+// Where clocks skip it, the day ends just before they jump.
 func EndOfDay(t time.Time) time.Time {
-	return atClock(t, 23, 59, 59, 999_000_000)
+	year, month, day := t.Date()
+	end := resolveLast(time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC), t.Location())
+	if end.Day() != day { // the gap reaches past midnight
+		jump, _ := end.ZoneBounds()
+		return jump.Add(-time.Millisecond)
+	}
+	return end
 }
 
 // StartOfWeek returns the start of the week of t that begins on first.
@@ -197,10 +214,7 @@ func StartOfYear(t time.Time) time.Time {
 // EndOfYear returns the last millisecond of the year of t.
 func EndOfYear(t time.Time) time.Time {
 	start := StartOfYear(t)
-	year, month, day := start.Date()
-	next := onDate(start, year+1, month, day)
-	hour, minute, second := next.Clock()
-	return atClock(next, hour, minute, second, -1_000_000)
+	return EndOfDay(onDate(start, start.Year(), time.December, 31))
 }
 
 // DaysInMonth returns the number of days in the month of t.
@@ -389,14 +403,16 @@ func number(s string) int {
 // parseDay returns the day since 1970 that text names within year.
 func parseDay(text string, year int) (int, bool) {
 	m := isoDay.FindStringSubmatch(text)
-	if m == nil {
+	if m == nil || text == "-" {
 		return 0, false
 	}
 	leap := year%400 == 0 || (year%4 == 0 && year%100 != 0)
 	ordinal, month, day := number(m[1]), number(m[2]), number(m[3])
 	if m[4] != "" {
 		week, weekday := number(m[4]), number(m[5])
-		if week < 1 || week > 53 || weekday < 1 || weekday > 7 {
+		// 28 December is always in the last week of its year.
+		_, weeks := time.Date(year, time.December, 28, 0, 0, 0, 0, time.UTC).ISOWeek()
+		if week < 1 || week > weeks || weekday < 1 || weekday > 7 {
 			return 0, false
 		}
 		fourth := dayOf(year, 1, 4)
@@ -416,41 +432,75 @@ func parseDay(text string, year int) (int, bool) {
 	return dayOf(year, month, max(ordinal, day)), true
 }
 
-// parseClock returns the milliseconds since midnight that text names.
-func parseClock(text string) (float64, bool) {
+// Only this many fraction digits are counted. Later ones only mark that something was cut off,
+// so a millisecond that needs them to be complete is lost: 00.00000027777777777777777778
+// hours, just over 1 ms, reads as 0.
+const (
+	fractionDigits = 18
+	fractionScale  = 1_000_000_000_000_000_000
+)
+
+// parseClock returns the milliseconds since midnight that text names, cut off below one
+// millisecond, and whether anything was cut off. It counts in integers: a float loses the
+// millisecond of 08.024.
+func parseClock(text string) (ms int64, more, ok bool) {
 	m := isoClock.FindStringSubmatch(text)
+	if m == nil {
+		return 0, false, false
+	}
+	var whole [3]int
+	var rest uint64 // parts of fractionScale of a millisecond
+	tail := false   // a digit that is not zero follows those counted
+	for i, unit := range [...]uint64{3_600_000, 60_000, 1000} {
+		integer, fraction, _ := strings.Cut(strings.Replace(m[i+1], ",", ".", 1), ".")
+		whole[i], _ = strconv.Atoi(integer) // absent is 0
+		ms += int64(whole[i]) * int64(unit)
+		var scaled uint64
+		for n := range fractionDigits {
+			scaled *= 10
+			if n < len(fraction) {
+				scaled += uint64(fraction[n] - '0')
+			}
+		}
+		if len(fraction) > fractionDigits {
+			tail = tail || strings.Trim(fraction[fractionDigits:], "0") != ""
+		}
+		high, low := bits.Mul64(scaled, unit)
+		quotient, remainder := bits.Div64(high, low, fractionScale)
+		ms += int64(quotient)
+		if rest += remainder; rest >= fractionScale {
+			rest -= fractionScale
+			ms++
+		}
+	}
+	hours, minutes, seconds := whole[0], whole[1], whole[2]
+	more = rest > 0 || tail
+	// 24:00 is the end of the day; nothing lies beyond it.
+	ok = seconds < 60 && minutes < 60 && (hours < 24 || ms == 24*3_600_000 && !more)
+	return ms, more, ok
+}
+
+// parseOffset returns the milliseconds to add to reach UTC. It refuses text that is
+// neither Z nor an offset.
+func parseOffset(text string) (int64, bool) {
+	if text == "Z" {
+		return 0, true
+	}
+	m := isoOffset.FindStringSubmatch(text)
 	if m == nil {
 		return 0, false
 	}
-	var v [3]float64
-	for i := range v {
-		v[i], _ = strconv.ParseFloat(strings.Replace(m[i+1], ",", ".", 1), 64) // absent is 0
-	}
-	hours, minutes, seconds := v[0], v[1], v[2]
-	valid := seconds < 60 && minutes < 60 && hours < 25
-	if hours == 24 {
-		valid = minutes == 0 && seconds == 0
-	}
-	return hours*3_600_000 + minutes*60_000 + seconds*1000, valid
-}
-
-// parseOffset returns the milliseconds to add to reach UTC. Text that is no offset counts as 0.
-func parseOffset(text string) (float64, bool) {
-	m := isoOffset.FindStringSubmatch(text)
-	if m == nil {
-		return 0, true
-	}
 	hours, _ := strconv.Atoi(m[2])
 	minutes, _ := strconv.Atoi(m[3]) // absent is 0
-	ms := float64(hours*3_600_000 + minutes*60_000)
+	ms := int64(hours)*3_600_000 + int64(minutes)*60_000
 	if m[1] == "+" {
 		ms = -ms
 	}
-	return ms, minutes <= 59
+	return ms, hours <= 23 && minutes <= 59
 }
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.
-func parseISO(s string) (wall float64, offset *float64, ok bool) {
+func parseISO(s string) (wall int64, offset *int64, ok bool) {
 	pieces := isoBreak.Split(s, -1)
 	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
 		return 0, nil, false
@@ -483,13 +533,14 @@ func parseISO(s string) (wall float64, offset *float64, ok bool) {
 	if !ok {
 		return 0, nil, false
 	}
-	wall = float64(day) * 86_400_000
+	wall = int64(day) * 86_400_000
+	var more bool
 	if timeText != "" {
-		clock, ok := parseClock(timeText)
+		clock, cut, ok := parseClock(timeText)
 		if !ok {
 			return 0, nil, false
 		}
-		wall += clock
+		wall, more = wall+clock, cut
 	}
 	if zoneText != "" {
 		ms, ok := parseOffset(zoneText)
@@ -497,6 +548,14 @@ func parseISO(s string) (wall float64, offset *float64, ok bool) {
 			return 0, nil, false
 		}
 		offset = &ms
+	}
+	// The original cuts what lies below a millisecond toward 1970.
+	total := wall
+	if offset != nil {
+		total += *offset
+	}
+	if more && total < 0 {
+		wall++
 	}
 	return wall, offset, true
 }
@@ -507,8 +566,8 @@ func ParseISO(s string, loc *time.Location) (time.Time, error) {
 	if offset != nil {
 		wall += *offset
 	}
-	if ok = ok && math.Abs(wall) <= limitMillis; ok {
-		t := time.UnixMilli(int64(wall)).In(loc)
+	if ok = ok && wall >= -limitMillis && wall <= limitMillis; ok {
+		t := time.UnixMilli(wall).In(loc)
 		if offset == nil {
 			// The original sets the date on 1970-01-01 and the clock afterwards.
 			at := t.UTC()

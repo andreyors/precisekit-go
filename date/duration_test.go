@@ -27,12 +27,12 @@ func TestParseDuration(t *testing.T) {
 func TestFormatDuration(t *testing.T) {
 	t.Run("given components, when formatted, then zero parts are left out", func(t *testing.T) {
 		for want, d := range map[string]Duration{
-			"PT0S":        {},
-			"-PT1H30M":    {Sign: -1, Hours: 1, Minutes: 30},
-			"P1Y2MT3.5S":  {Sign: 1, Years: 1, Months: 2, Seconds: 3.5},
-			"P1e+21D":     {Days: 1e21},
-			"PT1e-7S":     {Seconds: 1e-7},
-			"PT0.000001S": {Seconds: 1e-6},
+			"PT0S":                     {},
+			"-PT1H30M":                 {Sign: -1, Hours: 1, Minutes: 30},
+			"P1Y2MT3.5S":               {Sign: 1, Years: 1, Months: 2, Seconds: 3.5},
+			"P1000000000000000000000D": {Days: 1e21},
+			"PT0.0000001S":             {Seconds: 1e-7},
+			"PT0.000001S":              {Seconds: 1e-6},
 		} {
 			if got, err := d.Format(); err != nil || got != want {
 				t.Errorf("%+v.Format() = %q, %v; want %q", d, got, err, want)
