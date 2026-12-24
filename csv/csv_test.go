@@ -238,5 +238,22 @@ func TestRecordCells(t *testing.T) {
 		if _, err := ParseRecords(wideRecords(501), ParseOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
 			t.Fatalf("past the limit: %v", err)
 		}
+		if got := DefaultMaxCells; got != 500*1000 {
+			t.Fatalf("DefaultMaxCells = %d", got)
+		}
+	})
+	t.Run("given MaxCells, then it replaces the default", func(t *testing.T) {
+		const input = "a,b\n1,2\n3,4"
+		if got, err := ParseRecords(input, ParseOptions{MaxCells: 4}); err != nil || len(got) != 2 {
+			t.Fatalf("at the limit: %v, %v", got, err)
+		}
+		for _, max := range []int{3, -1} {
+			if _, err := ParseRecords(input, ParseOptions{MaxCells: max}); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("MaxCells %d: %v", max, err)
+			}
+		}
+		if got, err := ParseRecords("a,b", ParseOptions{MaxCells: 1}); err != nil || len(got) != 0 {
+			t.Errorf("a header alone has no cells: %v, %v", got, err)
+		}
 	})
 }
