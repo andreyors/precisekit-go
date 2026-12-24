@@ -71,3 +71,22 @@ func TestDurationFormatReadsBack(t *testing.T) {
 		}
 	}
 }
+
+// Parts of a millisecond in several fields add up, and what is left below one is cut toward
+// 1970 by the sign of the instant, not of the wall clock.
+func TestParseISOCutsBelowAMillisecond(t *testing.T) {
+	for s, want := range map[string]string{
+		"1969-01-01T00.000000125:00:00.00055Z":        "1969-01-01T00:00:00.001Z",
+		"1970-01-01T00:00:00.0005+01:00":              "1969-12-31T23:00:00.001Z",
+		"1970-01-01T00:00:00.0005Z":                   "1970-01-01T00:00:00Z",
+		"2026-01-01T24:00:00.0000000000000000000000Z": "2026-01-02T00:00:00Z",
+	} {
+		got, err := ParseISO(s, time.UTC)
+		if err != nil || got.UTC().Format(time.RFC3339Nano) != want {
+			t.Errorf("ParseISO(%q) = %v, %v; want %s", s, got, err, want)
+		}
+	}
+	if got, err := ParseISO("2026-01-01T24:00:00.0000000000000000001Z", time.UTC); !errors.Is(err, errs.ErrInvalidFormat) {
+		t.Errorf("past 24:00: %v, %v", got, err)
+	}
+}
