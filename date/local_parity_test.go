@@ -3,7 +3,9 @@ package date
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -170,14 +172,31 @@ func floatRounding(a []json.RawMessage, _ string) bool {
 // impossible holds the recorded texts that upstream reads although what they name does not
 // exist: week 53 of a year of 52, an offset of 99 hours, and a date ending in "-".
 var impossible = []string{
-	"+001912W53T08:43:19", "+002077W53T1424:51+07:00", "-006674-W53-6", "-007277- -007277-W00-1",
-	"-007435W53T20,104", "1929W40T24,1073588-3", "1995W53T1102:10-3", "2026-01-01T10:30+99:00",
-	"2028-Z8", "2036W53T03:17.1-0930",
+	"+001912W53T08:43:19", "+002077W53T1424:51+07:00", "-006674-W53-6",
+	"-007435W53T20,104", "2026-01-01T10:30+99:00",
+	"2036W53T03:17.1-0930",
 }
 
 func namesNothing(a []json.RawMessage, _ string) bool {
 	var s string
 	return json.Unmarshal(a[1], &s) == nil && slices.Contains(impossible, s)
+}
+
+// zonePart finds what a text writes for its zone, after a time or from a stray Z, and
+// readZone is what ParseISO accepts there.
+var (
+	zonePart = regexp.MustCompile(`[T ][^Z+-]*([Z+-].*)$|(Z.*)$`)
+	readZone = regexp.MustCompile(`^(?:Z|[+-]\d{2}(?::?\d{2})?)$`)
+)
+
+// unreadZone reports a recorded text whose zone upstream takes for UTC without reading it.
+func unreadZone(a []json.RawMessage, ok string) bool {
+	var s string
+	if strings.Contains(ok, "Invalid") || json.Unmarshal(a[1], &s) != nil {
+		return false
+	}
+	m := zonePart.FindStringSubmatch(s)
+	return m != nil && !readZone.MatchString(m[1]+m[2])
 }
 
 func TestParseISOParity(t *testing.T) {
@@ -188,7 +207,8 @@ func TestParseISOParity(t *testing.T) {
 		}
 		return stamp(got), nil, true
 	}
-	paritytest.Run(t, recording, "parseISO", 3053,
+	paritytest.Run(t, recording, "parseISO", 2941,
 		leftOut(t, "a millisecond lost to float rounding", "parseISO", 1, floatRounding,
-			leftOut(t, "a text that names nothing", "parseISO", 12, namesNothing, call)))
+			leftOut(t, "a text that names nothing", "parseISO", 8, namesNothing,
+				leftOut(t, "a zone that is not read", "parseISO", 116, unreadZone, call))))
 }

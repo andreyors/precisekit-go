@@ -475,11 +475,15 @@ func parseClock(text string) (ms int64, more, ok bool) {
 	return ms, more, ok
 }
 
-// parseOffset returns the milliseconds to add to reach UTC. Text that is no offset counts as 0.
+// parseOffset returns the milliseconds to add to reach UTC. It refuses text that is
+// neither Z nor an offset.
 func parseOffset(text string) (int64, bool) {
+	if text == "Z" {
+		return 0, true
+	}
 	m := isoOffset.FindStringSubmatch(text)
 	if m == nil {
-		return 0, true
+		return 0, false
 	}
 	hours, _ := strconv.Atoi(m[2])
 	minutes, _ := strconv.Atoi(m[3]) // absent is 0

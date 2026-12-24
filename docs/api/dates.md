@@ -58,6 +58,8 @@ time is always an argument.
   (`1970-01-01T00:00:08.024+00:00` reads as `…08.023`).
 - `ParseISO` refuses offsets of 24 hours or more, times past 24:00 such as `24.5`, week 53 of
   a year of 52 weeks, and a date ending in `-` such as `2026-`.
+- `ParseISO` refuses an offset it cannot read (`…T10:00+5`) and text after `Z`; upstream
+  reads both as UTC.
 - `EndOfDay`, and the other ends of periods, take the last pass of a repeated last hour, in
   `date` and in `timezone`. Upstream `endOfDay` in America/Santiago on 2026-04-04 is one hour
   before the next `startOfDay`; `endOfDayInTimeZone` is short where clocks went back from just
@@ -67,11 +69,9 @@ time is always an argument.
 
 ## Upstream behaviour ported as is
 
-1. `parseISO` reads an offset it does not understand as UTC (`…T10:00+5`) and ignores text
-   after `Z`.
-2. Local shifts take the first pass of a repeated hour, even for a shift of zero from the
+1. Local shifts take the first pass of a repeated hour, even for a shift of zero from the
    second pass.
-3. `endOfDayInTimeZone` on the last day JavaScript can hold reports a wrong argument type.
+2. `endOfDayInTimeZone` on the last day JavaScript can hold reports a wrong argument type.
 
 ## Accepted differences (need approval)
 
