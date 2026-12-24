@@ -117,7 +117,7 @@ func grow(units *big.Int, digits int, rate, years decimal.Decimal, perYear, peri
 		}
 		return checked(extra.Add(extra, units))
 	}
-	growth, err := compound(rate, perYear, periods)
+	growth, err := compound(rate, perYear, periods, precision)
 	if err != nil {
 		return nil, err
 	}
@@ -136,9 +136,9 @@ func checkGrowth(rate decimal.Decimal, periods int) error {
 	return nil
 }
 
-// compound returns (1 + annualRate/perYear)^periods.
-func compound(annualRate decimal.Decimal, perYear, periods int) (decimal.Decimal, error) {
-	rate, err := annualRate.Quo(decimal.FromInt(int64(perYear)), precision, decimal.HalfUp)
+// compound returns (1 + annualRate/perYear)^periods to digits significant digits.
+func compound(annualRate decimal.Decimal, perYear, periods, digits int) (decimal.Decimal, error) {
+	rate, err := annualRate.Quo(decimal.FromInt(int64(perYear)), digits, decimal.HalfUp)
 	if err != nil {
 		return decimal.Decimal{}, err
 	}
@@ -146,7 +146,7 @@ func compound(annualRate decimal.Decimal, perYear, periods int) (decimal.Decimal
 	if err != nil {
 		return decimal.Decimal{}, err
 	}
-	return base.Pow(decimal.FromInt(int64(periods)), precision)
+	return base.Pow(decimal.FromInt(int64(periods)), digits)
 }
 
 // product multiplies from left to right.
@@ -278,12 +278,15 @@ func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode de
 }
 
 // annuity returns the fixed payment P*r*(1+r)^n / ((1+r)^n - 1) for a monthly rate r.
+// (1+r)^n - 1 cancels as many leading digits as the rate has zeros after the point, so
+// those are worked on top of the precision.
 func annuity(units *big.Int, digits int, annualRate decimal.Decimal, months int, mode decimal.RoundingMode) (*big.Int, error) {
-	rate, err := annualRate.Quo(decimal.FromInt(12), precision, decimal.HalfUp)
+	working := precision + max(0, -annualRate.Exponent())
+	rate, err := annualRate.Quo(decimal.FromInt(12), working, decimal.HalfUp)
 	if err != nil {
 		return nil, err
 	}
-	growth, err := compound(annualRate, 12, months)
+	growth, err := compound(annualRate, 12, months, working)
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +302,7 @@ func annuity(units *big.Int, digits int, annualRate decimal.Decimal, months int,
 	if err != nil {
 		return nil, err
 	}
-	payment, err := numerator.Quo(denominator, precision, decimal.HalfUp)
+	payment, err := numerator.Quo(denominator, working, decimal.HalfUp)
 	if err != nil {
 		return nil, err
 	}

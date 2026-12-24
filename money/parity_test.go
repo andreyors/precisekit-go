@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -435,11 +436,11 @@ func compound(args []json.RawMessage) (any, error, bool) {
 	return result(got, err)
 }
 
-func amortize(args []json.RawMessage) (any, error, bool) {
+func loan(args []json.RawMessage) (money.Loan, error, bool) {
 	o, ok := moneyOptions(args[3])
 	months, monthsOK := paritytest.IntArg(args[2])
 	if !ok || !monthsOK {
-		return outside()
+		return money.Loan{}, nil, false
 	}
 	var in [2]decimal.Decimal
 	var parseErr error
@@ -453,21 +454,78 @@ func amortize(args []json.RawMessage) (any, error, bool) {
 	}
 	// Difference: the original takes a principal of any length.
 	if in[0].Exponent() >= money.MaxAmountDigits {
-		return outside()
+		return money.Loan{}, nil, false
 	}
 	got, err := money.AmortizeLoan(in[0], in[1], months, o)
-	// Difference: the original takes a rate below 1e-50 for none, so a payment of exactly a
-	// half or whole unit is not rounded up as every rate above zero makes it.
-	if err == nil && !in[1].IsZero() && in[1].Exponent() < -50 {
-		free, ferr := money.AmortizeLoan(in[0], decimal.Decimal{}, months, o)
-		if ferr != nil || free.MonthlyPayment != got.MonthlyPayment {
-			return outside()
-		}
-	}
 	if err == nil {
 		err = parseErr
 	}
-	return result(got, err)
+	return got, err, true
+}
+
+// amortize is loan with the original's error at small rates set aside. There it lost the
+// digits of the rate: below 1e-50 it took the payment of a free loan, and from there up it
+// subtracted two close powers. A recorded payment that is not the annuity is outside, once
+// Go's is checked to be.
+func amortize(t *testing.T) paritytest.Call {
+	recorded := recordedPayments(t)
+	return func(args []json.RawMessage) (any, error, bool) {
+		got, err, applies := loan(args)
+		if !applies {
+			return outside()
+		}
+		if err != nil {
+			return fail(err)
+		}
+		rate := numarg.Parse(args[1]).D
+		if rate.Sign() > 0 && rate.Exponent() < -20 && dec(t, got.Principal).Sign() > 0 {
+			mode := decimal.HalfEven
+			if m, _ := rounding(readOptions(args[3]).RoundingMode); m != nil {
+				mode = *m
+			}
+			months, _ := paritytest.IntArg(args[2])
+			_, fraction, _ := strings.Cut(got.Principal, ".")
+			want := exactPayment(t, got.Principal, rate, months, len(fraction), mode)
+			// Go works to 60 significant digits, so a longer payment agrees in its first 55.
+			same := len(got.MonthlyPayment) == len(want) && got.MonthlyPayment[:min(55, len(want))] == want[:min(55, len(want))]
+			if !same {
+				return nil, fmt.Errorf("monthlyPayment %s, the annuity is %s", got.MonthlyPayment, want), true
+			}
+			digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if recorded[fmt.Sprintf("%s", args)] != string(digest) {
+				return outside()
+			}
+		}
+		return result(got, nil)
+	}
+}
+
+// recordedPayments is the monthlyPayment of every loan the original computed, by its
+// arguments.
+func recordedPayments(t *testing.T) map[string]string {
+	file, err := os.ReadFile(recording)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for line := range strings.Lines(string(file)) {
+		var r struct {
+			Fn   string
+			Args []json.RawMessage
+			OK   struct{ MonthlyPayment json.RawMessage }
+		}
+		if !strings.Contains(line, `"fn":"amortizeLoan"`) {
+			continue
+		}
+		if err := json.Unmarshal([]byte(line), &r); err != nil {
+			continue // a payment in a result of another shape
+		}
+		out[fmt.Sprintf("%s", r.Args)] = string(r.OK.MonthlyPayment)
+	}
+	return out
 }
 
 // helper replays a method of the helper made from the first argument.
@@ -539,7 +597,7 @@ func TestParity(t *testing.T) {
 		"convertMoney":      {712, convert},
 		"formatMoney":       {2754, format},
 		"compoundInterest":  {735, compound},
-		"amortizeLoan":      {522, amortize},
+		"amortizeLoan":      {505, amortize(t)},
 
 		"helper.toMinorUnits": {100, method((*money.Helper).ToMinorUnits)},
 		"helper.fromMinorUnits": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
