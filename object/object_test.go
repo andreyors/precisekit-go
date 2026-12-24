@@ -594,4 +594,19 @@ func TestUnflattenCopies(t *testing.T) {
 	if _, err := Unflatten(into(65, 1024), UnflattenOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
 		t.Errorf("past the limit: %v", err)
 	}
+	// A map is copied once, however many keys write into the copy.
+	in := object{"p": numbered(1024, 1)}
+	for i := range 100 {
+		in["p.a"+strconv.Itoa(i)] = 1
+	}
+	if got, err := Unflatten(in, UnflattenOptions{}); err != nil || len(got) != 1 {
+		t.Errorf("one map, many keys: %d, %v", len(got), err)
+	}
+}
+
+func TestDiffAtDepthLimit(t *testing.T) {
+	equal := func() object { return object{"a": object{"b": object{"c": 1}}} }
+	if got, err := Diff(equal(), equal(), DiffOptions{MaxDepth: 1}); err != nil || len(got) != 0 {
+		t.Errorf("Diff = %v, %v; want no change", got, err)
+	}
 }
