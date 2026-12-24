@@ -119,6 +119,15 @@ func TestBackoff(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a zero Base, when the growth overflows, then the delay stays zero", func(t *testing.T) {
+		b := retry.Backoff{Max: time.Second, Factor: 2}
+		for _, jitter := range []retry.Jitter{retry.NoJitter, retry.FullJitter, retry.EqualJitter} {
+			b.Jitter = jitter
+			if got := delays(t, b, 0, 5000); got[0] != 0 || got[1] != 0 {
+				t.Errorf("jitter %d: delays = %v, want zeros", jitter, got)
+			}
+		}
+	})
 	t.Run("given jitter, when a delay is drawn, then it is a whole number of milliseconds", func(t *testing.T) {
 		b := retry.Backoff{Base: 101 * ms, Max: time.Second, Factor: 2, Random: func() float64 { return 0.5 }}
 		b.Jitter = retry.FullJitter
