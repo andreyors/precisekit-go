@@ -2,9 +2,14 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -124,4 +129,130 @@ func TestMax(t *testing.T) {
 	if string(after) != src {
 		t.Error("the real source file was modified")
 	}
+}
+
+// runAsCommand makes the test binary behave as the mutate command.
+const runAsCommand = "MUTATE_RUN_AS_COMMAND"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(runAsCommand) != "" {
+		os.Unsetenv(runAsCommand)
+		main()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func command(t *testing.T, args ...string) (code int, out string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], args...)
+	// A broken argument check would run on "", the working directory: keep it empty, or the
+	// command mutates this package over and over.
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(), runAsCommand+"=1")
+	data, err := cmd.CombinedOutput()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		t.Fatal(err)
+	}
+	return cmd.ProcessState.ExitCode(), string(data)
+}
+
+func module(t *testing.T, src, test string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range map[string]string{"go.mod": "module fixture\n\ngo 1.27\n", "fixture.go": src, "fixture_test.go": test} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func TestCommand(t *testing.T) {
+	const usage = "usage: mutate "
+	const test = "package fixture\nimport \"testing\"\nfunc TestOne(t *testing.T) { if One() != 1 { t.Fatal() } }\n"
+	clean := module(t, "package fixture\n\nfunc One() int { return 1 }\n", test)
+	surviving := module(t, "package fixture\n\nfunc One() int { _ = 5; return 1 }\n", test)
+
+	for name, args := range map[string][]string{
+		"no directory":    nil,
+		"two directories": {clean, clean},
+		"no workers":      {"-workers=0", clean},
+		"no time":         {"-timeout=0", clean},
+		"negative time":   {"-timeout=-1s", clean},
+	} {
+		t.Run("given "+name+", when run, then it explains the usage and exits 2", func(t *testing.T) {
+			if code, out := command(t, args...); code != 2 || !strings.HasPrefix(out, usage) {
+				t.Errorf("exit %d, output %q", code, out)
+			}
+		})
+	}
+	t.Run("given one worker and a nanosecond, when run, then the arguments are accepted", func(t *testing.T) {
+		if _, out := command(t, "-workers=1", "-timeout=1ns", clean); strings.Contains(out, usage) {
+			t.Errorf("output %q", out)
+		}
+	})
+	t.Run("given tests that kill every mutant, when run, then it exits 0", func(t *testing.T) {
+		if code, out := command(t, clean); code != 0 {
+			t.Errorf("exit %d, output %q", code, out)
+		}
+	})
+	t.Run("given a surviving mutant, when run, then it exits 1", func(t *testing.T) {
+		if code, out := command(t, surviving); code != 1 {
+			t.Errorf("exit %d, output %q", code, out)
+		}
+	})
+	t.Run("given a directory without a package, when run, then it reports the failure and exits 2", func(t *testing.T) {
+		if code, out := command(t, t.TempDir()); code != 2 || !strings.HasPrefix(out, "mutate: ") {
+			t.Errorf("exit %d, output %q", code, out)
+		}
+	})
+	t.Run("given a request for help, when run, then half of the processors are the default", func(t *testing.T) {
+		_, out := command(t, "-h")
+		if want := "(default " + strconv.Itoa(defaultWorkers(runtime.NumCPU())) + ")"; !strings.Contains(out, want) {
+			t.Errorf("help %q lacks %q", out, want)
+		}
+	})
+}
+
+func TestDefaultWorkers(t *testing.T) {
+	for cpus, want := range map[int]int{1: 1, 2: 1, 4: 2, 10: 5} {
+		if got := defaultWorkers(cpus); got != want {
+			t.Errorf("defaultWorkers(%d) = %d, want %d", cpus, got, want)
+		}
+	}
+}
+
+func TestMutantSelection(t *testing.T) {
+	list := func(t *testing.T, src string) []mutant {
+		t.Helper()
+		found, err := mutants("p.go", []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	t.Run("given nested operators, when listed, then the mutants are in source order", func(t *testing.T) {
+		found := list(t, "package p\n\nfunc f(a int) bool { return a+a*a < a }\n")
+		var cols []int
+		for _, m := range found {
+			cols = append(cols, m.col)
+		}
+		if len(cols) != 3 || !slices.IsSorted(cols) {
+			t.Errorf("columns = %v", cols)
+		}
+	})
+	t.Run("given an import other than math/big, when listed, then method names stay", func(t *testing.T) {
+		if found := list(t, "package p\n\nimport \"time\"\n\nfunc f(t time.Time) { t.Add(0) }\n"); len(found) != 1 {
+			t.Errorf("mutants = %d, want that of the literal only", len(found))
+		}
+	})
+	t.Run("given boolean constants, when listed, then they are not shifted", func(t *testing.T) {
+		if found := list(t, "package p\n\nconst yes, no = true, false\n"); len(found) != 0 {
+			t.Errorf("mutants = %d", len(found))
+		}
+	})
 }
