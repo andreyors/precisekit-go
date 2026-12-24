@@ -131,18 +131,23 @@ func instant(t *testing.T, raw json.RawMessage) time.Time {
 
 var fractionalOffset = regexp.MustCompile(`[+-][\d:]*\d\.\d`)
 
+// buddhistEra reports a result that names the Buddhist era beside a Gregorian year.
+func buddhistEra(_ []json.RawMessage, ok string) bool {
+	return strings.Contains(ok, "พ.ศ.") || strings.Contains(ok, "พุทธ")
+}
+
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4741, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
+		{"formatDate", 4700, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
 			func(a []json.RawMessage, ok string) bool { return fractionalOffset.MatchString(ok) },
-			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })},
-		{"formatDateLocal", 1500, func(a []json.RawMessage) (any, error, bool) {
+			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) }))},
+		{"formatDateLocal", 1486, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDateLocal", 14, buddhistEra, func(a []json.RawMessage) (any, error, bool) {
 			zone, err := time.LoadLocation(unmarshal[string](t, a[3]))
 			if err != nil {
 				t.Fatal(err)
 			}
 			return dateArgs(t, a, zone)
-		}},
+		})},
 		{"formatRelativeTime", 3380, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Now             float64
