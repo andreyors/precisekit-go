@@ -293,7 +293,7 @@ are not machine-checked.
 | `locale/parse.go:119:107` | `+` → `-` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `money/amounts.go:104:30` | `1` → `2` | only the sign of the comparison is used |
 | `money/amounts.go:110:29` | `1` → `2` | only the sign of the comparison is used |
-| `money/interest.go:22:14` | `50` → `51` | a rate of 1e-51 takes the annuity, which agrees with the first order to the 60 significant digits of intermediate results |
+| `money/interest.go:22:14` | `50` → `51` | a rate of 1e-51 takes the exact interest, which agrees with the first order to the 60 significant digits of intermediate results |
 | `money/interest.go:88:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:92:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:95:10` | `0` → `1` | value returned beside an error |
@@ -304,14 +304,23 @@ are not machine-checked.
 | `money/interest.go:175:58` | `10` → `11` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:178:34` | `<` → `<=` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:178:36` | `0` → `1` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:254:21` | `<` → `<=` | a rate of 1e-50 takes the first order, which agrees with the annuity to the 60 significant digits of intermediate results |
-| `money/interest.go:318:32` | `+` → `-` | subtracting a rate exponent below -50 always takes the exact path, which gives the same payment as the shortcut |
-| `money/interest.go:318:49` | `>=` → `>` | at -3 the interest is below 0.01 x 1201 / 28800 of a cent, too little to reach the next half or whole cent, so both paths round alike |
-| `money/interest.go:318:53` | `3` → `4` | the exact path gives the same payment as the shortcut |
-| `money/interest.go:348:41` | `>=` → `>` | assigning an equal value changes nothing |
-| `money/interest.go:348:44` | `0` → `1` | assigning an equal value changes nothing |
-| `money/interest.go:350:25` | `<` → `<=` | assigning an equal value changes nothing |
-| `money/interest.go:350:27` | `0` → `1` | assigning an equal value changes nothing |
+| `money/interest.go:285:47` | `<` → `<=` | at -3 the interest is too little to reach the next half or whole cent, so the shortcut and the exact path round alike |
+| `money/interest.go:285:50` | `3` → `4` | one power of ten fewer takes the shortcut, and the exact path gives the same payment |
+| `money/interest.go:297:13` | `1` → `2` | more loans take the exact fraction, which is right for any loan |
+| `money/interest.go:297:30` | `1` → `2` | more loans take the exact fraction, which is right for any loan |
+| `money/interest.go:297:33` | `<=` → `<` | at equality a tie needs a monthly rate with denominator 1, which 60 digits compute exactly |
+| `money/interest.go:318:43` | `2` → `3` | the digits grow faster; the rounding is the same |
+| `money/interest.go:324:24` | `+` → `-` | payments of about 60 digits are refined further; only payments longer than the precision, which keep its error, differ |
+| `money/interest.go:324:32` | `>=` → `>` | a payment of exactly 61 digits is refined further; it is longer than the precision, which keeps its error |
+| `money/interest.go:328:40` | `1` → `2` | a wider error bound only takes more digits before the two ends agree |
+| `money/interest.go:328:63` | `8` → `9` | a wider error bound only takes more digits before the two ends agree |
+| `money/interest.go:328:64` | `-` → `+` | a bound that never lets the ends agree runs to the most digits, which gives the same rounding, only slower |
+| `money/interest.go:345:17` | `\|\|` → `&&` | agreeing ends are then not returned early; the most digits give the same rounding |
+| `money/interest.go:345:36` | `0` → `1` | the lower end is never above the upper one, so the loop runs to the most digits and rounds the same |
+| `money/interest.go:385:41` | `>=` → `>` | assigning an equal value changes nothing |
+| `money/interest.go:385:44` | `0` → `1` | assigning an equal value changes nothing |
+| `money/interest.go:387:25` | `<` → `<=` | assigning an equal value changes nothing |
+| `money/interest.go:387:27` | `0` → `1` | assigning an equal value changes nothing |
 | `money/options.go:58:67` | `>=` → `>` | U+0080 has no other case, so it matches no currency either way |
 | `money/options.go:68:10` | `0` → `1` | value returned beside an error |
 | `money/options.go:71:10` | `0` → `1` | value returned beside an error |
