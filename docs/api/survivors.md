@@ -101,22 +101,22 @@ are not machine-checked.
 | `decimal/arithmetic.go:122:18` | `1` → `2` | shortcut boundary: both paths give the same digits |
 | `decimal/arithmetic.go:124:10` | `<=` → `<` | shortcut boundary: both paths give the same digits |
 | `decimal/arithmetic.go:124:32` | `1` → `2` | shortcut boundary: both paths give the same digits |
-| `decimal/decimal.go:68:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:82:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:82:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:82:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:82:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:97:14` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:97:19` | `40` → `41` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:152:16` | `\|\|` → `&&` | a shift by zero is the identity |
-| `decimal/decimal.go:152:25` | `>=` → `>` | a shift by zero is the identity |
-| `decimal/decimal.go:152:28` | `0` → `1` | a shift by zero is the identity |
-| `decimal/decimal.go:179:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:181:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:191:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:200:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:215:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:215:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:72:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:101:14` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:101:19` | `40` → `41` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:156:16` | `\|\|` → `&&` | a shift by zero is the identity |
+| `decimal/decimal.go:156:25` | `>=` → `>` | a shift by zero is the identity |
+| `decimal/decimal.go:156:28` | `0` → `1` | a shift by zero is the identity |
+| `decimal/decimal.go:183:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:185:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:195:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:204:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:219:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:219:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
 | `decimal/divide.go:42:23` | `1` → `2` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:42:46` | `-` → `+` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:44:11` | `>` → `>=` | extra guard digits; the sticky remainder keeps rounding exact |
@@ -130,20 +130,20 @@ are not machine-checked.
 | `decimal/divide.go:205:35` | `64` → `65` | `strconv.ParseFloat` treats every bit size but 32 as 64 |
 | `decimal/divide.go:212:10` | `0` → `1` | value returned beside an error |
 | `decimal/divide.go:219:10` | `0` → `1` | value returned beside an error |
-| `decimal/divide.go:232:41` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
-| `decimal/divide.go:233:14` | `Add` → `Sub` | 4n−4 units still exceed the error of the cuts, under 2n; for n = 1 the added 2 covers the one cut |
-| `decimal/divide.go:233:42` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
-| `decimal/divide.go:238:35` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
-| `decimal/divide.go:238:58` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same; the last pass is at `MaxPowWidth` either way |
-| `decimal/divide.go:249:12` | `<=` → `<` | a drop of 0 removes no digit |
-| `decimal/divide.go:249:15` | `0` → `1` | a drop of 0 removes no digit |
-| `decimal/divide.go:261:39` | `<` → `<=` | the extra bit is 0 and nothing is squared |
-| `decimal/divide.go:300:21` | `-` → `+` | padding past the width only makes the units finer; the error bound is relative to the coefficient, so it still holds |
-| `decimal/divide.go:300:47` | `>` → `>=` | padding by no zeros is the identity |
-| `decimal/divide.go:300:49` | `0` → `1` | a coefficient one digit short keeps coarser units: a wider interval, rounded only once both bounds agree |
-| `decimal/divide.go:304:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
-| `decimal/divide.go:304:38` | `Add` → `Sub` | the padded coefficient makes the spread at least 4n+4 units, so 4n+2 still exceed the error of the cuts, under 2n |
-| `decimal/divide.go:304:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:233:41` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:234:14` | `Add` → `Sub` | 4n−4 units still exceed the error of the cuts, under 2n; for n = 1 the added 2 covers the one cut |
+| `decimal/divide.go:234:42` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:240:35` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:240:58` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same; the last pass is at the width limit either way |
+| `decimal/divide.go:251:12` | `<=` → `<` | a drop of 0 removes no digit |
+| `decimal/divide.go:251:15` | `0` → `1` | a drop of 0 removes no digit |
+| `decimal/divide.go:263:39` | `<` → `<=` | the extra bit is 0 and nothing is squared |
+| `decimal/divide.go:302:21` | `-` → `+` | padding past the width only makes the units finer; the error bound is relative to the coefficient, so it still holds |
+| `decimal/divide.go:302:47` | `>` → `>=` | padding by no zeros is the identity |
+| `decimal/divide.go:302:49` | `0` → `1` | a coefficient one digit short keeps coarser units: a wider interval, rounded only once both bounds agree |
+| `decimal/divide.go:306:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:306:38` | `Add` → `Sub` | the padded coefficient makes the spread at least 4n+4 units, so 4n+2 still exceed the error of the cuts, under 2n |
+| `decimal/divide.go:306:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
 | `decimal/gcd.go:43:20` | `0` → `1` | value returned beside an error |
 | `decimal/gcd.go:48:21` | `0` → `1` | value returned beside an error |
 | `decimal/text.go:48:44` | `1` → `2` | any negative precision means shortest form |
