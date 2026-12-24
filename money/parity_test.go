@@ -456,6 +456,14 @@ func amortize(args []json.RawMessage) (any, error, bool) {
 		return outside()
 	}
 	got, err := money.AmortizeLoan(in[0], in[1], months, o)
+	// Difference: the original takes a rate below 1e-50 for none, so a payment of exactly a
+	// half or whole unit is not rounded up as every rate above zero makes it.
+	if err == nil && !in[1].IsZero() && in[1].Exponent() < -50 {
+		free, ferr := money.AmortizeLoan(in[0], decimal.Decimal{}, months, o)
+		if ferr != nil || free.MonthlyPayment != got.MonthlyPayment {
+			return outside()
+		}
+	}
 	if err == nil {
 		err = parseErr
 	}
@@ -531,7 +539,7 @@ func TestParity(t *testing.T) {
 		"convertMoney":      {712, convert},
 		"formatMoney":       {2754, format},
 		"compoundInterest":  {735, compound},
-		"amortizeLoan":      {527, amortize},
+		"amortizeLoan":      {522, amortize},
 
 		"helper.toMinorUnits": {100, method((*money.Helper).ToMinorUnits)},
 		"helper.fromMinorUnits": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {

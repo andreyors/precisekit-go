@@ -252,7 +252,7 @@ func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode de
 	}
 	twelve := decimal.FromInt(12)
 	if rate.Exponent() < tinyRate {
-		payment, err := rounded(units, big.NewInt(int64(months)), &mode)
+		payment, err := tinyAnnuity(units, rate, months, mode)
 		return payment, func(balance *big.Int) (*big.Int, error) {
 			owed, err := decimal.New(balance, -digits)
 			if err != nil {
@@ -304,6 +304,24 @@ func annuity(units *big.Int, digits int, annualRate decimal.Decimal, months int,
 		return nil, err
 	}
 	return minorUnits(payment, digits, mode)
+}
+
+// tinyAnnuity is annuity for a rate below tinyRate, where 1 + rate cannot hold it. The
+// payment is units/months * (1 + (months+1)*rate/24) and terms far beyond the precision.
+func tinyAnnuity(units *big.Int, rate decimal.Decimal, months int, mode decimal.RoundingMode) (*big.Int, error) {
+	num, den := new(big.Int).Set(units), big.NewInt(int64(months))
+	// A smaller interest than this cannot reach the next half or whole unit, and leaving it
+	// out spares a huge power of ten.
+	if len(units.String())+rate.Exponent() >= -3 {
+		a, b := ratio(rate)
+		b.Mul(b, big.NewInt(24))
+		den.Mul(den, b)
+		num.Mul(num, b.Add(b, a.Mul(a, big.NewInt(int64(months+1)))))
+	}
+	// The exact payment is above num/den: a quarter of 1/den stands for what was left out,
+	// so that a whole or half unit rounds as above it.
+	num.Lsh(num, 2).Add(num, big.NewInt(1))
+	return rounded(num, den.Lsh(den, 2), &mode)
 }
 
 // schedule pays off a balance month by month.
