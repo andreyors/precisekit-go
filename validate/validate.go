@@ -3,6 +3,7 @@ package validate
 import (
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/andreyors/precisekit-go/internal/uni"
@@ -53,8 +54,11 @@ func length(s string) int {
 // IsURL reports whether s is an absolute URL with an allowed protocol and a host; a file URL
 // needs no host. Protocols are written with their colon. Without any argument "http:" and
 // "https:" are allowed; an empty, non-nil list allows nothing.
+//
+// A control character or a line break anywhere in s is refused, although URL parsing would
+// remove or encode it.
 func IsURL(s string, protocols ...string) bool {
-	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s {
+	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s || strings.ContainsFunc(s, breaksURL) {
 		return false
 	}
 	if protocols == nil {
@@ -63,6 +67,9 @@ func IsURL(s string, protocols ...string) bool {
 	u, ok := whatwg.Parse(s)
 	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file")
 }
+
+// breaksURL reports a control character or a line or paragraph separator.
+func breaksURL(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }
 
 // IsUUID reports whether s is an RFC 9562 UUID of version 1 to 8, in either case.
 func IsUUID(s string) bool {

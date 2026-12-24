@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/andreyors/precisekit-go/internal/fuzztest"
 )
@@ -127,10 +128,8 @@ func FuzzURL(f *testing.F) {
 			return
 		}
 		reached("raw accepted")
-		// URL parsing drops leading controls and every tab and line break.
-		cleaned := strings.TrimLeftFunc(raw, func(r rune) bool { return r <= ' ' })
-		scheme, _, _ := strings.Cut(strings.ToLower(strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(cleaned)), ":")
-		if scheme != "http" && scheme != "https" {
+		scheme, _, _ := strings.Cut(strings.ToLower(raw), ":")
+		if scheme != "http" && scheme != "https" || strings.ContainsFunc(raw, unicode.IsControl) {
 			t.Errorf("IsURL(%q) = true", raw)
 		}
 	})
