@@ -24,12 +24,14 @@ const (
 	// MaxBigBits bounds a *big.Int argument or result: its magnitude is below 2^MaxBigBits,
 	// which is about 7.4e299999.
 	MaxBigBits = 996_578
-	// MaxPowWidth is the most digits a rounded power is worked in. Only a power next to a tie
-	// between two results, by less than about 1e-100000 of its size, needs more.
+	// MaxPowWidth is the most digits a rounded power is worked in. A power too close to a tie
+	// between two results for the width it is allowed is refused.
 	MaxPowWidth = 100_000
 	// MaxPowWork bounds the width of a rounded power times the bit length of its exponent,
 	// one squaring each: from an exponent of 32 on, the width falls below MaxPowWidth. The
-	// first pass, a little over the precision, is made whatever the limit.
+	// first pass, a little over the precision, is made whatever the limit. At a high precision
+	// and an exponent of about 50 bits or more there may be no second pass, so even a power
+	// that is not very close to a tie can be refused.
 	MaxPowWork = 500_000
 )
 

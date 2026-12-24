@@ -214,5 +214,9 @@ func TestIPv6Compression(t *testing.T) {
 		if !ok || u.Host != "[1:0:2:3:4:5:6:7]" {
 			t.Errorf("Parse = %+v, %v; a single zero piece stays", u, ok)
 		}
+		u, ok = Parse("http://[1:0:0:2:3:4:5:6]/")
+		if !ok || u.Host != "[1::2:3:4:5:6]" {
+			t.Errorf("Parse = %+v, %v; a run of two is shortened", u, ok)
+		}
 	})
 }
