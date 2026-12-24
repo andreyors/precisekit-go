@@ -30,11 +30,18 @@ const (
 	// maxIndexGap limits how many empty elements one Set creates over all levels, because a
 	// Go slice, unlike a JavaScript array, allocates every element in between.
 	maxIndexGap = 1 << 16
-	// MaxRepeated limits how many differences and nested maps Diff visits again in pairs
-	// of maps that it has walked before.
-	MaxRepeated = 1 << 16
-	// MaxCopied limits how many entries Unflatten copies, over all levels, from maps that
-	// the input holds.
+	// MaxWork limits what one Diff or Flatten does, in units of one key or element looked
+	// at or one byte of path text built. Some hundred thousand values, or 150,000 differences,
+	// fit.
+	MaxWork = 1 << 24
+	// diffCost and flattenCost are the units of one map pair or difference, and of one
+	// flattened value, which each allocate.
+	diffCost    = 64
+	flattenCost = 16
+	// lookupCost is the units of one map key, which is hashed, sorted or both.
+	lookupCost = 4
+	// MaxCopied limits how many entries Unflatten copies again, over all levels, from maps
+	// that the input holds under more than one key.
 	MaxCopied = 1 << 16
 )
 
@@ -413,9 +420,83 @@ func number(v any) (n *big.Float, nan, ok bool) {
 // Equal compares deeply. Numbers of any Go type are one kind, as in JavaScript, and NaN
 // equals NaN; *big.Int stands for bigint and equals only another *big.Int.
 func Equal(a, b any) bool {
-	seen := map[[2]ident]bool{}
+	work := math.MaxInt
+	return equalWithin(a, b, &work)
+}
+
+// equalWithin is Equal that takes one unit of work for every value it compares, and more
+// for long text and for each pair of containers. It gives up, leaving work negative, when there is none left.
+func equalWithin(a, b any, work *int) bool {
+	var seen map[[2]ident]bool
+	// first reports that the two containers have not been compared before.
+	first := func(a, b any) bool {
+		pair := [2]ident{identOf(reflect.ValueOf(a)), identOf(reflect.ValueOf(b))}
+		if seen[pair] {
+			return false
+		}
+		if seen == nil {
+			seen = map[[2]ident]bool{}
+		}
+		seen[pair] = true
+		*work -= diffCost
+		return true
+	}
 	var equal func(a, b any) bool
 	equal = func(a, b any) bool {
+		if *work--; *work < 0 {
+			return false
+		}
+		// The types of decoded JSON and int are compared without allocating.
+		switch a := a.(type) {
+		case string:
+			if b, ok := b.(string); ok {
+				*work -= min(len(a), len(b)) / 64
+				return a == b
+			}
+		case bool:
+			if b, ok := b.(bool); ok {
+				return a == b
+			}
+		case int:
+			if b, ok := b.(int); ok {
+				return a == b
+			}
+		case float64:
+			if b, ok := b.(float64); ok {
+				return a == b || math.IsNaN(a) && math.IsNaN(b)
+			}
+		case []any:
+			if b, ok := b.([]any); ok {
+				if len(a) != len(b) {
+					return false
+				}
+				if !first(a, b) {
+					return true
+				}
+				for i := range a {
+					if !equal(a[i], b[i]) {
+						return false
+					}
+				}
+				return true
+			}
+		case map[string]any:
+			if b, ok := b.(map[string]any); ok {
+				if len(a) != len(b) {
+					return false
+				}
+				if !first(a, b) {
+					return true
+				}
+				for k, v := range a {
+					*work -= lookupCost + len(k)/64
+					if other, ok := b[k]; !ok || !equal(v, other) {
+						return false
+					}
+				}
+				return true
+			}
+		}
 		if x, xNaN, ok := number(a); ok {
 			y, yNaN, ok := number(b)
 			return ok && xNaN == yNaN && (xNaN || x.Cmp(y) == 0)
@@ -433,6 +514,7 @@ func Equal(a, b any) bool {
 		case *regexp.Regexp:
 			return a.String() == b.(*regexp.Regexp).String()
 		case *big.Int:
+			*work -= len(a.Bits())
 			return a.Cmp(b.(*big.Int)) == 0
 		}
 		switch x.Kind() {
@@ -440,11 +522,9 @@ func Equal(a, b any) bool {
 			if x.Len() != y.Len() {
 				return false
 			}
-			pair := [2]ident{identOf(x), identOf(y)}
-			if seen[pair] {
+			if !first(a, b) {
 				return true
 			}
-			seen[pair] = true
 			if x.Kind() == reflect.Slice {
 				for i := range x.Len() {
 					if !equal(x.Index(i).Interface(), y.Index(i).Interface()) {
@@ -507,7 +587,8 @@ type FlattenOptions struct {
 	Arrays bool
 }
 
-// Flatten turns nested maps into one map with joined keys. Unsafe keys are dropped.
+// Flatten turns nested maps into one map with joined keys. Unsafe keys are dropped. More
+// than MaxWork units, as long keys or widely shared maps need, is errs.ErrOutOfRange.
 func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
@@ -515,8 +596,19 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 	}
 	out := map[string]any{}
 	open := map[ident]bool{}
+	work := MaxWork
+	spend := func(units int) error {
+		if work -= units; work < 0 {
+			return fmt.Errorf("%w: flattening needs more than %d units of work", errs.ErrOutOfRange, MaxWork)
+		}
+		return nil
+	}
 	var visit func(node any, prefix string, depth int) error
-	put := func(value any, key string, depth int) error {
+	put := func(value any, prefix, name string, depth int) error {
+		if err := spend(flattenCost + len(prefix) + len(delimiter) + len(name)); err != nil {
+			return err
+		}
+		key := join(prefix, delimiter, name)
 		_, isMap := value.(map[string]any)
 		_, isList := value.([]any)
 		if depth < limit && (isMap || o.Arrays && isList) {
@@ -538,7 +630,7 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 				return nil
 			}
 			for i, value := range list {
-				if err := put(value, join(prefix, delimiter, strconv.Itoa(i)), depth); err != nil {
+				if err := put(value, prefix, strconv.Itoa(i), depth); err != nil {
 					return err
 				}
 			}
@@ -549,11 +641,14 @@ func Flatten(m map[string]any, o FlattenOptions) (map[string]any, error) {
 			out[prefix] = map[string]any{}
 			return nil
 		}
+		if err := spend(len(m)); err != nil {
+			return err
+		}
 		for _, k := range jsdata.Keys(m) {
 			if unsafeKey(k) {
 				continue
 			}
-			if err := put(m[k], join(prefix, delimiter, k), depth); err != nil {
+			if err := put(m[k], prefix, k, depth); err != nil {
 				return err
 			}
 		}
@@ -572,8 +667,8 @@ type UnflattenOptions struct {
 }
 
 // Unflatten rebuilds nested maps from joined keys. A map that the input holds as a value
-// is copied before another key writes into it; m is not changed. More than MaxCopied
-// copied entries is errs.ErrOutOfRange.
+// is copied before another key writes into it; m is not changed. The first copy of a map
+// is free; more than MaxCopied entries copied again is errs.ErrOutOfRange.
 func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
@@ -582,6 +677,8 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 	root := map[string]any{}
 	// The maps made here; only these are written into.
 	made := map[uintptr]bool{}
+	// The maps of the input that have been copied, and the entries copied from them again.
+	source := map[uintptr]bool{}
 	copied := 0
 	for _, full := range jsdata.Keys(m) {
 		parts := strings.Split(full, delimiter)
@@ -600,8 +697,15 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 				return nil, conflict
 			}
 			if next == nil || !made[reflect.ValueOf(next).Pointer()] {
-				if copied += len(next); copied > MaxCopied {
-					return nil, fmt.Errorf("%w: key %q needs more than %d entries copied from maps of the input", errs.ErrOutOfRange, full, MaxCopied)
+				if next != nil {
+					id := reflect.ValueOf(next).Pointer()
+					if source[id] {
+						copied += len(next)
+					}
+					if copied > MaxCopied {
+						return nil, fmt.Errorf("%w: key %q needs more than %d entries copied again from maps of the input", errs.ErrOutOfRange, full, MaxCopied)
+					}
+					source[id] = true
 				}
 				clone := make(map[string]any, len(next)+1)
 				maps.Copy(clone, next)
@@ -645,126 +749,123 @@ type DiffOptions struct {
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
 // down to MaxDepth; everything else with Equal. Unsafe keys are ignored. A change in a pair
 // of maps that several paths share is reported under each of them, a cycle once per path.
-// Each pair is compared once. Visiting its differences and nested maps again is limited to
-// MaxRepeated in all; past that, inputs that are not Equal give errs.ErrOutOfRange.
+// More than MaxWork units is errs.ErrOutOfRange.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
 	changes := []Change{}
-	// entry is a key of a pair of maps that differs or leads to two maps.
-	type entry struct {
-		key      string
-		kind     Kind
-		old, now any
-		nested   bool
+	work := MaxWork
+	exceeded := fmt.Errorf("%w: comparing needs more than %d units of work", errs.ErrOutOfRange, MaxWork)
+	spend := func(units int) error {
+		if work -= units; work < 0 {
+			return exceeded
+		}
+		return nil
 	}
-	// visit is what is known of a pair of maps after its first walk.
-	type visit struct {
-		open, clean bool
-		entries     []entry
+	type pair [2]uintptr
+	type at struct {
+		pair  pair
+		depth int
 	}
-	seen := map[[2]uintptr]*visit{}
-	// atLimit keeps the result of Equal for the pairs found at MaxDepth.
-	atLimit := map[[2]uintptr]bool{}
-	pairOf := func(left, right map[string]any) [2]uintptr {
-		return [2]uintptr{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
-	}
-	compare := func(left, right map[string]any) []entry {
-		var all []string
-		for k := range left {
-			if !unsafeKey(k) {
-				all = append(all, k)
+	// open holds the pairs on the current path; clean, those without a difference.
+	open, clean := map[pair]bool{}, map[at]bool{}
+	// walk reports whether it stopped at a pair that is on the current path.
+	var walk func(left, right map[string]any, prefix string, depth int) (bool, error)
+	walk = func(left, right map[string]any, prefix string, depth int) (bool, error) {
+		p := pair{reflect.ValueOf(left).Pointer(), reflect.ValueOf(right).Pointer()}
+		switch {
+		case p[0] == p[1], clean[at{p, depth}]:
+			return false, nil
+		case open[p]:
+			return true, nil
+		}
+		if err := spend(diffCost + lookupCost*(len(left)+len(right))); err != nil {
+			return false, err
+		}
+		// Only the keys that differ or lead to two maps are sorted and walked.
+		var keys []string
+		add := func(k string) error {
+			keys = append(keys, k)
+			return spend(diffCost + len(k))
+		}
+		for k, old := range left {
+			if unsafeKey(k) {
+				continue
+			}
+			work -= len(k) / 64
+			if now, ok := right[k]; ok {
+				oldMap, a := old.(map[string]any)
+				newMap, b := now.(map[string]any)
+				if a && b && depth < limit {
+					if reflect.ValueOf(oldMap).Pointer() == reflect.ValueOf(newMap).Pointer() {
+						continue
+					}
+				} else {
+					same := equalWithin(old, now, &work)
+					if work < 0 {
+						return false, exceeded
+					}
+					if same {
+						continue
+					}
+				}
+			}
+			if err := add(k); err != nil {
+				return false, err
 			}
 		}
 		for k := range right {
 			if _, ok := left[k]; !ok && !unsafeKey(k) {
-				all = append(all, k)
+				if err := add(k); err != nil {
+					return false, err
+				}
 			}
 		}
-		slices.SortFunc(all, jsdata.Compare)
-		var entries []entry
-		for _, k := range all {
+		slices.SortFunc(keys, jsdata.Compare)
+		open[p] = true
+		defer delete(open, p)
+		start, cycle := len(changes), false
+		path := func(key string) (string, error) {
+			if err := spend(len(prefix) + len(delimiter) + len(key)); err != nil {
+				return "", err
+			}
+			return join(prefix, delimiter, key), nil
+		}
+		for _, k := range keys {
 			old, inLeft := left[k]
 			now, inRight := right[k]
+			kind := Changed
 			switch {
 			case !inLeft:
-				entries = append(entries, entry{key: k, kind: Added, now: now})
+				kind = Added
 			case !inRight:
-				entries = append(entries, entry{key: k, kind: Removed, old: old})
-			default:
-				oldMap, a := old.(map[string]any)
-				newMap, b := now.(map[string]any)
-				if a && b {
-					if pair := pairOf(oldMap, newMap); pair[0] != pair[1] {
-						entries = append(entries, entry{key: k, kind: Changed, old: old, now: now, nested: true})
-					}
-				} else if !Equal(old, now) {
-					entries = append(entries, entry{key: k, kind: Changed, old: old, now: now})
-				}
+				kind = Removed
 			}
-		}
-		return entries
-	}
-	repeated := 0
-	// walk reports whether it stopped at a pair that is on the current path.
-	var walk func(left, right map[string]any, prefix string, depth int) (bool, error)
-	walk = func(left, right map[string]any, prefix string, depth int) (bool, error) {
-		pair := pairOf(left, right)
-		if pair[0] == pair[1] {
-			return false, nil
-		}
-		at, again := seen[pair]
-		switch {
-		case !again:
-			at = &visit{entries: compare(left, right)}
-			seen[pair] = at
-		case at.open:
-			return true, nil
-		case at.clean:
-			return false, nil
-		default:
-			if repeated += len(at.entries); repeated > MaxRepeated {
-				return false, fmt.Errorf("%w: maps shared by more than one path need more than %d repeated visits", errs.ErrOutOfRange, MaxRepeated)
+			name, err := path(k)
+			if err != nil {
+				return false, err
 			}
-		}
-		at.open = true
-		defer func() { at.open = false }()
-		start, cycle := len(changes), false
-		for _, e := range at.entries {
-			path := join(prefix, delimiter, e.key)
-			if e.nested {
-				oldMap, newMap := e.old.(map[string]any), e.now.(map[string]any)
-				if depth < limit {
-					cut, err := walk(oldMap, newMap, path, depth+1)
-					if err != nil {
-						return false, err
-					}
-					cycle = cycle || cut
-					continue
+			oldMap, a := old.(map[string]any)
+			newMap, b := now.(map[string]any)
+			if a && b && depth < limit {
+				cut, err := walk(oldMap, newMap, name, depth+1)
+				if err != nil {
+					return false, err
 				}
-				child := pairOf(oldMap, newMap)
-				same, known := atLimit[child]
-				if !known {
-					same = Equal(oldMap, newMap)
-					atLimit[child] = same
-				}
-				if same {
-					continue
-				}
+				cycle = cycle || cut
+				continue
 			}
-			changes = append(changes, Change{Path: path, Kind: e.kind, Before: e.old, After: e.now})
+			changes = append(changes, Change{Path: name, Kind: kind, Before: old, After: now})
 		}
 		// Nothing below differs, so later paths need not look.
-		at.clean = !cycle && len(changes) == start
+		if !cycle && len(changes) == start {
+			clean[at{p, depth}] = true
+		}
 		return cycle, nil
 	}
 	if _, err := walk(before, after, "", 0); err != nil {
-		// Equal inputs have no differences, however their maps are shared.
-		if Equal(before, after) {
-			return []Change{}, nil
-		}
 		return nil, err
 	}
 	return changes, nil

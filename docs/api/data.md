@@ -122,12 +122,12 @@ in `errs`, tested with `errors.Is`.
 - `uuid.NewV7`, `safeJsonStringify`, `serializeError` and the decimal sums: see above.
 - `csv.ParseRecords` returns at most `MaxCells` cells, rows times distinct header names
   (default `csv.DefaultMaxCells`, 500,000); upstream has no such limit.
-- `object.Diff` compares each pair of maps once and visits at most `object.MaxRepeated`
-  (65,536) differences and nested maps again in pairs that several paths share; past that,
-  inputs that are not `Equal` give `errs.ErrOutOfRange`, even if they differ only under
-  unsafe keys inside maps that hold each other.
-- `object.Unflatten` copies at most `object.MaxCopied` (65,536) entries from maps of the
-  input, then returns `errs.ErrOutOfRange`; upstream writes into them without copying.
+- `object.Diff` and `object.Flatten` stop at `object.MaxWork` (16,777,216 units: keys and
+  elements looked at, weighted by what they allocate, and bytes of path text) with
+  `errs.ErrOutOfRange`; some hundred thousand values or 150,000 differences fit. Upstream
+  has no such limit.
+- `object.Unflatten` copies a map of the input once for free; copying the same map again
+  under other keys is limited to `object.MaxCopied` (65,536) entries in all.
 - A CSV delimiter is one rune of the Basic Multilingual Plane.
 - A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
   or an empty delimiter cannot happen.

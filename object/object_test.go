@@ -543,23 +543,6 @@ func TestDiffWork(t *testing.T) {
 		old["__proto__"], now["__proto__"] = 1, 2
 		check(t, object{"a": old, "b": old}, object{"a": now, "b": now}, 0)
 	})
-	t.Run("given equal maps that all hold each other, then there is no change and no limit", func(t *testing.T) {
-		clique := func() object {
-			maps := make([]object, 12)
-			for i := range maps {
-				maps[i] = object{}
-			}
-			for i, m := range maps {
-				for j, other := range maps {
-					if i != j {
-						m[strconv.Itoa(j)] = other
-					}
-				}
-			}
-			return object{"a": maps[0]}
-		}
-		check(t, clique(), clique(), 0)
-	})
 }
 
 func TestUnflattenCopies(t *testing.T) {
