@@ -23,6 +23,11 @@ const (
 	maxLuhnLength = 128
 )
 
+// MaxPunycodeHost is the longest serialised host with an "xn--" label that IsURL accepts.
+// Checking such labels takes time that grows with the square of their length. A DNS name has
+// at most 253 bytes, and no Unicode host that URL parsing takes encodes to more than this.
+const MaxPunycodeHost = 1 << 16
+
 // IsEmail reports whether s looks like local@domain.tld. It is a pragmatic syntax check, not
 // RFC 5322, and cannot tell whether the mailbox exists. No label of the domain may end in a
 // hyphen.
@@ -56,7 +61,9 @@ func length(s string) int {
 // "https:" are allowed; an empty, non-nil list allows nothing.
 //
 // A control character or a line break anywhere in s is refused, although URL parsing would
-// remove or encode it.
+// remove or encode it. In an "http:", "https:", "ws:", "wss:", "ftp:" or "file:" URL every
+// "xn--" label of the host must be valid under UTS #46, and a host with such a label is at
+// most MaxPunycodeHost bytes.
 func IsURL(s string, protocols ...string) bool {
 	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s || strings.ContainsFunc(s, breaksURL) {
 		return false
@@ -65,7 +72,19 @@ func IsURL(s string, protocols ...string) bool {
 		protocols = []string{"http:", "https:"}
 	}
 	u, ok := whatwg.Parse(s)
-	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file")
+	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file") && validPunycode(u)
+}
+
+// validPunycode checks the "xn--" labels of a domain. The host of another scheme is opaque.
+func validPunycode(u *whatwg.URL) bool {
+	if !strings.HasPrefix(u.Host, "xn--") && !strings.Contains(u.Host, ".xn--") {
+		return true
+	}
+	switch u.Scheme {
+	case "http", "https", "ws", "wss", "ftp", "file":
+		return len(u.Host) <= MaxPunycodeHost && whatwg.ValidDomain(u.Host)
+	}
+	return true
 }
 
 // breaksURL reports a control character or a line or paragraph separator.

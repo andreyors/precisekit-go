@@ -153,3 +153,17 @@ func TestURLPunycode(t *testing.T) {
 		})
 	}
 }
+
+func TestPunycodeHostLimit(t *testing.T) {
+	const label = "xn--bcher-kva."
+	longest := "http://" + label + strings.Repeat("a", MaxPunycodeHost-len(label))
+	if !IsURL(longest) {
+		t.Error("a host of MaxPunycodeHost bytes is rejected")
+	}
+	if IsURL(longest + "a") {
+		t.Error("a host of MaxPunycodeHost+1 bytes is accepted")
+	}
+	if !IsURL("http://" + strings.Repeat("a", MaxPunycodeHost+1)) {
+		t.Error("a long host without xn-- labels is rejected")
+	}
+}
