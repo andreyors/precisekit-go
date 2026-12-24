@@ -28,8 +28,8 @@ const (
 const MaxPunycodeHost = 1 << 16
 
 // IsEmail reports whether s looks like local@domain.tld. It is a pragmatic syntax check, not
-// RFC 5322, and cannot tell whether the mailbox exists. No label of the domain may end in a
-// hyphen.
+// RFC 5322, and cannot tell whether the mailbox exists. No label of the domain may start or
+// end with a hyphen.
 func IsEmail(s string) bool {
 	local, domain, found := strings.Cut(s, "@")
 	if !found || length(s) > maxEmail || strings.Contains(domain, "@") || strings.ContainsFunc(s, uni.IsSpace) {
@@ -42,7 +42,7 @@ func IsEmail(s string) bool {
 	}
 	return length(local) <= maxLocalPart &&
 		!strings.HasPrefix(local, ".") && !strings.HasSuffix(local, ".") && !strings.Contains(local, "..") &&
-		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, "..") &&
+		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, ".-") && !strings.Contains(domain, "..") &&
 		!strings.HasSuffix(domain, "-") && !strings.Contains(domain, "-.")
 }
 

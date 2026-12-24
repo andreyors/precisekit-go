@@ -72,8 +72,7 @@ and the properties URL parsing needs, with tables generated from Unicode 17 by
 
 For you to decide; each is what the original does.
 
-1. `IsEmail` accepts a last label such as `c1` or two emoji, and an inner or last label that
-   starts with a hyphen (`a@b.-co`).
+1. `IsEmail` accepts a last label such as `c1` or two emoji.
 2. `IsURL` takes protocols with their colon, so `"http"` or `"HTTP:"` never matches.
 3. `Record` reports an unsafe schema key with an empty path, so the caller cannot tell which
    field it was.
@@ -81,7 +80,8 @@ For you to decide; each is what the original does.
 
 ## Fixed, differs from upstream
 
-1. `IsEmail` refuses a domain label that ends in a hyphen (`a@b-.co`, `a@b.co-`).
+1. `IsEmail` refuses a domain label that starts or ends with a hyphen (`a@b.-co`, `a@b-.co`,
+   `a@b.co-`).
 2. `IsURL` refuses a control character (C0, U+007F, C1) or a line or paragraph separator
    anywhere in the input, instead of letting URL parsing remove or encode it. Percent-encoded
    ones such as `%09` are still accepted.
