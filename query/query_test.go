@@ -95,11 +95,11 @@ func TestBuild(t *testing.T) {
 }
 
 func TestParseBrokenEscapes(t *testing.T) {
-	// Recorded in Node 26.15.1: URLSearchParams cuts characters to bytes on this path.
+	// A broken escape or bytes that are not UTF-8 must leave the literal characters.
 	for in, want := range map[string]string{
 		"a=%zz😀":       "%zz😀",
-		"a=%41%zz😀":    "A%zz=\x00",
-		"a=%FF\u0141":  "\ufffdA",
+		"a=%41%zz😀":    "A%zz😀",
+		"a=%FF\u0141":  "\ufffd\u0141",
 		"a=%4+1":       "%4 1",
 		"a=%4+1\u0141": "%4 1\u0141",
 		"a=\u0141+%41": "\u0141 A",
