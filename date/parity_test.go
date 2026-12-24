@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,10 +106,14 @@ func TestDurationParity(t *testing.T) {
 			"days": d.Days, "hours": d.Hours, "minutes": d.Minutes, "seconds": d.Seconds,
 		}, err, true
 	})
-	paritytest.Run(t, recording, "formatIsoDuration", 1569, func(a []json.RawMessage) (any, error, bool) {
-		got, err := durationArg(t, a[0]).Format()
-		return got, err, true
-	})
+	paritytest.Run(t, recording, "formatIsoDuration", 1404, leftOut(t, "a number written with an exponent", "formatIsoDuration", 165,
+		func(_ []json.RawMessage, ok string) bool {
+			return strings.Contains(ok, "e+") || strings.Contains(ok, "e-")
+		},
+		func(a []json.RawMessage) (any, error, bool) {
+			got, err := durationArg(t, a[0]).Format()
+			return got, err, true
+		}))
 }
 
 // leftOut names a bug of upstream that this port does not have. It leaves out the recorded
