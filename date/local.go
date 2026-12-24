@@ -389,14 +389,16 @@ func number(s string) int {
 // parseDay returns the day since 1970 that text names within year.
 func parseDay(text string, year int) (int, bool) {
 	m := isoDay.FindStringSubmatch(text)
-	if m == nil {
+	if m == nil || text == "-" {
 		return 0, false
 	}
 	leap := year%400 == 0 || (year%4 == 0 && year%100 != 0)
 	ordinal, month, day := number(m[1]), number(m[2]), number(m[3])
 	if m[4] != "" {
 		week, weekday := number(m[4]), number(m[5])
-		if week < 1 || week > 53 || weekday < 1 || weekday > 7 {
+		// 28 December is always in the last week of its year.
+		_, weeks := time.Date(year, time.December, 28, 0, 0, 0, 0, time.UTC).ISOWeek()
+		if week < 1 || week > weeks || weekday < 1 || weekday > 7 {
 			return 0, false
 		}
 		fourth := dayOf(year, 1, 4)
@@ -456,11 +458,10 @@ func parseClock(text string) (ms int64, more, ok bool) {
 		}
 	}
 	hours, minutes, seconds := whole[0], whole[1], whole[2]
-	ok = seconds < 60 && minutes < 60 && hours < 25
-	if hours == 24 {
-		ok = minutes == 0 && seconds == 0
-	}
-	return ms, rest > 0 || tail, ok
+	more = rest > 0 || tail
+	// 24:00 is the end of the day; nothing lies beyond it.
+	ok = seconds < 60 && minutes < 60 && (hours < 24 || ms == 24*3_600_000 && !more)
+	return ms, more, ok
 }
 
 // parseOffset returns the milliseconds to add to reach UTC. Text that is no offset counts as 0.
@@ -475,7 +476,7 @@ func parseOffset(text string) (int64, bool) {
 	if m[1] == "+" {
 		ms = -ms
 	}
-	return ms, minutes <= 59
+	return ms, hours <= 23 && minutes <= 59
 }
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.

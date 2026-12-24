@@ -3,6 +3,7 @@ package date
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -146,6 +147,19 @@ func floatRounding(a []json.RawMessage, _ string) bool {
 	return string(a[1]) == `"-007208T15:44:49.5340048+07"`
 }
 
+// impossible holds the recorded texts that upstream reads although what they name does not
+// exist: week 53 of a year of 52, an offset of 99 hours, and a date ending in "-".
+var impossible = []string{
+	"+001912W53T08:43:19", "+002077W53T1424:51+07:00", "-006674-W53-6", "-007277- -007277-W00-1",
+	"-007435W53T20,104", "1929W40T24,1073588-3", "1995W53T1102:10-3", "2026-01-01T10:30+99:00",
+	"2028-Z8", "2036W53T03:17.1-0930",
+}
+
+func namesNothing(a []json.RawMessage, _ string) bool {
+	var s string
+	return json.Unmarshal(a[1], &s) == nil && slices.Contains(impossible, s)
+}
+
 func TestParseISOParity(t *testing.T) {
 	call := func(a []json.RawMessage) (any, error, bool) {
 		got, err := ParseISO(text(t, a[1]), zone(t, text(t, a[0])))
@@ -154,6 +168,7 @@ func TestParseISOParity(t *testing.T) {
 		}
 		return stamp(got), nil, true
 	}
-	paritytest.Run(t, recording, "parseISO", 3065,
-		leftOut(t, "a millisecond lost to float rounding", "parseISO", 1, floatRounding, call))
+	paritytest.Run(t, recording, "parseISO", 3053,
+		leftOut(t, "a millisecond lost to float rounding", "parseISO", 1, floatRounding,
+			leftOut(t, "a text that names nothing", "parseISO", 12, namesNothing, call)))
 }
