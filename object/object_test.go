@@ -333,11 +333,13 @@ func TestMergeFlattenDiff(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a plain object inside the input, then unflatten writes into it, as upstream does", func(t *testing.T) {
-		inner := object{}
-		got, err := Unflatten(object{"a": inner, "a.b": 1}, UnflattenOptions{})
-		if err != nil || inner["b"] != 1 || !slices.Equal([]any{got["a"].(object)["b"]}, []any{1}) {
-			t.Fatalf("Unflatten = %v, %v; inner %v", got, err, inner)
+	t.Run("given a map inside the input, then unflatten leaves it as it was", func(t *testing.T) {
+		inner, deeper := object{}, object{"x": 0}
+		in := object{"a": inner, "a.b": 1, "c": object{"d": deeper}, "c.d.e": 2}
+		got, err := Unflatten(in, UnflattenOptions{})
+		want := object{"a": object{"b": 1}, "c": object{"d": object{"x": 0, "e": 2}}}
+		if err != nil || !reflect.DeepEqual(got, want) || len(inner) != 0 || len(deeper) != 1 || len(in["c"].(object)) != 1 {
+			t.Fatalf("Unflatten = %v, %v; input %v", got, err, in)
 		}
 	})
 }
