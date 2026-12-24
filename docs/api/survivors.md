@@ -90,15 +90,15 @@ are not machine-checked.
 | `date/local.go:450:73` | `1` → `2` | the pattern allows one separator in a field |
 | `date/local.go:460:20` | `>` → `>=` | at 18 digits what follows is empty |
 | `date/local.go:472:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
-| `date/local.go:490:10` | `0` -> `1` | value returned beside ok=false |
-| `date/local.go:503:31` | `1` → `2` | any negative count means all pieces |
-| `date/local.go:505:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:518:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
-| `date/local.go:522:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:533:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:540:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:547:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:574:35` | `0` → `1` | only the date fields of the base instant are replaced |
+| `date/local.go:486:10` | `0` -> `1` | value returned beside ok=false |
+| `date/local.go:499:31` | `1` → `2` | any negative count means all pieces |
+| `date/local.go:501:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:514:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
+| `date/local.go:518:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:529:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:536:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:543:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:570:35` | `0` → `1` | only the date fields of the base instant are replaced |
 | `decimal/arithmetic.go:34:9` | `0` → `1` | value returned beside an error |
 | `decimal/arithmetic.go:76:20` | `<` → `<=` | a zero sum has already returned |
 | `decimal/arithmetic.go:76:22` | `0` → `1` | a zero sum has already returned |
