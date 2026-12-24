@@ -100,3 +100,30 @@ func TestEmailHyphens(t *testing.T) {
 		})
 	}
 }
+
+func TestURLControls(t *testing.T) {
+	cases := []struct {
+		scenario string
+		got      bool
+		want     bool
+	}{
+		{"given a tab inside, then it is rejected", IsURL("https://exa\tmple.com"), false},
+		{"given a line feed inside, then it is rejected", IsURL("https://example.com/a\nb"), false},
+		{"given a carriage return in the scheme, then it is rejected", IsURL("ht\rtps://example.com"), false},
+		{"given a control before, then it is rejected", IsURL("\x1ahttps://example.com"), false},
+		{"given a control after, then it is rejected", IsURL("https://example.com\x00"), false},
+		{"given a delete character, then it is rejected", IsURL("https://example.com/\x7f"), false},
+		{"given a C1 control, then it is rejected", IsURL("https://example.com/\u0085"), false},
+		{"given a line separator, then it is rejected", IsURL("https://example.com/a\u2028b"), false},
+		{"given a paragraph separator, then it is rejected", IsURL("https://example.com/a\u2029b"), false},
+		{"given an encoded tab, then it is accepted", IsURL("https://example.com/%09"), true},
+		{"given a space in the path, then it is accepted", IsURL("https://example.com/a b"), true},
+	}
+	for _, c := range cases {
+		t.Run(c.scenario, func(t *testing.T) {
+			if c.got != c.want {
+				t.Errorf("got %v, want %v", c.got, c.want)
+			}
+		})
+	}
+}
