@@ -217,3 +217,12 @@ func TestDoubledPercent(t *testing.T) {
 		}
 	})
 }
+
+func TestFilenameReplacementIsLiteral(t *testing.T) {
+	for _, replacement := range []string{"$&", "$$", "$`", "$'", "a$&b"} {
+		got, err := SanitizeFilename("x:y", FilenameOptions{Replacement: &replacement})
+		if want := "x" + replacement + "y"; err != nil || got != want {
+			t.Errorf("%q: %q, %v; want %q", replacement, got, err, want)
+		}
+	}
+}
