@@ -72,17 +72,26 @@ and the properties URL parsing needs, with tables generated from Unicode 17 by
 
 For you to decide; each is what the original does.
 
-1. `IsEmail` accepts a domain label that ends in a hyphen (`a@b-.co`) and a last label such as
-   `c1` or two emoji.
-2. `IsURL` accepts a URL with tabs or line breaks inside it, or with control characters such
-   as U+001A around it, because URL parsing removes them.
-3. `IsURL` takes protocols with their colon, so `"http"` or `"HTTP:"` never matches.
-4. `IsValidLuhn` accepts leading and trailing separators (`- 0 0 -`).
-5. `Record` reports an unsafe schema key with an empty path, so the caller cannot tell which
+1. `IsEmail` accepts a last label such as `c1` or two emoji.
+2. `IsURL` takes protocols with their colon, so `"http"` or `"HTTP:"` never matches.
+3. `Record` reports an unsafe schema key with an empty path, so the caller cannot tell which
    field it was.
-6. `IsURL` accepts `xn--` labels that are not valid Punycode, such as `http://xn--a`, when the
-   whole domain is ASCII, because Node does not check them.
-7. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
+4. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
+
+## Fixed, differs from upstream
+
+1. `IsEmail` refuses a domain label that starts or ends with a hyphen (`a@b.-co`, `a@b-.co`,
+   `a@b.co-`).
+2. `IsURL` refuses a control character (C0, U+007F, C1) or a line or paragraph separator
+   anywhere in the input, instead of letting URL parsing remove or encode it. Percent-encoded
+   ones such as `%09` are still accepted.
+3. In an `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` URL, a host with an `xn--` label
+   must pass UTS #46 as a whole. `IsURL` refuses a broken label such as `http://xn--a`, and
+   also a host whose other labels break the Bidi rule beside a right-to-left one, such as
+   `http://1.xn--wgbh1c`, as its Unicode spelling already is. The host of another scheme is
+   opaque and is not read.
+4. `IsValidLuhn` takes one space or one hyphen between two digits and no other separator:
+   leading, trailing and doubled ones (`- 0 0 -`, `0  0`, `0 -0`) are refused.
 
 ## Accepted differences (need your approval)
 
@@ -97,6 +106,8 @@ For you to decide; each is what the original does.
    there is no `MISSING_ENTRY` code.
 5. A `normalize.Func` that panics is not caught: the panic reaches the caller of `Record` or
    `Array`. The original catches what a normalizer throws and reports it as an issue.
+6. `IsURL` refuses a host with an `xn--` label that is longer than `validate.MaxPunycodeHost`
+   (65536 bytes), because checking the label takes quadratic time. A DNS name has at most 253.
 
 ## Not covered
 

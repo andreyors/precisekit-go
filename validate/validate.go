@@ -3,6 +3,7 @@ package validate
 import (
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/andreyors/precisekit-go/internal/uni"
@@ -19,11 +20,17 @@ const (
 const (
 	minLuhnDigits = 2
 	maxLuhnDigits = 64
-	maxLuhnLength = 128
 )
 
+// MaxPunycodeHost is the longest serialised host with an "xn--" label that IsURL accepts.
+// Checking such labels takes time that grows with the square of their length. A DNS name has
+// at most 253 bytes, but a Unicode host that URL parsing takes can encode to more than this,
+// through characters such as U+3316 that map to several, and IsURL then refuses it.
+const MaxPunycodeHost = 1 << 16
+
 // IsEmail reports whether s looks like local@domain.tld. It is a pragmatic syntax check, not
-// RFC 5322, and cannot tell whether the mailbox exists.
+// RFC 5322, and cannot tell whether the mailbox exists. No label of the domain may start or
+// end with a hyphen.
 func IsEmail(s string) bool {
 	local, domain, found := strings.Cut(s, "@")
 	if !found || length(s) > maxEmail || strings.Contains(domain, "@") || strings.ContainsFunc(s, uni.IsSpace) {
@@ -36,7 +43,8 @@ func IsEmail(s string) bool {
 	}
 	return length(local) <= maxLocalPart &&
 		!strings.HasPrefix(local, ".") && !strings.HasSuffix(local, ".") && !strings.Contains(local, "..") &&
-		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, "..")
+		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, ".-") && !strings.Contains(domain, "..") &&
+		!strings.HasSuffix(domain, "-") && !strings.Contains(domain, "-.")
 }
 
 // length counts the UTF-16 code units of s.
@@ -51,16 +59,36 @@ func length(s string) int {
 // IsURL reports whether s is an absolute URL with an allowed protocol and a host; a file URL
 // needs no host. Protocols are written with their colon. Without any argument "http:" and
 // "https:" are allowed; an empty, non-nil list allows nothing.
+//
+// A control character or a line break anywhere in s is refused, although URL parsing would
+// remove or encode it. In an "http:", "https:", "ws:", "wss:", "ftp:" or "file:" URL every
+// host with an "xn--" label must be valid under UTS #46 as a whole, the Bidi rule on its
+// other labels included, and at most MaxPunycodeHost bytes.
 func IsURL(s string, protocols ...string) bool {
-	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s {
+	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s || strings.ContainsFunc(s, breaksURL) {
 		return false
 	}
 	if protocols == nil {
 		protocols = []string{"http:", "https:"}
 	}
 	u, ok := whatwg.Parse(s)
-	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file")
+	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file") && validPunycode(u)
 }
+
+// validPunycode checks the "xn--" labels of a domain. The host of another scheme is opaque.
+func validPunycode(u *whatwg.URL) bool {
+	if !strings.HasPrefix(u.Host, "xn--") && !strings.Contains(u.Host, ".xn--") {
+		return true
+	}
+	switch u.Scheme {
+	case "http", "https", "ws", "wss", "ftp", "file":
+		return len(u.Host) <= MaxPunycodeHost && whatwg.ValidDomain(u.Host)
+	}
+	return true
+}
+
+// breaksURL reports a control character or a line or paragraph separator.
+func breaksURL(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }
 
 // IsUUID reports whether s is an RFC 9562 UUID of version 1 to 8, in either case.
 func IsUUID(s string) bool {
@@ -104,15 +132,12 @@ func version(s string) (int, bool) {
 }
 
 // IsValidLuhn reports whether s is a number with a valid Luhn check digit: 2 to 64 ASCII
-// digits, which spaces and hyphens may separate, in at most 128 characters.
+// digits, where one space or one hyphen may stand between two digits.
 func IsValidLuhn(s string) bool {
-	if len(s) > maxLuhnLength {
-		return false
-	}
-	digits, sum, double := 0, 0, false
+	digits, sum, double, separated := 0, 0, false, false
 	for i := len(s) - 1; i >= 0; i-- {
 		switch c := s[i]; {
-		case c >= '0' && c <= '9':
+		case c >= '0' && c <= '9' && digits < maxLuhnDigits:
 			digit := int(c - '0')
 			if double {
 				digit *= 2
@@ -120,10 +145,12 @@ func IsValidLuhn(s string) bool {
 					digit -= 9
 				}
 			}
-			digits, sum, double = digits+1, sum+digit, !double
-		case c != ' ' && c != '-':
+			digits, sum, double, separated = digits+1, sum+digit, !double, false
+		case (c == ' ' || c == '-') && digits > 0 && !separated:
+			separated = true
+		default:
 			return false
 		}
 	}
-	return digits >= minLuhnDigits && digits <= maxLuhnDigits && sum%10 == 0
+	return !separated && digits >= minLuhnDigits && sum%10 == 0
 }

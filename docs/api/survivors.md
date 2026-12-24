@@ -189,10 +189,10 @@ are not machine-checked.
 | `internal/whatwg/host.go:161:41` | `16` → `17` | the input length already bounds the value |
 | `internal/whatwg/host.go:191:16` | `<` → `<=` | the inner loop guards the index; no extra run can be longer |
 | `internal/whatwg/host.go:191:18` | `8` → `9` | the inner loop guards the index; no extra run can be longer |
-| `internal/whatwg/idna.go:59:11` | `>=` → `>` | a UTF-8 string with non-ASCII text has a lead byte above 0x80 |
-| `internal/whatwg/idna.go:81:30` | `0` → `1` | a label starting with a mark or transparent character is refused anyway |
-| `internal/whatwg/idna.go:96:8` | `>=` → `>` | a label starting with a mark or transparent character is refused anyway |
-| `internal/whatwg/idna.go:96:11` | `0` → `1` | a label starting with a mark or transparent character is refused anyway |
+| `internal/whatwg/idna.go:67:11` | `>=` → `>` | a UTF-8 string with non-ASCII text has a lead byte above 0x80 |
+| `internal/whatwg/idna.go:89:30` | `0` → `1` | a label starting with a mark or transparent character is refused anyway |
+| `internal/whatwg/idna.go:104:8` | `>=` → `>` | a label starting with a mark or transparent character is refused anyway |
+| `internal/whatwg/idna.go:104:11` | `0` → `1` | a label starting with a mark or transparent character is refused anyway |
 | `internal/whatwg/punycode.go:14:26` | `72` → `73` | the first threshold clamps to the same value |
 | `jsonsafe/jsonsafe.go:113:42` | `64` → `65` | bit size 65 acts as 64 |
 | `jsonsafe/jsonsafe.go:167:11` | `1` → `2` | only the sign of a comparator is used |
@@ -404,10 +404,10 @@ are not machine-checked.
 | `timezone/timezone.go:273:38` | `2` → `3` | no zone has two transitions inside the widened window |
 | `timing/debounce.go:96:14` | `++` → `--` | the generation only needs to change |
 | `timing/wait.go:49:28` | `1` → `2` | capacity or size hint |
-| `validate/validate.go:81:10` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:87:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:91:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:95:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:99:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:119:14` | `>` → `>=` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
-| `validate/validate.go:123:39` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
+| `validate/validate.go:108:10` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:114:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:118:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:122:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:126:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:143:14` | `>` → `>=` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
+| `validate/validate.go:147:50` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
