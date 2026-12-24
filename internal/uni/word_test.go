@@ -64,3 +64,12 @@ func TestWordConformance(t *testing.T) {
 		}
 	})
 }
+
+func TestMarkAfterTwoHebrewLetters(t *testing.T) {
+	t.Run("given two Hebrew letters and a point, when split, then they are one word", func(t *testing.T) {
+		got, like := words("\u05d0\u05d1\u05b0")
+		if !slices.Equal(got, []string{"\u05d0\u05d1\u05b0"}) || !slices.Equal(like, []bool{true}) {
+			t.Errorf("got %+q %v", got, like)
+		}
+	})
+}

@@ -65,3 +65,14 @@ func TestFloat(t *testing.T) {
 		}
 	})
 }
+
+func TestFloatPaddedTie(t *testing.T) {
+	t.Run("given a tie padded with zeros to the longest exact length, when read, then it rounds to even", func(t *testing.T) {
+		const tie = "9007199254740993" // 2^53+1, halfway between two float64 values
+		pad := 799 - len(tie)
+		got, err := Float(tie+strings.Repeat("0", pad), -pad)
+		if err != nil || got != 1<<53 {
+			t.Errorf("Float = %v, %v; want 2^53", got, err)
+		}
+	})
+}

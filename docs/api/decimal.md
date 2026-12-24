@@ -68,7 +68,7 @@ original does.
 | `toString`, `safeToString` | skipped: `fmt`, `strconv`, `encoding/json` |
 | `toBoolean`, `safeToBoolean` | skipped: `strconv.ParseBool` or a comparison. `ParseBool` accepts other spellings (`t`, `F`, `TRUE`) |
 | `toArray` | skipped: a slice literal |
-| `safeToCalendarDate` | skipped here: it validates a date, so it belongs to the dates slice |
+| `safeToCalendarDate` | replaced: `date.IsValidCalendarDate`, then use the string |
 
 ## utils
 

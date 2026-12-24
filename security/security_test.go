@@ -206,3 +206,14 @@ func TestCharacterBoundaries(t *testing.T) {
 		}
 	})
 }
+
+func TestDoubledPercent(t *testing.T) {
+	// A later check also refuses such a URL, so the scan is tested on its own.
+	t.Run("given a percent sign before an encoded slash, when scanned, then the escape is found", func(t *testing.T) {
+		for _, s := range []string{"/%%2f", "%%2f"} {
+			if !ambiguousEscape(s) {
+				t.Errorf("ambiguousEscape(%q) = false", s)
+			}
+		}
+	})
+}
