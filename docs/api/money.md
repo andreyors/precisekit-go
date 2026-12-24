@@ -52,9 +52,11 @@ fixed-scale strings, as in the original.
 
 - A currency code takes ASCII letters only. The original upper-cases by the full Unicode
   rules, so it accepts `"ßp"` as `SSP` and `"uſd"` as `USD`; here such a code is unsupported.
-- Below a rate of `1e-50`, `amortizeLoan` took the monthly payment of a free loan, so a
-  payment of exactly a half or whole minor unit was not rounded up, and a principal of more
-  than 50 digits got none of its interest in the payment. `AmortizeLoan` rounds the annuity.
+- At a small rate `amortizeLoan` lost the rate's digits. Below `1e-50` it took the monthly
+  payment of a free loan, so a payment of exactly a half or whole minor unit was not rounded
+  up. From `1e-50` up it subtracted two close powers: 50,000,000 USD at `1e-50` repaid in
+  one month gave a payment of `50000000.20`. `AmortizeLoan` rounds the annuity, worked out
+  to 60 significant digits.
 
 ## Approved differences: size limits
 
@@ -63,13 +65,15 @@ The original is bounded only by what a decimal holds. Here a larger input is
 
 | Limit | Value | Applies to |
 |---|---|---|
-| `money.MaxAmountDigits` | 1000 digits of minor units (998 before the point in USD) | the principal of `AmortizeLoan`, the amount of `Allocate` |
+| `money.MaxAmountDigits` | 1000 digits of minor units (998 before the point in USD) | the principal of `AmortizeLoan`, the amount of `Allocate`, each amount of `Sum`, `Min` and `Max` |
+| `money.MaxAmounts` | 10,000 | the amounts of `Sum`, `Min` and `Max` |
 | `money.MaxRateDigits` | 1000 significant digits | the rate of `AmortizeLoan`; its size is still an `errs.ErrOverflow` as above |
 | `money.MaxRatios` | 10,000 | the ratios of `Allocate` |
 | `money.MaxRatioDigits` | 1000 digits from the leading digit of the largest ratio to the lowest digit of any | the ratios of `Allocate`; zeros do not count |
 
 The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 months),
-0.71 s and 87 MB for `Allocate` (10,000 ratios).
+0.71 s and 87 MB for `Allocate` (10,000 ratios), 0.39 s and 97 MB for `Sum`, `Min` and `Max`
+(10,000 amounts).
 
 ## Accepted differences (need your approval)
 
@@ -90,10 +94,10 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
 ## Parity
 
 `scripts/record/money.mjs` records the original into `money/testdata/parity/money.jsonl`:
-22188 calls in 48 groups are compared and 87 are skipped: 58 because Go's types cannot
+22165 calls in 48 groups are compared and 110 are skipped: 58 because Go's types cannot
 express them (non-integer `parts`, `months` or `compoundsPerYear`, minor units that are not
-integer text, options of the wrong type, the locales `""` and unknown ones) and 29 for the
-approved differences above (21 currency codes, 5 tiny rates, 3 size limits).
+integer text, options of the wrong type, the locales `""` and unknown ones) and 52 for the
+approved differences above (21 currency codes, 22 small rates, 9 size limits).
 
 ## Not covered
 
