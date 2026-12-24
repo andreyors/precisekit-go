@@ -98,18 +98,23 @@ original does.
 
 For you to decide.
 
-1. `toNumber("1e-400")` returns 0 without an error; `safeToNumber` rejects the same text.
-2. `randomInt` counts the range in float64, so a range of 2^53+1 integers is accepted and
-   never yields the upper bound.
-3. A power with a negative exponent that is truncated to working digits can round the wrong
-   way when the result is very close to a tie: `Pow(base, -2, 41)` with `1/base²` about
-   1e-999 above `2.00…05` returns 2. At precision 40 the same case rounds up.
-4. A negative power whose positive power underflows gives 0 instead of an error.
-5. `gcd` and `lcm` report a too-large fractional argument as a bad argument value, not as an
+1. `gcd` and `lcm` report a too-large fractional argument as a bad argument value, not as an
    overflow.
-6. A power's exponent is read as a float64 before its parity is tested. An odd exponent above
-   2^53 counts as even, so a negative base gives the wrong sign:
-   `Power(-1.0000000000000001, 9007199254740993, 10)` returns a positive 2.46137448.
+
+## Fixed, differs from upstream
+
+1. `toNumber("1e-400")` returned 0 without an error. `ToNumber` returns `errs.ErrUnderflow`
+   for a non-zero value that a float64 holds as zero.
+2. `randomInt` accepted a range of 2^53+1 integers and never yielded the upper bound.
+   `RandomInt` returns `errs.ErrOutOfRange` for more than 2^53 integers.
+3. A truncated power with a negative exponent could round the wrong way when the result was
+   very close to a tie. The working width now grows until the rounding is certain, up to the
+   limit in difference 8.
+4. A negative power whose positive power underflows gave 0. `Decimal.Pow` and
+   `numeric.Power` return `errs.ErrOverflow`, also where the original's `power` reported an
+   underflow (`0.1` to `-300001`).
+5. A power's exponent was read as a float64, so an odd exponent above 2^53 counted as even
+   and the result was that of a neighbouring exponent. Every digit of the exponent counts.
 
 ## Differences that need your approval
 
@@ -136,13 +141,18 @@ For you to decide.
 7. **Overflow while rounding a power.** When rounding carries a power past the magnitude
    limit (300001 nines and `.5`, exponent 1, precision 5), the original loses the infinity and
    reports `ERR_UNDERFLOW`. Go returns `errs.ErrOverflow`.
+8. **Power working width limit.** A rounded power is worked in at most
+   `decimal.MaxPowWidth` (100,000) digits. One closer to a tie than that can decide, by less
+   than about 1e-100000 of its size, is `errs.ErrPrecisionLoss`. The original returns a
+   result that may be rounded the wrong way.
 
 ## Not covered
 
 - Parity replays recorded calls only. Calls the Go API cannot express are not compared:
   other JavaScript types (for example numbers passed to the string conversions), fractional
   or non-number options, and the cases in differences 1, 2 and 5. Each parity test pins how
-  many calls it compares.
+  many calls it compares. Recorded calls that pin a fixed
+  bug are left out by a named rule and counted.
 - Kind dispatch is imitated by the test harness (`internal/numarg`), not by the library.
 - Fuzzing ran each target for 60 seconds. It does not reach values near the 1e±300000
   limits or precisions near 10,000; scenario tests cover chosen points there.
