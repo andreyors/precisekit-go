@@ -304,3 +304,17 @@ func TestExactPowerEstimateEdges(t *testing.T) {
 		})
 	}
 }
+
+func TestMutationPowWidth(t *testing.T) {
+	t.Run("given the documented width limit, when read, then it is 100000 digits", func(t *testing.T) {
+		if decimal.MaxPowWidth != 100_000 {
+			t.Errorf("MaxPowWidth = %d", decimal.MaxPowWidth)
+		}
+	})
+	t.Run("given a base that cuts down to one digit, when its reciprocal is rounded, then the bound stays above it", func(t *testing.T) {
+		got, err := dec(t, "2."+strings.Repeat("0", 40)+"1").Pow(decimal.FromInt(-1), 5)
+		if err != nil || got.String() != "0.5" {
+			t.Errorf("Pow = %v, %v; want 0.5", got, err)
+		}
+	})
+}
