@@ -305,9 +305,9 @@ are not machine-checked.
 | `money/interest.go:178:34` | `<` → `<=` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:178:36` | `0` → `1` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:254:21` | `<` → `<=` | a rate of 1e-50 takes the first order, which agrees with the annuity to the 60 significant digits of intermediate results |
-| `money/interest.go:318:24` | `+` → `-` | subtracting a rate exponent below -50 always takes the exact path, which gives the same payment as the shortcut |
-| `money/interest.go:318:41` | `>=` → `>` | at -3 the interest is below 0.01 x 1201 / 28800 of a cent, too little to reach the next half or whole cent, so both paths round alike |
-| `money/interest.go:318:45` | `3` → `4` | the exact path gives the same payment as the shortcut |
+| `money/interest.go:318:32` | `+` → `-` | subtracting a rate exponent below -50 always takes the exact path, which gives the same payment as the shortcut |
+| `money/interest.go:318:49` | `>=` → `>` | at -3 the interest is below 0.01 x 1201 / 28800 of a cent, too little to reach the next half or whole cent, so both paths round alike |
+| `money/interest.go:318:53` | `3` → `4` | the exact path gives the same payment as the shortcut |
 | `money/interest.go:348:41` | `>=` → `>` | assigning an equal value changes nothing |
 | `money/interest.go:348:44` | `0` → `1` | assigning an equal value changes nothing |
 | `money/interest.go:350:25` | `<` → `<=` | assigning an equal value changes nothing |
