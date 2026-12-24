@@ -412,4 +412,4 @@ are not machine-checked.
 | `validate/validate.go:122:12` | `0` → `1` | value returned beside ok=false |
 | `validate/validate.go:126:12` | `0` → `1` | value returned beside ok=false |
 | `validate/validate.go:143:14` | `>` → `>=` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
-| `validate/validate.go:147:39` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
+| `validate/validate.go:147:50` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |

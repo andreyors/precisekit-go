@@ -85,9 +85,11 @@ For you to decide; each is what the original does.
 2. `IsURL` refuses a control character (C0, U+007F, C1) or a line or paragraph separator
    anywhere in the input, instead of letting URL parsing remove or encode it. Percent-encoded
    ones such as `%09` are still accepted.
-3. `IsURL` refuses an `xn--` label that UTS #46 does not allow, such as `http://xn--a`, in the
-   host of an `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` URL. The host of another
-   scheme is opaque and is not read.
+3. In an `http:`, `https:`, `ws:`, `wss:`, `ftp:` or `file:` URL, a host with an `xn--` label
+   must pass UTS #46 as a whole. `IsURL` refuses a broken label such as `http://xn--a`, and
+   also a host whose other labels break the Bidi rule beside a right-to-left one, such as
+   `http://1.xn--wgbh1c`, as its Unicode spelling already is. The host of another scheme is
+   opaque and is not read.
 4. `IsValidLuhn` takes one space or one hyphen between two digits and no other separator:
    leading, trailing and doubled ones (`- 0 0 -`, `0  0`, `0 -0`) are refused.
 

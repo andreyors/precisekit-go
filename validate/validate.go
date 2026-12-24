@@ -24,7 +24,8 @@ const (
 
 // MaxPunycodeHost is the longest serialised host with an "xn--" label that IsURL accepts.
 // Checking such labels takes time that grows with the square of their length. A DNS name has
-// at most 253 bytes, and no Unicode host that URL parsing takes encodes to more than this.
+// at most 253 bytes, but a Unicode host that URL parsing takes can encode to more than this,
+// through characters such as U+3316 that map to several, and IsURL then refuses it.
 const MaxPunycodeHost = 1 << 16
 
 // IsEmail reports whether s looks like local@domain.tld. It is a pragmatic syntax check, not
@@ -61,8 +62,8 @@ func length(s string) int {
 //
 // A control character or a line break anywhere in s is refused, although URL parsing would
 // remove or encode it. In an "http:", "https:", "ws:", "wss:", "ftp:" or "file:" URL every
-// "xn--" label of the host must be valid under UTS #46, and a host with such a label is at
-// most MaxPunycodeHost bytes.
+// host with an "xn--" label must be valid under UTS #46 as a whole, the Bidi rule on its
+// other labels included, and at most MaxPunycodeHost bytes.
 func IsURL(s string, protocols ...string) bool {
 	if s == "" || strings.TrimFunc(s, uni.IsSpace) != s || strings.ContainsFunc(s, breaksURL) {
 		return false
