@@ -127,3 +127,29 @@ func TestURLControls(t *testing.T) {
 		})
 	}
 }
+
+func TestURLPunycode(t *testing.T) {
+	cases := []struct {
+		scenario string
+		got      bool
+		want     bool
+	}{
+		{"given an xn-- label that does not decode, then it is rejected", IsURL("http://xn--a"), false},
+		{"given an empty xn-- label, then it is rejected", IsURL("http://xn--"), false},
+		{"given a broken inner label, then it is rejected", IsURL("https://a.xn--a.com"), false},
+		{"given an upper-case prefix, then it is rejected", IsURL("http://XN--A"), false},
+		{"given an encoded prefix, then it is rejected", IsURL("http://%78n--a"), false},
+		{"given a label of ASCII only, then it is rejected", IsURL("http://xn--abc-"), false},
+		{"given a broken file host, then it is rejected", IsURL("file://xn--a/p", "file:"), false},
+		{"given valid Punycode, then it is accepted", IsURL("https://xn--bcher-kva.de"), true},
+		{"given an opaque host, then its labels are not read", IsURL("foo://xn--a", "foo:"), true},
+		{"given xn--a outside the host, then it is accepted", IsURL("https://xn--a@example.com/xn--a"), true},
+	}
+	for _, c := range cases {
+		t.Run(c.scenario, func(t *testing.T) {
+			if c.got != c.want {
+				t.Errorf("got %v, want %v", c.got, c.want)
+			}
+		})
+	}
+}
