@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -504,4 +505,93 @@ func TestSetGapBudget(t *testing.T) {
 			t.Errorf("100 levels: %v", err)
 		}
 	})
+}
+
+// allocated is how many bytes fn allocates.
+func allocated(fn func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	fn()
+	runtime.ReadMemStats(&after)
+	return after.TotalAlloc - before.TotalAlloc
+}
+
+// numbered is a map of n keys, each holding value.
+func numbered(n int, value any) object {
+	m := object{}
+	for i := range n {
+		m[strconv.Itoa(i)] = value
+	}
+	return m
+}
+
+func TestDiffWork(t *testing.T) {
+	check := func(t *testing.T, before, after object, changes int) {
+		t.Helper()
+		var got []Change
+		var err error
+		bytes := allocated(func() { got, err = Diff(before, after, DiffOptions{}) })
+		if err != nil || len(got) != changes {
+			t.Fatalf("Diff = %d changes, %v; want %d", len(got), err, changes)
+		}
+		if bytes > 50<<20 {
+			t.Errorf("Diff allocated %d MB", bytes>>20)
+		}
+	}
+	t.Run("given an equal list beside a change in a shared pair, then it is compared once", func(t *testing.T) {
+		list := func() []any { return slices.Repeat([]any{1}, 1000) }
+		p, q := object{"l": list(), "x": 1}, object{"l": list(), "x": 2}
+		check(t, numbered(3000, p), numbered(3000, q), 3000)
+	})
+	t.Run("given many shared pairs over one large map, then it is compared once", func(t *testing.T) {
+		big, same := numbered(1000, 1), numbered(1000, 1)
+		before, after := object{}, object{}
+		for i := range 1000 {
+			p, q := object{"b": big}, object{"b": same}
+			for _, k := range []string{"a" + strconv.Itoa(i), "c" + strconv.Itoa(i)} {
+				before[k], after[k] = p, q
+			}
+		}
+		check(t, before, after, 0)
+	})
+	t.Run("given shared maps that differ under unsafe keys only, then there is no change and no limit", func(t *testing.T) {
+		old, now := numbered(70000, 1), numbered(70000, 1)
+		old["__proto__"], now["__proto__"] = 1, 2
+		check(t, object{"a": old, "b": old}, object{"a": now, "b": now}, 0)
+	})
+	t.Run("given equal maps that all hold each other, then there is no change and no limit", func(t *testing.T) {
+		clique := func() object {
+			maps := make([]object, 12)
+			for i := range maps {
+				maps[i] = object{}
+			}
+			for i, m := range maps {
+				for j, other := range maps {
+					if i != j {
+						m[strconv.Itoa(j)] = other
+					}
+				}
+			}
+			return object{"a": maps[0]}
+		}
+		check(t, clique(), clique(), 0)
+	})
+}
+
+func TestUnflattenCopies(t *testing.T) {
+	// into returns keys that hold one map of size entries and write into each of them.
+	into := func(maps, size int) object {
+		big, in := numbered(size, 1), object{}
+		for i := range maps {
+			key := "p" + strconv.Itoa(i)
+			in[key], in[key+".x"] = big, 1
+		}
+		return in
+	}
+	if got, err := Unflatten(into(64, 1024), UnflattenOptions{}); err != nil || len(got) != 64 {
+		t.Errorf("at the limit: %d, %v", len(got), err)
+	}
+	if _, err := Unflatten(into(65, 1024), UnflattenOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+		t.Errorf("past the limit: %v", err)
+	}
 }
