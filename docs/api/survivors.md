@@ -57,43 +57,47 @@ are not machine-checked.
 | `date/duration.go:74:72` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/duration.go:74:76` | `64` → `65` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/duration.go:87:13` | `++` → `--` | the counter or index is only compared with its start value |
-| `date/duration.go:102:11` | `1` → `2` | the counter or index is only compared with its start value |
-| `date/duration.go:141:42` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
-| `date/duration.go:143:68` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
-| `date/duration.go:146:7` | `>` → `>=` | the exponent is never 0 in the scientific branch |
-| `date/duration.go:146:9` | `0` → `1` | the exponent is never 0 in the scientific branch |
+| `date/duration.go:103:11` | `1` → `2` | the counter or index is only compared with its start value |
+| `date/duration.go:134:50` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
 | `date/local.go:32:38` | `48` → `49` | no zone has two transitions inside the widened window |
 | `date/local.go:32:77` | `48` → `49` | no zone has two transitions inside the widened window |
-| `date/local.go:66:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:66:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:81:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:81:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:93:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:94:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:109:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:109:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:129:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:129:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:261:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:261:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:261:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:393:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:400:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:414:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:423:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:427:66` | `1` → `2` | bit size 65 acts as 64 |
-| `date/local.go:427:70` | `64` → `65` | bit size 65 acts as 64 |
-| `date/local.go:454:31` | `1` → `2` | any negative count means all pieces |
-| `date/local.go:456:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:469:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
-| `date/local.go:473:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:484:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:490:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:497:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:516:35` | `0` → `1` | only the date fields of the base instant are replaced |
+| `date/local.go:43:29` | `48` → `49` | no zone has two transitions inside the widened window |
+| `date/local.go:76:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:76:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:91:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:91:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:103:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:104:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:119:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:119:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:139:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:139:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:272:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:272:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:272:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:404:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:411:50` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:411:53` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:411:56` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:411:59` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:413:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:427:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:444:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:446:13` | `3` → `4` | spare array element |
+| `date/local.go:450:73` | `1` → `2` | the pattern allows one separator in a field |
+| `date/local.go:460:20` | `>` → `>=` | at 18 digits what follows is empty |
+| `date/local.go:472:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
+| `date/local.go:495:31` | `1` → `2` | any negative count means all pieces |
+| `date/local.go:497:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:510:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
+| `date/local.go:514:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:525:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:532:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:539:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:566:35` | `0` → `1` | only the date fields of the base instant are replaced |
 | `decimal/arithmetic.go:34:9` | `0` → `1` | value returned beside an error |
 | `decimal/arithmetic.go:76:20` | `<` → `<=` | a zero sum has already returned |
 | `decimal/arithmetic.go:76:22` | `0` → `1` | a zero sum has already returned |

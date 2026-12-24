@@ -76,6 +76,7 @@ func TestDurationFormatReadsBack(t *testing.T) {
 // 1970 by the sign of the instant, not of the wall clock.
 func TestParseISOCutsBelowAMillisecond(t *testing.T) {
 	for s, want := range map[string]string{
+		"2026-01-01T00.000000125:00:00.00055Z":        "2026-01-01T00:00:00.001Z",
 		"1969-01-01T00.000000125:00:00.00055Z":        "1969-01-01T00:00:00.001Z",
 		"1970-01-01T00:00:00.0005+01:00":              "1969-12-31T23:00:00.001Z",
 		"1970-01-01T00:00:00.0005Z":                   "1970-01-01T00:00:00Z",
