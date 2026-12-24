@@ -891,6 +891,8 @@ func TestEqualWorkUnits(t *testing.T) {
 		"a long key of any type":    {func() any { return map[any]int{long: 1} }, 164},
 		"a pointer to text":         {func() any { return &text{strings.Clone(long)} }, 142},
 		"a map in a struct":         {func() any { return index{map[string]int{long: 1}} }, 230},
+		"text in an array key":      {func() any { return map[[2]string]int{{long, long}: 1} }, 192},
+		"text in a struct key":      {func() any { return map[struct{ A, B string }]int{{long, long}: 1} }, 192},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a, b := c.make(), c.make()
@@ -899,8 +901,8 @@ func TestEqualWorkUnits(t *testing.T) {
 				t.Errorf("with %d units: %d left", c.units, work)
 			}
 			work = c.units - 1
-			if equalWithin(a, b, &work) && work >= 0 {
-				t.Errorf("equal with %d units", c.units-1)
+			if equalWithin(a, b, &work); work >= 0 {
+				t.Errorf("%d units do not run out", c.units-1)
 			}
 		})
 	}
@@ -945,4 +947,49 @@ func TestNestingAndKeyText(t *testing.T) {
 		key := nested(30_000, func(v any) any { return box{v} })()
 		refused(t, func() any { return map[any]int{key: 1} }, 1)
 	})
+}
+
+// The deepest level here is exactly MaxNesting; one more is refused. Width is not depth.
+func TestNestingLimit(t *testing.T) {
+	type box struct{ V any }
+	lists := func(levels int) any {
+		var v any = 1
+		for range levels {
+			v = []any{v}
+		}
+		return v
+	}
+	boxes := func(levels int) box {
+		var v any = 1
+		for range levels - 1 {
+			v = box{v}
+		}
+		return box{v}
+	}
+	wide := func() any {
+		return struct{ L []int }{make([]int, 3*MaxNesting)}
+	}
+	for name, c := range map[string]struct {
+		value func() any
+		equal bool
+	}{
+		"lists at the limit":            {func() any { return lists(19_999) }, true},
+		"lists past the limit":          {func() any { return lists(20_000) }, false},
+		"structs at the limit":          {func() any { return boxes(9_999) }, true},
+		"structs past the limit":        {func() any { return boxes(10_000) }, false},
+		"a struct key at the limit":     {func() any { return map[box]int{boxes(10_000): 1} }, true},
+		"a struct key past the limit":   {func() any { return map[box]int{boxes(10_001): 1} }, false},
+		"an any key past the limit":     {func() any { return map[any]int{boxes(10_000): 1} }, false},
+		"an array key at the limit":     {func() any { return map[[1]any]int{{boxes(9_999)}: 1} }, true},
+		"an array key past the limit":   {func() any { return map[[1]any]int{{boxes(10_000)}: 1} }, false},
+		"many values side by side":      {func() any { return make([]any, 3*MaxNesting) }, true},
+		"many values inside one struct": {wide, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Keys that hold boxes are equal by ==, so each side builds the same key.
+			if got := Equal(c.value(), c.value()); got != c.equal {
+				t.Errorf("Equal = %v, want %v", got, c.equal)
+			}
+		})
+	}
 }
