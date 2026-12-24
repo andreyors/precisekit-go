@@ -247,6 +247,9 @@ func TestRecordCells(t *testing.T) {
 		if got, err := ParseRecords(input, ParseOptions{MaxCells: 4}); err != nil || len(got) != 2 {
 			t.Fatalf("at the limit: %v, %v", got, err)
 		}
+		if _, err := ParseRecords(input, ParseOptions{MaxCells: 3}); err == nil || !strings.Contains(err.Error(), "2 rows of 2 names") {
+			t.Errorf("the error does not name the size: %v", err)
+		}
 		for _, max := range []int{3, -1} {
 			if _, err := ParseRecords(input, ParseOptions{MaxCells: max}); !errors.Is(err, errs.ErrOutOfRange) {
 				t.Errorf("MaxCells %d: %v", max, err)

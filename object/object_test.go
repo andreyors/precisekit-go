@@ -463,6 +463,22 @@ func TestDiffRepeatedPairs(t *testing.T) {
 			t.Errorf("error = %v", err)
 		}
 	})
+	t.Run("given a shared pair walked again, then the key limit is exact", func(t *testing.T) {
+		for _, n := range []int{65536, 65537} {
+			old, now := object{}, object{}
+			for i := range n {
+				old[strconv.Itoa(i)], now[strconv.Itoa(i)] = 1, 2
+			}
+			got, err := Diff(object{"a": old, "b": old}, object{"a": now, "b": now}, DiffOptions{})
+			if n == 65536 {
+				if err != nil || len(got) != 2*n {
+					t.Errorf("at the limit: %d changes, %v", len(got), err)
+				}
+			} else if !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("past the limit: %v", err)
+			}
+		}
+	})
 	t.Run("given a few levels, then every path is reported", func(t *testing.T) {
 		if got, err := Diff(doubled(10, 1), doubled(10, 2), DiffOptions{}); err != nil || len(got) != 1<<10 {
 			t.Errorf("Diff = %d changes, %v", len(got), err)
