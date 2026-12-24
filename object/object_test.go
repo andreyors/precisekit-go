@@ -905,3 +905,44 @@ func TestEqualWorkUnits(t *testing.T) {
 		})
 	}
 }
+
+func TestNestingAndKeyText(t *testing.T) {
+	type box struct{ V any }
+	refused := func(t *testing.T, value func() any, keys int) {
+		t.Helper()
+		a, b := value(), value()
+		_, err := Diff(numbered(keys, a), numbered(keys, b), DiffOptions{})
+		if !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Diff: %v, want out of range", err)
+		}
+	}
+	nested := func(levels int, wrap func(any) any) func() any {
+		return func() any {
+			var v any = 1
+			for range levels {
+				v = wrap(v)
+			}
+			return v
+		}
+	}
+	long := strings.Repeat("a", 1<<20)
+	t.Run("given lists nested too deep, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return []any{v} }), 1)
+	})
+	t.Run("given maps nested too deep in a list, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return []any{map[string]any{"a": v}} }), 1)
+	})
+	t.Run("given structs nested too deep, then out of range", func(t *testing.T) {
+		refused(t, nested(30_000, func(v any) any { return box{v} }), 1)
+	})
+	t.Run("given long text in a struct key, then it is charged", func(t *testing.T) {
+		refused(t, func() any { return map[box]int{{long}: 1} }, 2000)
+	})
+	t.Run("given long text in an array key, then it is charged", func(t *testing.T) {
+		refused(t, func() any { return map[[2]string]int{{"", long}: 1} }, 2000)
+	})
+	t.Run("given a key nested too deep, then out of range", func(t *testing.T) {
+		key := nested(30_000, func(v any) any { return box{v} })()
+		refused(t, func() any { return map[any]int{key: 1} }, 1)
+	})
+}
