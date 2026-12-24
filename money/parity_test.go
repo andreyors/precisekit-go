@@ -8,10 +8,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/internal/numarg"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
+	"github.com/andreyors/precisekit-go/internal/uni"
+	"github.com/andreyors/precisekit-go/locale"
 	"github.com/andreyors/precisekit-go/money"
 )
 
@@ -64,7 +67,11 @@ func (j jsOptions) options(currency, digits json.RawMessage) (money.Options, boo
 	code, ok := paritytest.StringArg(currency)
 	mode, modeOK := rounding(j.RoundingMode)
 	n, digitsOK := count(digits)
-	return money.Options{Currency: code, Rounding: mode, FractionDigits: n}, ok && modeOK && digitsOK
+	// Difference: the original upper-cases "ßp" by the Unicode rules into SSP and takes it.
+	up := uni.ToUpper(code)
+	foreign := strings.ContainsFunc(code, func(r rune) bool { return r >= utf8.RuneSelf }) &&
+		len(up) == 3 && strings.Trim(up, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == "" && (locale.IsSupportedCurrency(up) || n != nil)
+	return money.Options{Currency: code, Rounding: mode, FractionDigits: n}, ok && modeOK && digitsOK && !foreign
 }
 
 func moneyOptions(raw json.RawMessage) (money.Options, bool) {
@@ -500,9 +507,9 @@ func TestParity(t *testing.T) {
 		want int
 		call paritytest.Call
 	}{
-		"toMinorUnits":      {1196, one(money.ToMinorUnits)},
-		"fromMinorUnits":    {972, fromMinorUnits},
-		"addMoney":          {735, two(money.Add)},
+		"toMinorUnits":      {1191, one(money.ToMinorUnits)},
+		"fromMinorUnits":    {967, fromMinorUnits},
+		"addMoney":          {730, two(money.Add)},
 		"subtractMoney":     {701, two(money.Subtract)},
 		"compareMoney":      {700, two(money.Compare)},
 		"multiplyMoney":     {701, scaled(money.Multiply)},
@@ -522,7 +529,7 @@ func TestParity(t *testing.T) {
 		"calculateTax":      {712, tax},
 		"applyDiscount":     {718, discount},
 		"convertMoney":      {712, convert},
-		"formatMoney":       {2759, format},
+		"formatMoney":       {2754, format},
 		"compoundInterest":  {735, compound},
 		"amortizeLoan":      {527, amortize},
 
@@ -534,7 +541,7 @@ func TestParity(t *testing.T) {
 			}
 			return result(h.FromMinorUnits(units))
 		})},
-		"helper.add":      {104, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Add(n[0], n[1]) }, all)},
+		"helper.add":      {103, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Add(n[0], n[1]) }, all)},
 		"helper.subtract": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Subtract(n[0], n[1]) }, all)},
 		"helper.sum":      {100, numbers((*money.Helper).Sum, first)},
 		"helper.compare":  {100, numbers(func(h *money.Helper, n []decimal.Decimal) (int, error) { return h.Compare(n[0], n[1]) }, all)},

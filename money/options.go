@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
-	"github.com/andreyors/precisekit-go/internal/uni"
 	"github.com/andreyors/precisekit-go/locale"
 )
 
@@ -48,8 +48,14 @@ func checkAmount(name string, amount decimal.Decimal, digits int) error {
 	return nil
 }
 
-// code is the currency as the original compares and prints it.
-func (o Options) code() string { return uni.ToUpper(o.Currency) }
+// code is the currency in upper case. A code with anything but ASCII stays as it is and so
+// matches no currency: full Unicode upper-casing would turn "ßp" into SSP.
+func (o Options) code() string {
+	if strings.ContainsFunc(o.Currency, func(r rune) bool { return r >= utf8.RuneSelf }) {
+		return o.Currency
+	}
+	return strings.ToUpper(o.Currency)
+}
 
 // scale validates the options and returns the currency's number of decimals.
 func (o Options) scale() (int, error) {
