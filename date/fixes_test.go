@@ -91,3 +91,19 @@ func TestParseISOCutsBelowAMillisecond(t *testing.T) {
 		t.Errorf("past 24:00: %v, %v", got, err)
 	}
 }
+
+func TestParseISORefusesUnreadOffsets(t *testing.T) {
+	for _, s := range []string{
+		"2026-10-03T10:00+5", "2026-10-03T10:00+05:0", "2026-10-03T10:00-", "2026-10-03T10:00+07:00Z",
+		"2026-10-03T10:00Zjunk", "2026-10-03T10:00Z+07:00", "2026-10-03T10:00ZZ", "2026-10-03Z10:00",
+	} {
+		if got, err := ParseISO(s, time.UTC); !errors.Is(err, errs.ErrInvalidFormat) {
+			t.Errorf("ParseISO(%q) = %v, %v", s, got, err)
+		}
+	}
+	for _, s := range []string{"2026-10-03T10:00Z", "2026-10-03T10:00+05", "2026-10-03T10:00-0530", "2026-10-03Z"} {
+		if _, err := ParseISO(s, time.UTC); err != nil {
+			t.Errorf("ParseISO(%q): %v", s, err)
+		}
+	}
+}
