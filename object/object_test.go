@@ -872,3 +872,36 @@ func TestEqualNumberTypes(t *testing.T) {
 		}
 	}
 }
+
+// Each value is compared with a copy of itself, which takes exactly these units of
+// work: one unit less is not enough.
+func TestEqualWorkUnits(t *testing.T) {
+	long := strings.Repeat("a", 640)
+	type text struct{ S string }
+	type index struct{ M map[string]int }
+	for name, c := range map[string]struct {
+		make  func() any
+		units int
+	}{
+		"numbers in a typed list":   {func() any { return []int{1, 2} }, 67},
+		"text in a typed list":      {func() any { return []string{strings.Clone(long)} }, 108},
+		"a pattern":                 {func() any { return regexp.MustCompile(long) }, 11},
+		"a long key in a typed map": {func() any { return map[string]int{long: 1} }, 164},
+		"a number key":              {func() any { return map[int]int{1: 1} }, 146},
+		"a long key of any type":    {func() any { return map[any]int{long: 1} }, 164},
+		"a pointer to text":         {func() any { return &text{strings.Clone(long)} }, 142},
+		"a map in a struct":         {func() any { return index{map[string]int{long: 1}} }, 230},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a, b := c.make(), c.make()
+			work := c.units
+			if !equalWithin(a, b, &work) || work != 0 {
+				t.Errorf("with %d units: %d left", c.units, work)
+			}
+			work = c.units - 1
+			if equalWithin(a, b, &work) && work >= 0 {
+				t.Errorf("equal with %d units", c.units-1)
+			}
+		})
+	}
+}
