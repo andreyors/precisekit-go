@@ -180,3 +180,23 @@ func TestAmortizeLoanSmallRates(t *testing.T) {
 		}
 	})
 }
+
+func TestAmortizeLoanOneMonthAtATinyRate(t *testing.T) {
+	zeros := func(n int) string { return strings.Repeat("0", n) }
+	t.Run("Given a one-month payment of exactly a whole or half cent When amortized Then nothing is added to it", func(t *testing.T) {
+		for _, c := range []struct {
+			principal string
+			mode      decimal.RoundingMode
+			want      string
+		}{
+			// The interest is exactly half a cent: even keeps the cent below.
+			{"5e49", decimal.HalfEven, "5" + zeros(49) + ".00"},
+			// The interest is exactly ten million: nothing is left to round up.
+			{"1e60", decimal.Up, "1" + zeros(51) + "100000000.00"},
+			{"1e60", decimal.Ceil, "1" + zeros(51) + "100000000.00"},
+		} {
+			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, "1.2e-51"), 1, in(c.mode))
+			check(t, got.MonthlyPayment, err, c.want, nil)
+		}
+	})
+}
