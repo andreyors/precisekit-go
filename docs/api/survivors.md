@@ -364,14 +364,14 @@ are not machine-checked.
 | `numeric/random.go:40:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:47:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:76:38` | `<=` → `<` | for a span of exactly 2^32 both paths draw once and give the same value |
-| `object/object.go:323:40` | `>` → `>=` | appends nothing, or a size hint |
-| `object/object.go:335:37` | `+` → `-` | appends nothing, or a size hint |
-| `object/object.go:335:38` | `1` → `2` | capacity or size hint |
-| `object/object.go:570:14` | `0` → `1` | value returned beside an error |
-| `object/object.go:710:44` | `+` → `-` | capacity or size hint |
-| `object/object.go:710:45` | `1` → `2` | capacity or size hint |
-| `object/object.go:699:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
-| `object/object.go:767:13` | `2` → `3` | the third element is always zero |
+| `object/object.go:326:40` | `>` → `>=` | appends nothing, or a size hint |
+| `object/object.go:338:37` | `+` → `-` | appends nothing, or a size hint |
+| `object/object.go:338:38` | `1` → `2` | capacity or size hint |
+| `object/object.go:696:14` | `0` → `1` | value returned beside an error |
+| `object/object.go:836:44` | `+` → `-` | capacity or size hint |
+| `object/object.go:836:45` | `1` → `2` | capacity or size hint |
+| `object/object.go:825:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
+| `object/object.go:893:13` | `2` → `3` | the third element is always zero |
 | `parallel/parallel.go:113:11` | `0` → `1` | value returned beside ok=false |
 | `poll/poll.go:74:38` | `<=` → `<` | a pause is never negative, so the boundary stops either way |
 | `poll/poll.go:104:31` | `1` → `2` | capacity or size hint |
