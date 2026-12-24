@@ -80,3 +80,23 @@ func TestLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestEmailHyphens(t *testing.T) {
+	cases := []struct {
+		scenario string
+		got      bool
+		want     bool
+	}{
+		{"given a label ending in a hyphen, then it is rejected", IsEmail("a@b-.co"), false},
+		{"given an inner label ending in a hyphen, then it is rejected", IsEmail("a@b.c-.de"), false},
+		{"given a last label ending in a hyphen, then it is rejected", IsEmail("a@b.co-"), false},
+		{"given hyphens inside labels, then it is accepted", IsEmail("a-@b-c.x--y.co"), true},
+	}
+	for _, c := range cases {
+		t.Run(c.scenario, func(t *testing.T) {
+			if c.got != c.want {
+				t.Errorf("got %v, want %v", c.got, c.want)
+			}
+		})
+	}
+}
