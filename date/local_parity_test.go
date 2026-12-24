@@ -70,10 +70,24 @@ func firstPass(t *testing.T) func([]json.RawMessage, string) bool {
 	}
 }
 
+// nextYear reports a recorded end of a year that upstream put into the year after it.
+func nextYear(t *testing.T) func([]json.RawMessage, string) bool {
+	return func(a []json.RawMessage, ok string) bool {
+		var want struct {
+			Date time.Time `json:"$date"`
+		}
+		if json.Unmarshal([]byte(ok), &want) != nil {
+			return false
+		}
+		loc := zone(t, text(t, a[0]))
+		return want.Date.In(loc).Year() > millis(t, a[1], loc).Year()
+	}
+}
+
 func TestBoundaryParity(t *testing.T) {
 	for name, fn := range map[string]func(time.Time) time.Time{
 		"startOfDay": StartOfDay, "startOfISOWeek": StartOfISOWeek, "endOfISOWeek": EndOfISOWeek,
-		"startOfMonth": StartOfMonth, "endOfMonth": EndOfMonth, "startOfYear": StartOfYear, "endOfYear": EndOfYear,
+		"startOfMonth": StartOfMonth, "endOfMonth": EndOfMonth, "startOfYear": StartOfYear,
 	} {
 		replay(t, name, 424, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 			return result(fn(millis(t, a[0], loc)), nil)
@@ -88,6 +102,10 @@ func TestBoundaryParity(t *testing.T) {
 			return result(fn(millis(t, a[0], loc), first))
 		})
 	}
+	paritytest.Run(t, recording, "endOfYear", 414, leftOut(t, "an end in the next year", "endOfYear", 10, nextYear(t),
+		func(a []json.RawMessage) (any, error, bool) {
+			return result(EndOfYear(millis(t, a[1], zone(t, text(t, a[0])))), nil)
+		}))
 	paritytest.Run(t, recording, "endOfDay", 409, leftOut(t, "an end on the first pass of a repeated hour", "endOfDay", 15, firstPass(t),
 		func(a []json.RawMessage) (any, error, bool) {
 			return result(EndOfDay(millis(t, a[1], zone(t, text(t, a[0])))), nil)

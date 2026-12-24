@@ -64,6 +64,8 @@ time is always an argument.
   `date` and in `timezone`. Upstream `endOfDay` in America/Santiago on 2026-04-04 is one hour
   before the next `startOfDay`; `endOfDayInTimeZone` is short where clocks went back from just
   past midnight (America/Goose_Bay, 2010-11-06).
+- The end of a day whose last millisecond clocks skip is the millisecond before the jump
+  (America/Nuuk, 2026-03-28); upstream `endOfDay` and `endOfWeek` return a time of the next day.
 - `Duration.Format` writes numbers in full. Upstream writes `1e+21` and `1e-7`, which
   `parseIsoDuration` rejects.
 

@@ -150,9 +150,15 @@ func StartOfDay(t time.Time) time.Time {
 }
 
 // EndOfDay returns 23:59:59.999 of the day of t, the second time where clocks show it twice.
+// Where clocks skip it, the day ends just before they jump.
 func EndOfDay(t time.Time) time.Time {
 	year, month, day := t.Date()
-	return resolveLast(time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC), t.Location())
+	end := resolveLast(time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC), t.Location())
+	if end.Day() != day { // the gap reaches past midnight
+		jump, _ := end.ZoneBounds()
+		return jump.Add(-time.Millisecond)
+	}
+	return end
 }
 
 // StartOfWeek returns the start of the week of t that begins on first.
@@ -208,10 +214,7 @@ func StartOfYear(t time.Time) time.Time {
 // EndOfYear returns the last millisecond of the year of t.
 func EndOfYear(t time.Time) time.Time {
 	start := StartOfYear(t)
-	year, month, day := start.Date()
-	next := onDate(start, year+1, month, day)
-	hour, minute, second := next.Clock()
-	return atClock(next, hour, minute, second, -1_000_000)
+	return EndOfDay(onDate(start, start.Year(), time.December, 31))
 }
 
 // DaysInMonth returns the number of days in the month of t.
@@ -429,7 +432,9 @@ func parseDay(text string, year int) (int, bool) {
 	return dayOf(year, month, max(ordinal, day)), true
 }
 
-// Fraction digits past the 18th cannot change the millisecond of a time a clock can show.
+// Only this many fraction digits are counted. Later ones only mark that something was cut off,
+// so a millisecond that needs them to be complete is lost: 00.00000027777777777777777778
+// hours, just over 1 ms, reads as 0.
 const (
 	fractionDigits = 18
 	fractionScale  = 1_000_000_000_000_000_000
