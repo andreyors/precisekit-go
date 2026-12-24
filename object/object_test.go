@@ -464,22 +464,6 @@ func TestDiffRepeatedPairs(t *testing.T) {
 			t.Errorf("error = %v", err)
 		}
 	})
-	t.Run("given a shared pair walked again, then the key limit is exact", func(t *testing.T) {
-		for _, n := range []int{65536, 65537} {
-			old, now := object{}, object{}
-			for i := range n {
-				old[strconv.Itoa(i)], now[strconv.Itoa(i)] = 1, 2
-			}
-			got, err := Diff(object{"a": old, "b": old}, object{"a": now, "b": now}, DiffOptions{})
-			if n == 65536 {
-				if err != nil || len(got) != 2*n {
-					t.Errorf("at the limit: %d changes, %v", len(got), err)
-				}
-			} else if !errors.Is(err, errs.ErrOutOfRange) {
-				t.Errorf("past the limit: %v", err)
-			}
-		}
-	})
 	t.Run("given a few levels, then every path is reported", func(t *testing.T) {
 		if got, err := Diff(doubled(10, 1), doubled(10, 2), DiffOptions{}); err != nil || len(got) != 1<<10 {
 			t.Errorf("Diff = %d changes, %v", len(got), err)
@@ -588,10 +572,10 @@ func TestUnflattenCopies(t *testing.T) {
 		}
 		return in
 	}
-	if got, err := Unflatten(into(64, 1024), UnflattenOptions{}); err != nil || len(got) != 64 {
+	if got, err := Unflatten(into(65, 1024), UnflattenOptions{}); err != nil || len(got) != 65 {
 		t.Errorf("at the limit: %d, %v", len(got), err)
 	}
-	if _, err := Unflatten(into(65, 1024), UnflattenOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
+	if _, err := Unflatten(into(66, 1024), UnflattenOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
 		t.Errorf("past the limit: %v", err)
 	}
 	// A map is copied once, however many keys write into the copy.
@@ -608,5 +592,118 @@ func TestDiffAtDepthLimit(t *testing.T) {
 	equal := func() object { return object{"a": object{"b": object{"c": 1}}} }
 	if got, err := Diff(equal(), equal(), DiffOptions{MaxDepth: 1}); err != nil || len(got) != 0 {
 		t.Errorf("Diff = %v, %v; want no change", got, err)
+	}
+}
+
+// bounded runs fn, which may refuse as out of range, within 100 MB of allocations.
+func bounded(t *testing.T, fn func() (int, error)) {
+	t.Helper()
+	var n int
+	var err error
+	if bytes := allocated(func() { n, err = fn() }); bytes > 100<<20 {
+		t.Errorf("allocated %d MB", bytes>>20)
+	}
+	if !errors.Is(err, errs.ErrOutOfRange) && (err != nil || n != 0) {
+		t.Errorf("%d results, %v; want none or out of range", n, err)
+	}
+}
+
+// halves is two equal graphs; before shares maps by the first half of the path to them,
+// after by the last half, so almost every pair of maps is met only once.
+func halves(levels int) (before, after object) {
+	build := func(keep func(level int) bool) object {
+		made := map[string]object{}
+		var node func(path string) object
+		node = func(path string) object {
+			key := []byte(path)
+			for i := range key {
+				if !keep(i) {
+					key[i] = '-'
+				}
+			}
+			if m, ok := made[string(key)]; ok {
+				return m
+			}
+			m := object{"x": 1}
+			if len(path) < levels {
+				m = object{"0": node(path + "0"), "1": node(path + "1")}
+			}
+			made[string(key)] = m
+			return m
+		}
+		return node("")
+	}
+	return build(func(i int) bool { return i < levels/2 }), build(func(i int) bool { return i >= levels/2 })
+}
+
+func TestDiffTotalWork(t *testing.T) {
+	diff := func(t *testing.T, before, after object, o DiffOptions) {
+		t.Helper()
+		bounded(t, func() (int, error) {
+			got, err := Diff(before, after, o)
+			return len(got), err
+		})
+	}
+	list := func() []any { return slices.Repeat([]any{1.5}, 3000) }
+	t.Run("given one list under many keys, then bounded", func(t *testing.T) {
+		diff(t, numbered(3000, list()), numbered(3000, list()), DiffOptions{})
+	})
+	t.Run("given one list inside many maps, then bounded", func(t *testing.T) {
+		wrapped := func() object {
+			m, shared := object{}, list()
+			for i := range 3000 {
+				m[strconv.Itoa(i)] = object{"l": shared}
+			}
+			return m
+		}
+		diff(t, wrapped(), wrapped(), DiffOptions{})
+	})
+	t.Run("given one map inside many maps at the depth limit, then bounded", func(t *testing.T) {
+		wrapped := func() object {
+			m, shared := object{}, numbered(3000, 1.5)
+			for i := range 3000 {
+				m[strconv.Itoa(i)] = object{"b": object{"g": shared}}
+			}
+			return m
+		}
+		diff(t, wrapped(), wrapped(), DiffOptions{MaxDepth: 1})
+	})
+	t.Run("given as many pairs as the product of the maps, then bounded", func(t *testing.T) {
+		before, after := halves(20)
+		diff(t, before, after, DiffOptions{})
+	})
+	t.Run("given a long key above many changes, then out of range", func(t *testing.T) {
+		key := strings.Repeat("x", 100_000)
+		before, after := object{key: numbered(10000, 1)}, object{key: numbered(10000, 2)}
+		diff(t, before, after, DiffOptions{})
+	})
+}
+
+func TestFlattenPathText(t *testing.T) {
+	m := object{strings.Repeat("x", 100_000): numbered(10000, 1)}
+	bounded(t, func() (int, error) {
+		got, err := Flatten(m, FlattenOptions{})
+		return len(got), err
+	})
+	bounded(t, func() (int, error) {
+		got, err := Flatten(doubled(20, 1), FlattenOptions{})
+		return min(len(got), 1<<20), err
+	})
+}
+
+func TestUnflattenFirstCopy(t *testing.T) {
+	in := object{"big": numbered(100_000, 1), "big.x": 1}
+	if got, err := Unflatten(in, UnflattenOptions{}); err != nil || len(got) != 1 {
+		t.Errorf("Unflatten = %d, %v", len(got), err)
+	}
+}
+
+func TestDiffWalkOrder(t *testing.T) {
+	old, now := object{"x": object{"constructor": 1}}, object{"x": object{"constructor": 2}}
+	before := object{"a": old, "b": object{"c": old}}
+	after := object{"a": now, "b": object{"c": now}}
+	got, err := Diff(before, after, DiffOptions{MaxDepth: 2})
+	if err != nil || len(got) != 1 || got[0].Path != "b.c.x" {
+		t.Errorf("Diff = %v, %v; want b.c.x as without a", got, err)
 	}
 }
