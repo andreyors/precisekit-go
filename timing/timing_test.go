@@ -30,6 +30,15 @@ func TestWait(t *testing.T) {
 			}
 		})
 	})
+	t.Run("given a delay of 30 days, when waiting, then it returns after 30 days", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			const month = 30 * 24 * time.Hour
+			start := time.Now()
+			if err := timing.Wait(t.Context(), month); err != nil || time.Since(start) != month {
+				t.Errorf("Wait = %v after %v, want nil after %v", err, time.Since(start), month)
+			}
+		})
+	})
 	t.Run("given a context cancelled with a cause, when waiting, then the cause is returned at once", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ctx, cancel := context.WithCancelCause(t.Context())
