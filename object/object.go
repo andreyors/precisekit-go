@@ -34,6 +34,9 @@ const (
 	// at or one byte of path text built. Some hundred thousand values, or 150,000 differences,
 	// fit.
 	MaxWork = 1 << 24
+	// MaxNesting limits how deeply Equal and Diff follow one value: each container,
+	// pointer, interface or struct inside another is one level. It bounds the stack.
+	MaxNesting = 20_000
 	// diffCost and flattenCost are the units of one map pair or difference, and of one
 	// flattened value, which each allocate.
 	diffCost    = 64
@@ -433,7 +436,8 @@ func number(r reflect.Value) (exact, bool) {
 }
 
 // Equal compares deeply. Numbers of any Go type are one kind, as in JavaScript, and NaN
-// equals NaN; *big.Int stands for bigint and equals only another *big.Int.
+// equals NaN; *big.Int stands for bigint and equals only another *big.Int. Values nested
+// deeper than MaxNesting are not equal.
 func Equal(a, b any) bool {
 	work := math.MaxInt
 	return equalWithin(a, b, &work)
@@ -441,7 +445,7 @@ func Equal(a, b any) bool {
 
 // equalWithin is Equal that takes one unit of work for every value it compares, and more
 // for long text, for each pair of containers and for what it allocates. It gives up,
-// leaving work negative, when there is none left.
+// leaving work negative, when there is none left or a value nests too deeply.
 func equalWithin(a, b any, work *int) bool {
 	var seen map[[2]ident]bool
 	// first reports that the two containers have not been compared before.
@@ -458,6 +462,7 @@ func equalWithin(a, b any, work *int) bool {
 		return true
 	}
 	var equal func(a, b any) bool
+	depth := 0
 	// element compares two elements of typed containers. Numbers need no allocation.
 	element := func(x, y reflect.Value) bool {
 		if n, ok := number(x); ok {
@@ -472,6 +477,11 @@ func equalWithin(a, b any, work *int) bool {
 		if *work--; *work < 0 {
 			return false
 		}
+		if depth++; depth > MaxNesting {
+			*work = -1
+			return false
+		}
+		defer func() { depth-- }()
 		// The types of decoded JSON and int are compared without allocating.
 		switch a := a.(type) {
 		case string:
@@ -569,7 +579,9 @@ func equalWithin(a, b any, work *int) bool {
 				return true
 			}
 			for it := x.MapRange(); it.Next(); {
-				*work -= entryCost(it)
+				if *work -= entryCost(it, work); *work < 0 {
+					return false
+				}
 				other := y.MapIndex(it.Key())
 				if !other.IsValid() || !element(it.Value(), other) {
 					return false
@@ -577,27 +589,51 @@ func equalWithin(a, b any, work *int) bool {
 			}
 			return true
 		}
-		return deepEqualWithin(x, y, work)
+		return deepEqualWithin(x, y, depth, work)
 	}
 	return equal(a, b)
 }
 
 // entryCost is the units of one entry of a typed map: reflection copies the key and both
-// values, and a text key is hashed.
-func entryCost(it *reflect.MapIter) int {
+// values. The text inside the key, which is hashed and compared, is taken from work.
+func entryCost(it *reflect.MapIter, work *int) int {
 	key := it.Key()
-	cost := diffCost + int(key.Type().Size()+it.Value().Type().Size())
-	if key.Kind() == reflect.Interface {
-		key = key.Elem()
+	spendText(key, 0, work)
+	return diffCost + int(key.Type().Size()+it.Value().Type().Size())
+}
+
+// spendText takes the work of the text in a map key, however it is wrapped.
+func spendText(key reflect.Value, depth int, work *int) {
+	if depth > MaxNesting {
+		*work = -1
 	}
-	if key.Kind() == reflect.String {
-		cost += key.Len() / 64
+	if *work < 0 {
+		return
 	}
-	return cost
+	switch key.Kind() {
+	case reflect.String:
+		*work -= key.Len() / 64
+	case reflect.Interface:
+		if !key.IsNil() {
+			spendText(key.Elem(), depth+1, work)
+		}
+	case reflect.Struct:
+		for i := range key.NumField() {
+			*work--
+			spendText(key.Field(i), depth+1, work)
+		}
+	case reflect.Array:
+		for i := range key.Len() {
+			if *work--; *work < 0 {
+				return
+			}
+			spendText(key.Index(i), depth+1, work)
+		}
+	}
 }
 
 // deepEqualWithin is reflect.DeepEqual that takes work as equalWithin does.
-func deepEqualWithin(x, y reflect.Value, work *int) bool {
+func deepEqualWithin(x, y reflect.Value, depth int, work *int) bool {
 	type visit struct {
 		x, y ident
 		kind reflect.Type
@@ -608,6 +644,11 @@ func deepEqualWithin(x, y reflect.Value, work *int) bool {
 		if *work--; *work < 0 || x.Type() != y.Type() {
 			return false
 		}
+		if depth++; depth > MaxNesting {
+			*work = -1
+			return false
+		}
+		defer func() { depth-- }()
 		switch x.Kind() {
 		case reflect.Struct:
 			for i := range x.NumField() {
@@ -661,7 +702,9 @@ func deepEqualWithin(x, y reflect.Value, work *int) bool {
 			return true
 		}
 		for it := x.MapRange(); it.Next(); {
-			*work -= entryCost(it)
+			if *work -= entryCost(it, work); *work < 0 {
+				return false
+			}
 			other := y.MapIndex(it.Key())
 			if !other.IsValid() || !equal(it.Value(), other) {
 				return false
@@ -875,7 +918,7 @@ type DiffOptions struct {
 // Diff lists the differences between two maps, by key. Nested maps are compared key by key
 // down to MaxDepth; everything else with Equal. Unsafe keys are ignored. A change in a pair
 // of maps that several paths share is reported under each of them, a cycle once per path.
-// More than MaxWork units is errs.ErrOutOfRange.
+// More than MaxWork units, or values nested deeper than MaxNesting, is errs.ErrOutOfRange.
 func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
@@ -883,7 +926,7 @@ func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	}
 	changes := []Change{}
 	work := MaxWork
-	exceeded := fmt.Errorf("%w: comparing needs more than %d units of work", errs.ErrOutOfRange, MaxWork)
+	exceeded := fmt.Errorf("%w: comparing needs more than %d units of work or %d levels of nesting", errs.ErrOutOfRange, MaxWork, MaxNesting)
 	spend := func(units int) error {
 		if work -= units; work < 0 {
 			return exceeded
