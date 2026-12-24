@@ -364,14 +364,21 @@ are not machine-checked.
 | `numeric/random.go:40:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:47:10` | `0` → `1` | value returned beside an error |
 | `numeric/random.go:76:38` | `<=` → `<` | for a span of exactly 2^32 both paths draw once and give the same value |
-| `object/object.go:326:40` | `>` → `>=` | appends nothing, or a size hint |
-| `object/object.go:338:37` | `+` → `-` | appends nothing, or a size hint |
-| `object/object.go:338:38` | `1` → `2` | capacity or size hint |
-| `object/object.go:696:14` | `0` → `1` | value returned beside an error |
-| `object/object.go:836:44` | `+` → `-` | capacity or size hint |
-| `object/object.go:836:45` | `1` → `2` | capacity or size hint |
-| `object/object.go:825:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
-| `object/object.go:893:13` | `2` → `3` | the third element is always zero |
+| `object/object.go:329:40` | `>` → `>=` | appends nothing, or a size hint |
+| `object/object.go:341:37` | `+` → `-` | appends nothing, or a size hint |
+| `object/object.go:341:38` | `1` → `2` | capacity or size hint |
+| `object/object.go:739:14` | `0` → `1` | value returned beside an error |
+| `object/object.go:879:44` | `+` → `-` | capacity or size hint |
+| `object/object.go:879:45` | `1` → `2` | capacity or size hint |
+| `object/object.go:868:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
+| `object/object.go:936:13` | `2` → `3` | the third element is always zero |
+| `object/object.go:481:13` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:608:12` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:648:13` | `1` -> `2` | any negative value means the work is spent |
+| `object/object.go:610:11` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:610:13` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:22` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:24` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
 | `parallel/parallel.go:113:11` | `0` → `1` | value returned beside ok=false |
 | `poll/poll.go:74:38` | `<=` → `<` | a pause is never negative, so the boundary stops either way |
 | `poll/poll.go:104:31` | `1` → `2` | capacity or size hint |
