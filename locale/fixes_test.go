@@ -24,3 +24,8 @@ func TestFormatDateThaiEraMatchesYear(t *testing.T) {
 	got, err = FormatDate(time.Date(-43, time.March, 15, 12, 0, 0, 0, time.UTC), "y G GGGG", DateOptions{Locale: "th-TH"})
 	want(t, got, err, "44 ก่อน ค.ศ. ปีก่อนคริสตกาล")
 }
+
+func TestFormatDateKeepsLineBreaks(t *testing.T) {
+	got, err := FormatDate(sample, "yyyy\nMM\r\ndd\u2028HH\u2029mm", DateOptions{})
+	want(t, got, err, "2026\n05\r\n03\u202812\u202930")
+}
