@@ -70,7 +70,7 @@ func TestPower(t *testing.T) {
 			want           string
 		}{
 			{"15", "2", 1, "225"}, {"1.5", "3", 2, "3.4"}, {"2", "-2", 40, "0.25"}, {"0", "0", 40, "1"}, {"0", "3", 40, "0"}, {"5", "0", 40, "1"},
-			{"-1", "1e400", 40, "1"}, {"-1", "3", 40, "-1"}, {"2", "1", 40, "2"}, {"1", "-7", 40, "1"}, {"-10", "3", 40, "-1000"},
+			{"-1", "1e400", 40, "1"}, {"-1", "3", 40, "-1"}, {"2", "1", 40, "2"}, {"1", "-7", 40, "1"}, {"-10", "3", 40, "-1000"}, {"-1.0000000000000001", "9007199254740993", 10, "-2.46137448"},
 		} {
 			got, err := Power(dec(c.base), dec(c.exponent), c.precision)
 			check(t, "Power("+c.base+", "+c.exponent+")", got, err, c.want, nil)
@@ -85,7 +85,7 @@ func TestPower(t *testing.T) {
 			{"2", "0.5", 40, errs.ErrNotInteger}, {"0", "-1", 40, errs.ErrDivisionByZero}, {"2", "2", 0, errs.ErrOutOfRange},
 			{"10", "300002", 40, errs.ErrOverflow}, {"0.1", "-300002", 40, errs.ErrOverflow}, {"0.1", "300002", 40, errs.ErrUnderflow},
 			{"10", "-300002", 40, errs.ErrUnderflow}, {"1.5", "1e400", 40, errs.ErrOverflow}, {"1.5", "-1e400", 40, errs.ErrUnderflow},
-			{"0.1", "300001", 40, errs.ErrUnderflow}, {"10", "300001", 40, errs.ErrOverflow}, {"0.1", "-300001", 40, errs.ErrUnderflow},
+			{"0.1", "300001", 40, errs.ErrUnderflow}, {"10", "300001", 40, errs.ErrOverflow}, {"0.1", "-300001", 40, errs.ErrOverflow},
 		} {
 			got, err := Power(dec(c.base), dec(c.exponent), c.precision)
 			check(t, "Power("+c.base+", "+c.exponent+")", got, err, "", c.want)

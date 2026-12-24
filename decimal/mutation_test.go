@@ -170,25 +170,23 @@ func TestMutationPow(t *testing.T) {
 			t.Errorf("Pow = %v, %v; want 2", got, err)
 		}
 	})
-	t.Run("given reciprocals next to the tie 1.5, when the working width decides them, then they match the original", func(t *testing.T) {
-		// base is the 900-place number below 1/sqrt(1.5 + offset*1e-769). Each offset tells
-		// apart a different working width or error bound.
-		for offset, want := range map[int64]string{1815: "2", 1794: "1", 1682: "1", 1528: "1", 198: "1"} {
+	t.Run("given reciprocals next to the tie 1.5, when rounded, then those above it round up", func(t *testing.T) {
+		// base is the 900-place number below 1/sqrt(1.5 + offset*1e-769). Every offset puts
+		// 1/base^2 above 1.5, by amounts that different working widths can tell from it.
+		for _, offset := range []int64{1815, 1794, 1682, 1528, 198} {
 			tie := new(big.Int).Mul(big.NewInt(15), tenTo(768))
 			root := new(big.Int).Quo(tenTo(2569), tie.Add(tie, big.NewInt(offset)))
 			got, err := newDec(t, root.Sqrt(root), -900).Pow(decimal.FromInt(-2), 1)
-			if err != nil || got.String() != want {
-				t.Errorf("Pow at offset %d = %v, %v; want %s", offset, got, err, want)
+			if err != nil || got.String() != "2" {
+				t.Errorf("Pow at offset %d = %v, %v; want 2", offset, got, err)
 			}
 		}
 	})
-	t.Run("given a reciprocal just above a tie, when the width limit is reached first, then it rounds down as the original does", func(t *testing.T) {
-		// 1/base^-2 is above 2.00…05 by about 1e-999. Both precisions double their width
-		// to about 8*precision+400 digits: 720 for 40, which is not past the limit and so
-		// widens once more, and 736 for 41, which is past it and gives up.
+	t.Run("given a reciprocal just above a tie, when the digits that show it are far down, then it rounds up", func(t *testing.T) {
+		// 1/base^-2 is above 2.00…05 by about 1e-999, far past the precision.
 		for precision, want := range map[int]string{
 			40: "2." + strings.Repeat("0", 38) + "1",
-			41: "2",
+			41: "2." + strings.Repeat("0", 39) + "1",
 		} {
 			tie := new(big.Int).Add(new(big.Int).Mul(big.NewInt(2), tenTo(int64(precision))), big.NewInt(5))
 			root := new(big.Int).Quo(tenTo(int64(2000+precision)), tie)
@@ -305,4 +303,28 @@ func TestExactPowerEstimateEdges(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMutationPowWidth(t *testing.T) {
+	t.Run("given the documented width and work limits, when read, then they are 100000 digits and 500000", func(t *testing.T) {
+		if decimal.MaxPowWidth != 100_000 || decimal.MaxPowWork != 500_000 {
+			t.Errorf("MaxPowWidth, MaxPowWork = %d, %d", decimal.MaxPowWidth, decimal.MaxPowWork)
+		}
+	})
+	t.Run("given a base that cuts down to one digit, when its reciprocal is rounded, then the bound stays above it", func(t *testing.T) {
+		got, err := dec(t, "2."+strings.Repeat("0", 40)+"1").Pow(decimal.FromInt(-1), 5)
+		if err != nil || got.String() != "0.5" {
+			t.Errorf("Pow = %v, %v; want 0.5", got, err)
+		}
+	})
+}
+
+func TestMutationPowLongBase(t *testing.T) {
+	t.Run("given a long base whose cut ends in zeros, when raised, then it is rounded and not refused", func(t *testing.T) {
+		base := newDec(t, new(big.Int).Add(tenTo(200_000), big.NewInt(1)), 0)
+		got, err := base.Pow(decimal.FromInt(1), 5)
+		if want := newDec(t, big.NewInt(1), 200_000); err != nil || got.Cmp(want) != 0 {
+			t.Errorf("Pow exponent = %d, %v; want 1e200000", got.Exponent(), err)
+		}
+	})
 }

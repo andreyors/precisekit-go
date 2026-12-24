@@ -3,7 +3,11 @@ package numeric
 import (
 	"encoding/json"
 	"fmt"
+	"math"
+	"math/big"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -271,6 +275,50 @@ func randomIntCall(args []json.RawMessage) (any, error, bool) {
 	return got, err, true
 }
 
+// fixed leaves out the recorded calls that pin an upstream bug the port does not repeat.
+type fixed struct {
+	reason  string
+	want    int // how many recorded calls the rule leaves out
+	affects func(args []json.RawMessage) bool
+}
+
+// underflows reports text of a non-zero number that a float64 holds as zero.
+func underflows(args []json.RawMessage) bool {
+	s, ok := paritytest.StringArg(args[0])
+	mantissa, _, _ := strings.Cut(strings.ToLower(s), "e")
+	f, err := strconv.ParseFloat(s, 64)
+	return ok && err == nil && f == 0 && strings.ContainsAny(mantissa, "123456789")
+}
+
+// overwide reports number bounds that hold 2^53+1 integers.
+func overwide(args []json.RawMessage) bool {
+	low, ok1 := paritytest.IntArg(args[0])
+	high, ok2 := paritytest.IntArg(args[1])
+	return ok1 && ok2 && int64(high)-int64(low) == maxSpan
+}
+
+// hugeReciprocal reports a negative power just past 1e300000 of a base below 1, which the
+// original computes as the reciprocal of an underflowed zero.
+func hugeReciprocal(args []json.RawMessage) bool {
+	base, errBase := numarg.Parse(args[0]).D.Float64()
+	times, errTimes := numarg.Parse(args[1]).D.Float64()
+	size := math.Log10(math.Abs(base)) * times
+	return errBase == nil && errTimes == nil && times < 0 && size > decimal.MaxExponent && size <= decimal.MaxExponent+1
+}
+
+// roundedExponent reports a finite power whose exponent no float64 holds, so that the
+// original raised to a neighbouring one.
+func roundedExponent(args []json.RawMessage) bool {
+	base, errBase := numarg.Parse(args[0]).D.Float64()
+	exponent := numarg.Parse(args[1]).D
+	times, errTimes := exponent.Float64()
+	if errBase != nil || errTimes != nil || !(math.Abs(times*math.Log10(math.Abs(base))) <= decimal.MaxExponent) {
+		return false
+	}
+	nearest, _ := big.NewFloat(times).Int(nil)
+	return exponent.IsInteger() && nearest.Cmp(exponent.BigInt()) != 0
+}
+
 func TestMathParity(t *testing.T) {
 	median := func(v []decimal.Decimal) (decimal.Decimal, error) { return Median(v) }
 	unary := func(op func(decimal.Decimal) (decimal.Decimal, error)) paritytest.Call {
@@ -282,7 +330,7 @@ func TestMathParity(t *testing.T) {
 	}{
 		"multiply":            {552, values(2, func(d []decimal.Decimal) (decimal.Decimal, error) { return Multiply(d[0], d[1]) })},
 		"divide":              {670, divideCall},
-		"power":               {967, powerCall},
+		"power":               {965, powerCall},
 		"percentage":          {527, percentageCall},
 		"percentageChange":    {514, percentageChangeCall},
 		"clamp":               {524, values(3, func(d []decimal.Decimal) (decimal.Decimal, error) { return Clamp(d[0], d[1], d[2]) })},
@@ -298,14 +346,33 @@ func TestMathParity(t *testing.T) {
 		"medianBig":           {328, aggregate(numarg.String, median)},
 		"minBig":              {326, extreme(slices.MinFunc)},
 		"maxBig":              {326, extreme(slices.MaxFunc)},
-		"randomInt":           {671, randomIntCall},
-		"toNumber":            {359, stringArg(func(s string) (any, error) { f, err := ToNumber(s); return f, err })},
+		"randomInt":           {670, randomIntCall},
+		"toNumber":            {353, stringArg(func(s string) (any, error) { f, err := ToNumber(s); return f, err })},
 		"safeToNumber":        {354, stringArg(func(s string) (any, error) { return safely(SafeToNumber(s)) })},
 		"safeToInteger":       {353, stringArg(func(s string) (any, error) { return safely(SafeToInteger(s)) })},
 		"safeToBigInt":        {353, stringArg(func(s string) (any, error) { got, err := safely(SafeToBigInt(s)); return numarg.Digest(got), err })},
 		"safeToDecimalString": {739, safeDecimalStringCall},
 	}
+	fixes := map[string]fixed{
+		"toNumber":  {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
+		"randomInt": {"a range of 2^53+1 integers is errs.ErrOutOfRange", 1, overwide},
+		"power": {"an overflowing reciprocal is errs.ErrOverflow and an exponent keeps every digit", 2, func(args []json.RawMessage) bool {
+			return hugeReciprocal(args) || roundedExponent(args)
+		}},
+	}
 	for fn, c := range calls {
-		t.Run(fn, func(t *testing.T) { paritytest.Run(t, mathRecording, fn, c.want, c.call) })
+		t.Run(fn, func(t *testing.T) {
+			rule, excluded := fixes[fn], 0
+			paritytest.Run(t, mathRecording, fn, c.want, func(args []json.RawMessage) (any, error, bool) {
+				if rule.affects != nil && rule.affects(args) {
+					excluded++
+					return nil, nil, false
+				}
+				return c.call(args)
+			})
+			if excluded != rule.want {
+				t.Errorf("left out %d recorded calls, want %d: %s", excluded, rule.want, rule.reason)
+			}
+		})
 	}
 }

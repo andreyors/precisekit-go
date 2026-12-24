@@ -101,22 +101,22 @@ are not machine-checked.
 | `decimal/arithmetic.go:122:18` | `1` → `2` | shortcut boundary: both paths give the same digits |
 | `decimal/arithmetic.go:124:10` | `<=` → `<` | shortcut boundary: both paths give the same digits |
 | `decimal/arithmetic.go:124:32` | `1` → `2` | shortcut boundary: both paths give the same digits |
-| `decimal/decimal.go:65:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:79:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:79:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:79:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:79:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:94:14` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:94:19` | `40` → `41` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:149:16` | `\|\|` → `&&` | a shift by zero is the identity |
-| `decimal/decimal.go:149:25` | `>=` → `>` | a shift by zero is the identity |
-| `decimal/decimal.go:149:28` | `0` → `1` | a shift by zero is the identity |
-| `decimal/decimal.go:176:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:178:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:188:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:197:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:212:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:212:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:72:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:86:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:101:14` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:101:19` | `40` → `41` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:156:16` | `\|\|` → `&&` | a shift by zero is the identity |
+| `decimal/decimal.go:156:25` | `>=` → `>` | a shift by zero is the identity |
+| `decimal/decimal.go:156:28` | `0` → `1` | a shift by zero is the identity |
+| `decimal/decimal.go:183:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:185:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:195:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:204:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:219:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:219:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
 | `decimal/divide.go:42:23` | `1` → `2` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:42:46` | `-` → `+` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:44:11` | `>` → `>=` | extra guard digits; the sticky remainder keeps rounding exact |
@@ -124,17 +124,26 @@ are not machine-checked.
 | `decimal/divide.go:46:20` | `0` → `1` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:57:11` | `1` → `2` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:125:10` | `<=` → `<` | a drop of 0 removes no digit |
-| `decimal/divide.go:178:168` | `4` → `5` | value returned beside an error |
-| `decimal/divide.go:178:169` | `*` → `/` | number inside an error message |
-| `decimal/divide.go:196:48` | `<` → `<=` | a difference of exactly 0.5 is not reached by these estimates |
-| `decimal/divide.go:202:35` | `64` → `65` | `strconv.ParseFloat` treats every bit size but 32 as 64 |
-| `decimal/divide.go:209:10` | `0` → `1` | value returned beside an error |
-| `decimal/divide.go:216:10` | `0` → `1` | value returned beside an error |
-| `decimal/divide.go:230:48` | `1` → `2` | `strconv.FormatFloat` gives the shortest form for every negative precision |
-| `decimal/divide.go:249:12` | `<=` → `<` | a drop of 0 removes no digit |
-| `decimal/divide.go:249:15` | `0` → `1` | a drop of 0 removes no digit |
-| `decimal/divide.go:312:26` | `0` → `1` | the lower bound never rounds above the upper one, so the loop only runs on to its width cap; wider products give a lower bound at least as high and still below the true value, which rounds to the same result (only slower) |
-| `decimal/divide.go:312:51` | `400` → `401` | differs only at width = 8·precision+401, which no run reaches: the first width is at most precision+27, and every later one is even |
+| `decimal/divide.go:181:168` | `4` → `5` | value returned beside an error |
+| `decimal/divide.go:181:169` | `*` → `/` | number inside an error message |
+| `decimal/divide.go:199:48` | `<` → `<=` | a difference of exactly 0.5 is not reached by these estimates |
+| `decimal/divide.go:205:35` | `64` → `65` | `strconv.ParseFloat` treats every bit size but 32 as 64 |
+| `decimal/divide.go:212:10` | `0` → `1` | value returned beside an error |
+| `decimal/divide.go:219:10` | `0` → `1` | value returned beside an error |
+| `decimal/divide.go:233:41` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:234:14` | `Add` → `Sub` | 4n−4 units still exceed the error of the cuts, under 2n; for n = 1 the added 2 covers the one cut |
+| `decimal/divide.go:234:42` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:240:35` | `4` → `5` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:240:58` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same; the last pass is at the width limit either way |
+| `decimal/divide.go:251:12` | `<=` → `<` | a drop of 0 removes no digit |
+| `decimal/divide.go:251:15` | `0` → `1` | a drop of 0 removes no digit |
+| `decimal/divide.go:263:39` | `<` → `<=` | the extra bit is 0 and nothing is squared |
+| `decimal/divide.go:302:21` | `-` → `+` | padding past the width only makes the units finer; the error bound is relative to the coefficient, so it still holds |
+| `decimal/divide.go:302:47` | `>` → `>=` | padding by no zeros is the identity |
+| `decimal/divide.go:302:49` | `0` → `1` | a coefficient one digit short keeps coarser units: a wider interval, rounded only once both bounds agree |
+| `decimal/divide.go:306:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/divide.go:306:38` | `Add` → `Sub` | the padded coefficient makes the spread at least 4n+4 units, so 4n+2 still exceed the error of the cuts, under 2n |
+| `decimal/divide.go:306:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
 | `decimal/gcd.go:43:20` | `0` → `1` | value returned beside an error |
 | `decimal/gcd.go:48:21` | `0` → `1` | value returned beside an error |
 | `decimal/text.go:48:44` | `1` → `2` | any negative precision means shortest form |
@@ -348,16 +357,15 @@ are not machine-checked.
 | `numeric/conversion.go:27:10` | `0` → `1` | value returned beside an error |
 | `numeric/conversion.go:29:10` | `0` → `1` | value returned beside an error |
 | `numeric/conversion.go:31:10` | `0` → `1` | value returned beside an error |
-| `numeric/conversion.go:41:10` | `0` → `1` | value returned beside an error |
-| `numeric/conversion.go:50:11` | `0` → `1` | value returned beside an error |
-| `numeric/conversion.go:71:10` | `0` → `1` | value returned beside ok=false |
-| `numeric/conversion.go:74:42` | `>=` → `>` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:74:45` | `0` → `1` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:78:10` | `0` → `1` | value returned beside ok=false |
-| `numeric/conversion.go:88:10` | `0` → `1` | value returned beside ok=false |
-| `numeric/conversion.go:114:17` | `<=` → `<` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:114:20` | `2000` → `2001` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:118:23` | `2` → `3` | text cannot start with "e"; a different split or threshold computes the same number |
+| `numeric/conversion.go:33:10` | `0` → `1` | value returned beside an error |
+| `numeric/conversion.go:43:10` | `0` → `1` | value returned beside an error |
+| `numeric/conversion.go:52:11` | `0` → `1` | value returned beside an error |
+| `numeric/conversion.go:55:11` | `0` → `1` | value returned beside an error |
+| `numeric/conversion.go:76:10` | `0` → `1` | value returned beside ok=false |
+| `numeric/conversion.go:86:10` | `0` → `1` | value returned beside ok=false |
+| `numeric/conversion.go:112:17` | `<=` → `<` | text cannot start with "e"; a different split or threshold computes the same number |
+| `numeric/conversion.go:112:20` | `2000` → `2001` | text cannot start with "e"; a different split or threshold computes the same number |
+| `numeric/conversion.go:116:23` | `2` → `3` | text cannot start with "e"; a different split or threshold computes the same number |
 | `numeric/factorial.go:22:10` | `0` → `1` | multiplying by 1 changes nothing |
 | `numeric/factorial.go:33:10` | `0` → `1` | value returned beside an error |
 | `numeric/factorial.go:44:31` | `1` → `2` | multiplying by 1 changes nothing |
@@ -375,10 +383,10 @@ are not machine-checked.
 | `numeric/prime.go:47:39` | `>` → `>=` | the boundary values are composite or not prime on either path |
 | `numeric/prime.go:100:14` | `-` → `+` | for a composite, -1 cannot appear after the s-th squaring |
 | `numeric/random.go:25:10` | `0` → `1` | value returned beside an error |
-| `numeric/random.go:35:10` | `0` → `1` | value returned beside an error |
-| `numeric/random.go:40:10` | `0` → `1` | value returned beside an error |
-| `numeric/random.go:47:10` | `0` → `1` | value returned beside an error |
-| `numeric/random.go:76:38` | `<=` → `<` | for a span of exactly 2^32 both paths draw once and give the same value |
+| `numeric/random.go:34:10` | `0` → `1` | value returned beside an error |
+| `numeric/random.go:39:10` | `0` → `1` | value returned beside an error |
+| `numeric/random.go:46:10` | `0` → `1` | value returned beside an error |
+| `numeric/random.go:75:38` | `<=` → `<` | for a span of exactly 2^32 both paths draw once and give the same value |
 | `object/object.go:309:40` | `>` → `>=` | appends nothing, or a size hint |
 | `object/object.go:321:37` | `+` → `-` | appends nothing, or a size hint |
 | `object/object.go:321:38` | `1` → `2` | capacity or size hint |

@@ -18,13 +18,15 @@ func unsafeInteger(f float64) bool { return f == math.Trunc(f) && math.Abs(f) > 
 
 // ToNumber reads decimal text, with no spaces around it, as the nearest float64. Text that
 // is not a number is errs.ErrInvalidArgType, a value beyond the float64 range is
-// errs.ErrInvalidArgValue and an integer beyond 2^53-1 is errs.ErrOutOfRange. A value too
-// small for a float64 silently becomes zero.
+// errs.ErrInvalidArgValue, an integer beyond 2^53-1 is errs.ErrOutOfRange and a non-zero
+// value too small for a float64 is errs.ErrUnderflow.
 func ToNumber(s string) (float64, error) {
 	f, err := toFloat(s)
 	switch {
 	case errors.Is(err, errs.ErrInvalidNumber):
 		return 0, fmt.Errorf("%w: not a decimal number: %.40q", errs.ErrInvalidArgType, s)
+	case errors.Is(err, errs.ErrUnderflow):
+		return 0, fmt.Errorf("%w: too small for a float64: %.40q", errs.ErrUnderflow, s)
 	case err != nil:
 		return 0, fmt.Errorf("%w: beyond the float64 range: %.40q", errs.ErrInvalidArgValue, s)
 	case unsafeInteger(f):
@@ -34,7 +36,7 @@ func ToNumber(s string) (float64, error) {
 }
 
 // toFloat returns the float64 nearest to the decimal text s, keeping the sign of a zero.
-// A value too small for a float64 is zero. Unlike decimal.Parse it reads text of any length.
+// A non-zero value that would become zero is errs.ErrUnderflow. Unlike decimal.Parse it reads text of any length.
 func toFloat(s string) (float64, error) {
 	neg, whole, fraction, exponent, ok := dectext.Split(s)
 	if !ok {
@@ -48,6 +50,9 @@ func toFloat(s string) (float64, error) {
 		f, err = dectext.Float(short, exponent-len(fraction)+len(significant)-len(short))
 		if err != nil {
 			return 0, errs.ErrOverflow
+		}
+		if f == 0 {
+			return 0, errs.ErrUnderflow
 		}
 	}
 	if neg {
@@ -68,13 +73,6 @@ func SafeToNumber(s string) (float64, bool) {
 	text := trim(s)
 	f, err := toFloat(text)
 	if err != nil || unsafeInteger(f) {
-		return 0, false
-	}
-	mantissa := text
-	if i := strings.IndexAny(text, "eE"); i >= 0 {
-		mantissa = text[:i]
-	}
-	if f == 0 && strings.ContainsAny(mantissa, "123456789") {
 		return 0, false
 	}
 	return f, true

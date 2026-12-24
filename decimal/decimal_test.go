@@ -294,10 +294,38 @@ func TestPow(t *testing.T) {
 			}
 		}
 	})
-	t.Run("given a power that underflows, when its reciprocal is taken, then it is zero as in the original", func(t *testing.T) {
-		got, err := dec(t, "0.1").Pow(dec(t, "-300001"), 5)
-		if err != nil || got.String() != "0" {
-			t.Errorf("Pow = %.20v, %v; want 0", got, err)
+	t.Run("given a tie only digits far beyond the working limit can decide, when raised, then it is refused", func(t *testing.T) {
+		// 1/base^2 is above 2.00…05 by about 10^-places.
+		tie := new(big.Int).Add(new(big.Int).Mul(big.NewInt(2), tenTo(41)), big.NewInt(5))
+		for places, want := range map[int]error{40_000: nil, 110_000: errs.ErrPrecisionLoss} {
+			root := new(big.Int).Quo(tenTo(int64(2*places+41)), tie)
+			got, err := newDec(t, root.Sqrt(root), -places).Pow(decimal.FromInt(-2), 41)
+			if !errors.Is(err, want) || want == nil && got.String() != "2."+strings.Repeat("0", 39)+"1" {
+				t.Errorf("Pow at %d places = %.50s, %v; want %v", places, got, err, want)
+			}
+		}
+	})
+	t.Run("given an exponent above 2^53, when raised, then every digit of it counts", func(t *testing.T) {
+		for _, c := range []struct {
+			base, exponent string
+			precision      int
+			want           string
+		}{
+			{"-1.0000000000000001", "9007199254740993", 20, "-2.4613744796429866134"},
+			{"-1.0000000000000001", "9007199254740992", 20, "2.4613744796429863673"},
+			{"-1", "9007199254740993", 0, "-1"}, {"-1", "1000000000000000000000001", 5, "-1"},
+		} {
+			got, err := dec(t, c.base).Pow(dec(t, c.exponent), c.precision)
+			if err != nil || got.String() != c.want {
+				t.Errorf("Pow(%s, %s, %d) = %v, %v; want %s", c.base, c.exponent, c.precision, got, err, c.want)
+			}
+		}
+	})
+	t.Run("given a power that underflows, when its reciprocal is taken, then it overflows", func(t *testing.T) {
+		for _, c := range [][2]string{{"0.1", "-300001"}, {"-0.1", "-300001"}, {"1e-200000", "-2"}} {
+			if got, err := dec(t, c[0]).Pow(dec(t, c[1]), 5); !errors.Is(err, errs.ErrOverflow) {
+				t.Errorf("Pow(%s, %s, 5) = %.20v, %v; want an overflow", c[0], c[1], got, err)
+			}
 		}
 	})
 	t.Run("given arguments it cannot raise, when raised, then each has its error", func(t *testing.T) {
@@ -341,6 +369,42 @@ func TestGCDAndLCM(t *testing.T) {
 					t.Errorf("%v: error = %v", args, err)
 				}
 			}
+		}
+	})
+}
+
+// nearTie returns a base whose power of 2^squarings is above the tie 2.00005 by about two
+// unit in the given decimal place, so only about that many working digits can round it.
+func nearTie(t *testing.T, squarings, places int) decimal.Decimal {
+	t.Helper()
+	scale := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(places)), nil)
+	root := new(big.Int).Quo(new(big.Int).Mul(big.NewInt(200_005), scale), big.NewInt(100_000))
+	for range squarings {
+		root.Sqrt(root.Mul(root, scale))
+	}
+	base, err := decimal.New(root.Add(root, big.NewInt(2)), -places)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base
+}
+
+func TestPowWork(t *testing.T) {
+	const squarings = 200
+	exponent, err := decimal.FromBig(new(big.Int).Lsh(big.NewInt(1), squarings))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("given a huge exponent and a tie within its work limit, when raised, then it is rounded up", func(t *testing.T) {
+		got, err := nearTie(t, squarings, 2_000).Pow(exponent, 5)
+		if err != nil || got.String() != "2.0001" {
+			t.Errorf("Pow = %v, %v; want 2.0001", got, err)
+		}
+	})
+	t.Run("given a huge exponent and a tie beyond its work limit, when raised, then it is refused", func(t *testing.T) {
+		got, err := nearTie(t, squarings, 10_000).Pow(exponent, 5)
+		if !errors.Is(err, errs.ErrPrecisionLoss) {
+			t.Errorf("Pow = %v, %v; want %v", got, err, errs.ErrPrecisionLoss)
 		}
 	})
 }
