@@ -56,12 +56,12 @@ func (b Backoff) delay(count int, _ error) (time.Duration, error) {
 	if count < 0 {
 		return 0, fmt.Errorf("%w: count must be non-negative", errs.ErrOutOfRange)
 	}
-	capped := milliseconds(b.Max)
-	// An infinite power makes raw infinite, or NaN for a zero Base; both give Max.
+	// An infinite power makes raw infinite, which gives Max, or NaN for a zero Base.
 	raw := milliseconds(b.Base) * math.Pow(b.Factor, float64(count))
-	if !math.IsNaN(raw) && !math.IsInf(raw, 0) {
-		capped = min(raw, capped)
+	if math.IsNaN(raw) {
+		raw = 0
 	}
+	capped := min(raw, milliseconds(b.Max))
 	if b.Jitter != NoJitter {
 		sample := b.Random()
 		if !(sample >= 0 && sample < 1) {

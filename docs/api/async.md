@@ -85,6 +85,8 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    fires it after 1 ms, so a very long `Wait`, `Timeout`, debounce or throttle ended almost
    at once. Parity leaves out the one recorded `wait` call and the one `timeout` call that
    ask for such a timer.
+2. A backoff with `Base` 0 stays 0. Upstream gives `Max` once `Factor^count` overflows a
+   float64. Parity leaves out the three recorded calls that reach that.
 
 ## Differences from upstream that need your approval
 
