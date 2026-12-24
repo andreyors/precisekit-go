@@ -62,3 +62,21 @@ func TestTinyRateInterestOfALargeBalance(t *testing.T) {
 		check(t, got.TotalInterest, err, "100000000.00", nil)
 	})
 }
+
+func TestTinyRatePaymentKeepsWhatTheFirstOrderLeavesOut(t *testing.T) {
+	t.Run("Given a rate below 1e-50 When the first order lands on a tie or a whole cent Then the payment is above it", func(t *testing.T) {
+		for _, c := range []struct {
+			principal, rate string
+			months          int
+			mode            decimal.RoundingMode
+		}{
+			// Half of 1e49 and its interest over two months end in exactly half a cent.
+			{"1e49", "8e-51", 2, decimal.HalfEven},
+			// The interest is far below a cent and still rounds up.
+			{"100.00", "1e-200000", 1, decimal.Up},
+		} {
+			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, in(c.mode))
+			check(t, got.MonthlyPayment, err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
+		}
+	})
+}

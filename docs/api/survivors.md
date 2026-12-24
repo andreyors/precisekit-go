@@ -291,8 +291,9 @@ are not machine-checked.
 | `locale/parse.go:97:15` | `>` → `>=` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `locale/parse.go:119:92` | `<` → `<=` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `locale/parse.go:119:107` | `+` → `-` | the boundary input is refused anyway; affixes of these locales cannot overlap |
-| `money/amounts.go:78:30` | `1` → `2` | only the sign of the comparison is used |
-| `money/amounts.go:83:29` | `1` → `2` | only the sign of the comparison is used |
+| `money/amounts.go:104:30` | `1` → `2` | only the sign of the comparison is used |
+| `money/amounts.go:110:29` | `1` → `2` | only the sign of the comparison is used |
+| `money/interest.go:22:14` | `50` → `51` | a rate of 1e-51 takes the annuity, which agrees with the first order to the 60 significant digits of intermediate results |
 | `money/interest.go:88:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:92:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:95:10` | `0` → `1` | value returned beside an error |
@@ -303,27 +304,30 @@ are not machine-checked.
 | `money/interest.go:175:58` | `10` → `11` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:178:34` | `<` → `<=` | the boundary value is over the size limit or rounds the same |
 | `money/interest.go:178:36` | `0` → `1` | the boundary value is over the size limit or rounds the same |
-| `money/interest.go:315:24` | `+` → `-` | subtracting a rate exponent below -50 always takes the exact path, which gives the same payment as the shortcut |
-| `money/interest.go:315:41` | `>=` → `>` | at -3 the interest is below 0.01 x 1201 / 28800 of a cent, too little to reach the next half or whole cent, so both paths round alike |
-| `money/interest.go:315:45` | `3` → `4` | the exact path gives the same payment as the shortcut |
-| `money/interest.go:340:41` | `>=` → `>` | assigning an equal value changes nothing |
-| `money/interest.go:340:44` | `0` → `1` | assigning an equal value changes nothing |
-| `money/interest.go:342:25` | `<` → `<=` | assigning an equal value changes nothing |
-| `money/interest.go:342:27` | `0` → `1` | assigning an equal value changes nothing |
-| `money/options.go:54:67` | `>=` → `>` | U+0080 has no other case, so it matches no currency either way |
-| `money/options.go:64:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:67:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:72:11` | `0` → `1` | value returned beside an error |
-| `money/options.go:75:11` | `0` → `1` | value returned beside an error |
-| `money/options.go:81:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:84:10` | `0` → `1` | value returned beside an error |
-| `money/options.go:114:15` | `0` → `1` | value returned beside an error |
-| `money/options.go:118:15` | `0` → `1` | value returned beside an error |
-| `money/options.go:129:9` | `>=` → `>` | zero takes the same text on either branch |
-| `money/options.go:129:12` | `0` → `1` | zero takes the same text on either branch |
-| `money/options.go:138:23` | `<` → `<=` | zero takes the same text on either branch |
-| `money/options.go:138:25` | `0` → `1` | zero takes the same text on either branch |
-| `money/options.go:194:48` | `>` → `>=` | zero takes the same text on either branch |
+| `money/interest.go:254:21` | `<` → `<=` | a rate of 1e-50 takes the first order, which agrees with the annuity to the 60 significant digits of intermediate results |
+| `money/interest.go:318:24` | `+` → `-` | subtracting a rate exponent below -50 always takes the exact path, which gives the same payment as the shortcut |
+| `money/interest.go:318:41` | `>=` → `>` | at -3 the interest is below 0.01 x 1201 / 28800 of a cent, too little to reach the next half or whole cent, so both paths round alike |
+| `money/interest.go:318:45` | `3` → `4` | the exact path gives the same payment as the shortcut |
+| `money/interest.go:348:41` | `>=` → `>` | assigning an equal value changes nothing |
+| `money/interest.go:348:44` | `0` → `1` | assigning an equal value changes nothing |
+| `money/interest.go:350:25` | `<` → `<=` | assigning an equal value changes nothing |
+| `money/interest.go:350:27` | `0` → `1` | assigning an equal value changes nothing |
+| `money/options.go:58:67` | `>=` → `>` | U+0080 has no other case, so it matches no currency either way |
+| `money/options.go:68:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:71:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:76:11` | `0` → `1` | value returned beside an error |
+| `money/options.go:79:11` | `0` → `1` | value returned beside an error |
+| `money/options.go:85:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:88:10` | `0` → `1` | value returned beside an error |
+| `money/options.go:108:54` | `1` → `2` | the exact path rounds an amount below a tenth of a cent the same way |
+| `money/options.go:109:60` | `10` → `11` | any stand-in between nothing and a half rounds the same way |
+| `money/options.go:126:15` | `0` → `1` | value returned beside an error |
+| `money/options.go:130:15` | `0` → `1` | value returned beside an error |
+| `money/options.go:141:9` | `>=` → `>` | zero takes the same text on either branch |
+| `money/options.go:141:12` | `0` → `1` | zero takes the same text on either branch |
+| `money/options.go:150:23` | `<` → `<=` | zero takes the same text on either branch |
+| `money/options.go:150:25` | `0` → `1` | zero takes the same text on either branch |
+| `money/options.go:206:48` | `>` → `>=` | zero takes the same text on either branch |
 | `money/split.go:45:27` | `<` → `<=` | zero has no sign to restore |
 | `money/split.go:45:29` | `0` → `1` | zero has no sign to restore |
 | `numeric/arithmetic.go:97:12` | `>` → `>=` | a size past the limit implies both factors are non-zero and |times| > 1 |
