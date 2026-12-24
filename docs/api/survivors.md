@@ -405,12 +405,12 @@ are not machine-checked.
 | `text/grapheme.go:60:17` | `>=` → `>` | both branches return the same text at the boundary |
 | `text/grapheme.go:87:17` | `>=` → `>` | both branches return the same text at the boundary |
 | `timezone/timezone.go:150:67` | `0` → `1` | only the date fields are used |
-| `timezone/timezone.go:201:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:205:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:210:23` | `0` → `1` | value returned beside an error |
-| `timezone/timezone.go:244:14` | `24` → `25` | no zone has two transitions inside the widened window |
-| `timezone/timezone.go:271:38` | `2` → `3` | no zone has two transitions inside the widened window |
-| `timezone/timezone.go:273:38` | `2` → `3` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:216:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:220:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:225:23` | `0` → `1` | value returned beside an error |
+| `timezone/timezone.go:259:14` | `24` → `25` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:286:38` | `2` → `3` | no zone has two transitions inside the widened window |
+| `timezone/timezone.go:288:38` | `2` → `3` | no zone has two transitions inside the widened window |
 | `timing/debounce.go:96:14` | `++` → `--` | the generation only needs to change |
 | `timing/wait.go:49:28` | `1` → `2` | capacity or size hint |
 | `validate/validate.go:81:10` | `0` → `1` | value returned beside ok=false |
