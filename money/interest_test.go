@@ -125,7 +125,7 @@ func TestAmortizeLoan(t *testing.T) {
 			{"100", "-0.1", 3, usd, errs.ErrOutOfRange},
 			{"100", "1e200000", 12, usd, errs.ErrOverflow},
 			{"100", "1e300000", 1, usd, errs.ErrOverflow},
-			{"1e299998", "12", 2, usd, errs.ErrOverflow},
+			{"1e299998", "12", 2, usd, errs.ErrOutOfRange},
 			{"100", "0.1", 3, money.Options{}, errs.ErrOutOfRange},
 		} {
 			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, c.o)
