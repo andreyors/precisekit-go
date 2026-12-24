@@ -9,6 +9,7 @@ package object
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"math/big"
 	"reflect"
@@ -564,14 +565,16 @@ type UnflattenOptions struct {
 	MaxDepth  int
 }
 
-// Unflatten rebuilds nested maps from joined keys. As upstream does, it writes into a map
-// that the input holds as a value when another key leads into it.
+// Unflatten rebuilds nested maps from joined keys. A map that the input holds as a value
+// is copied before another key writes into it; m is not changed.
 func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 	delimiter, limit, err := limits(o.Delimiter, o.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
 	root := map[string]any{}
+	// The maps made here; only these are written into.
+	made := map[uintptr]bool{}
 	for _, full := range jsdata.Keys(m) {
 		parts := strings.Split(full, delimiter)
 		if len(parts) > limit+1 {
@@ -588,9 +591,11 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 			if has && !isMap {
 				return nil, conflict
 			}
-			if next == nil {
-				next = map[string]any{}
-				cursor[part] = next
+			if next == nil || !made[reflect.ValueOf(next).Pointer()] {
+				copied := make(map[string]any, len(next)+1)
+				maps.Copy(copied, next)
+				made[reflect.ValueOf(copied).Pointer()] = true
+				cursor[part], next = copied, copied
 			}
 			cursor = next
 		}
