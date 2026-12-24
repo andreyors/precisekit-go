@@ -161,7 +161,6 @@ are not machine-checked.
 | `internal/jsdata/keys.go:20:11` | `0` → `1` | value returned beside ok=false |
 | `internal/jsdata/keys.go:43:12` | `1` → `2` | only the sign of a comparator is used |
 | `internal/jsdata/keys.go:45:11` | `1` → `2` | only the sign of a comparator is used |
-| `internal/jstimer/jstimer.go:13:7` | `<` → `<=` | 1 ms is returned either way |
 | `internal/tools/mutate/main.go:61:19` | `iota` → `(iota) + 1` | outcome values only need to stay distinct |
 | `internal/tools/mutate/main.go:203:5` | `err == nil` → `!(err == nil)` | the go command sees the unresolved path too, so the overlay still matches |
 | `internal/tools/mutate/main.go:203:9` | `==` → `!=` | the go command sees the unresolved path too, so the overlay still matches |
@@ -376,7 +375,6 @@ are not machine-checked.
 | `redact/redact.go:151:12` | `>` → `>=` | both branches refuse the same strings |
 | `redact/redact.go:151:16` | `&&` → `\|\|` | both branches refuse the same strings |
 | `redact/redact.go:155:9` | `0` → `1` | value returned beside ok=false |
-| `retry/backoff.go:62:42` | `0` → `1` | the raw delay is never -Inf |
 | `retry/retry.go:69:9` | `<` → `<=` | 0 stays 0 |
 | `retry/retry.go:69:11` | `0` → `1` | 0 stays 0 |
 | `security/filename.go:80:17` | `<` → `<=` | 0 was replaced by the default, a leading dot was trimmed, or the stem is empty |
