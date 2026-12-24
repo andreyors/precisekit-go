@@ -3,12 +3,14 @@ package money_test
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/numarg"
 	"github.com/andreyors/precisekit-go/internal/paritytest"
 	"github.com/andreyors/precisekit-go/money"
@@ -396,7 +398,12 @@ func format(args []json.RawMessage) (any, error, bool) {
 	if v.Err != nil {
 		return fail(v.Err)
 	}
-	return result(money.Format(v.D, o))
+	got, err := money.Format(v.D, o)
+	// Upstream prints "∞" for an amount beyond a float64; the port writes it in full.
+	if _, overflow := v.D.Float64(); err == nil && errors.Is(overflow, errs.ErrOverflow) {
+		return outside()
+	}
+	return result(got, err)
 }
 
 func compound(args []json.RawMessage) (any, error, bool) {
@@ -513,7 +520,7 @@ func TestParity(t *testing.T) {
 		"calculateTax":      {712, tax},
 		"applyDiscount":     {718, discount},
 		"convertMoney":      {712, convert},
-		"formatMoney":       {2759, format},
+		"formatMoney":       {2755, format},
 		"compoundInterest":  {735, compound},
 		"amortizeLoan":      {529, amortize},
 

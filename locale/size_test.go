@@ -79,14 +79,14 @@ func TestDuration(t *testing.T) {
 
 func TestSizeParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatBytes", 1595, func(a []json.RawMessage) (any, error, bool) {
+		{"formatBytes", 1569, leftOut(t, "infinity for an exact number", "formatBytes", 26, printsInfinity, func(a []json.RawMessage) (any, error, bool) {
 			value, err, applies := amount(a[0])
 			if !applies || err != nil {
 				return nil, err, applies
 			}
 			got, err := FormatBytes(value, options[BytesOptions](t, a, 1))
 			return got, err, true
-		}},
+		})},
 		{"parseBytes", 2607, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Bigint bool
