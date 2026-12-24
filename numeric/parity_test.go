@@ -330,7 +330,7 @@ func TestMathParity(t *testing.T) {
 		"safeToDecimalString": {739, safeDecimalStringCall},
 	}
 	fixes := map[string]fixed{
-		"toNumber": {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
+		"toNumber":  {"text that underflows to zero is errs.ErrUnderflow", 6, underflows},
 		"randomInt": {"a range of 2^53+1 integers is errs.ErrOutOfRange", 1, overwide},
 	}
 	for fn, c := range calls {

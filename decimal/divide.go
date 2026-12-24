@@ -221,7 +221,9 @@ func (exponent Decimal) times() (float64, error) {
 // powRounded raises base > 0 to times > 0, or takes the reciprocal of that. Intermediate
 // products are cut to a working width, so low never exceeds the true magnitude and high
 // stays above it; when both round alike the answer is known, otherwise the width doubles.
-// Results that are never cut are exact, so exact ties round exactly.
+// The loop ends: a result that is not exactly a tie separates from it at some width, and a
+// power whose result or reciprocal is exactly a tie is never cut once the width is a few
+// times the precision, so exact ties round exactly. The digits of the base bound the work.
 func powRounded(base Decimal, times float64, reciprocal, neg bool, precision int) (Decimal, error) {
 	one := FromInt(1)
 	// The original adds the length of the exponent as text, which is short past 1e21.
@@ -309,7 +311,7 @@ func powRounded(base Decimal, times float64, reciprocal, neg bool, precision int
 		if err != nil {
 			return Decimal{}, err
 		}
-		if lower.Cmp(upper) == 0 || width > precision*8+400 {
+		if lower.Cmp(upper) == 0 {
 			return finish(lower)
 		}
 	}
