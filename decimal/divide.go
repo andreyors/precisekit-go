@@ -140,7 +140,8 @@ const maxExactBits = 1 << 22
 // which needs a non-negative exponent; otherwise a result with more digits than precision is
 // rounded half-up to them. A fractional exponent, or one beyond the float64 range, is
 // errs.ErrInvalidArgValue; 0 to a negative power is errs.ErrDivisionByZero. A negative power
-// whose positive power is below 1e-300000 is errs.ErrOverflow.
+// whose positive power is below 1e-300000 is errs.ErrOverflow. A power too close to a tie to
+// be rounded in MaxPowWidth digits is errs.ErrPrecisionLoss.
 func (d Decimal) Pow(exponent Decimal, precision int) (Decimal, error) {
 	// times sizes the result; whole is the exponent itself, which a float64 may not hold.
 	times, err := exponent.times()
@@ -222,10 +223,9 @@ func (exponent Decimal) times() (float64, error) {
 
 // powRounded raises base > 0 to times > 0, or takes the reciprocal of that. Intermediate
 // products are cut to a working width, so low never exceeds the true magnitude and high
-// stays above it; when both round alike the answer is known, otherwise the width doubles.
-// The loop ends: a result that is not exactly a tie separates from it at some width, and a
-// power whose result or reciprocal is exactly a tie is never cut once the width is a few
-// times the precision, so exact ties round exactly. The digits of the base bound the work.
+// stays above it; when both round alike the answer is known, otherwise the width doubles up
+// to MaxPowWidth. A power whose result or reciprocal is exactly a tie is never cut once the
+// width is a few times the precision, so exact ties round exactly.
 func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision int) (Decimal, error) {
 	one := FromInt(1)
 	guard := len(times.String())
@@ -235,7 +235,7 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 		value.neg = neg
 		return value, nil
 	}
-	for width := precision + guard + 4; ; width *= 2 {
+	for width := precision + guard + 4; ; width = min(width*2, MaxPowWidth) {
 		truncated := false
 		shrink := func(a, b Decimal) (Decimal, error) {
 			product, err := a.Mul(b)
@@ -252,8 +252,12 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 			truncated = true
 			return settle(false, new(big.Int).Quo(product.coef, pow10(drop)), product.exp+drop)
 		}
-		low, square := one, base
-		var err error
+		// A base longer than the width is cut once, not multiplied out in full.
+		low := one
+		square, err := shrink(base, one)
+		if err != nil {
+			return Decimal{}, err
+		}
 		for i, bits := 0, times.BitLen(); i < bits; i++ {
 			if times.Bit(i) == 1 {
 				if low, err = shrink(low, square); err != nil {
@@ -290,9 +294,15 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 			}
 			return finish(low)
 		}
-		spread := new(big.Int).Mul(low.coef, errorFactor)
+		// The error is counted in units of the last of width digits, so restore the trailing
+		// zeros that were dropped; on a shorter coefficient one unit is far too wide.
+		coef, exp := low.coef, low.exp
+		if short := width - digitCount(coef); short > 0 {
+			coef, exp = new(big.Int).Mul(coef, pow10(short)), exp-short
+		}
+		spread := new(big.Int).Mul(coef, errorFactor)
 		spread.Quo(spread, pow10(width-1)).Add(spread, big.NewInt(2))
-		high, err := settle(false, spread.Add(spread, low.coef), low.exp)
+		high, err := settle(false, spread.Add(spread, coef), exp)
 		if err != nil {
 			return Decimal{}, err
 		}
@@ -306,6 +316,9 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 		}
 		if lower.Cmp(upper) == 0 {
 			return finish(lower)
+		}
+		if width == MaxPowWidth {
+			return Decimal{}, fmt.Errorf("%w: the power is too close to a tie to be rounded in %d digits", errs.ErrPrecisionLoss, MaxPowWidth)
 		}
 	}
 }
