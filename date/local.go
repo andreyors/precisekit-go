@@ -37,6 +37,16 @@ func resolve(wall time.Time, loc *time.Location) time.Time {
 	return a.In(loc)
 }
 
+// resolveLast is resolve, but of a repeated time it takes the last.
+func resolveLast(wall time.Time, loc *time.Location) time.Time {
+	first := resolve(wall, loc)
+	after := offsetAt(wall.Add(48*time.Hour), loc)
+	if last := wall.Add(-after); last.After(first) && offsetAt(last, loc) == after {
+		return last.In(loc)
+	}
+	return first
+}
+
 // onDate keeps the wall-clock time of t on another date. Days and months overflow into the next.
 func onDate(t time.Time, year int, month time.Month, day int) time.Time {
 	hour, minute, second := t.Clock()
@@ -139,9 +149,10 @@ func StartOfDay(t time.Time) time.Time {
 	return atClock(t, 0, 0, 0, 0)
 }
 
-// EndOfDay returns 23:59:59.999 of the day of t.
+// EndOfDay returns 23:59:59.999 of the day of t, the second time where clocks show it twice.
 func EndOfDay(t time.Time) time.Time {
-	return atClock(t, 23, 59, 59, 999_000_000)
+	year, month, day := t.Date()
+	return resolveLast(time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC), t.Location())
 }
 
 // StartOfWeek returns the start of the week of t that begins on first.

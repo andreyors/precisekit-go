@@ -52,9 +52,25 @@ func TestShiftParity(t *testing.T) {
 	}
 }
 
+// firstPass reports a recorded end of a day that upstream put on the first pass of a repeated
+// hour: EndOfDay shows the same wall-clock time later.
+func firstPass(t *testing.T) func([]json.RawMessage, string) bool {
+	return func(a []json.RawMessage, ok string) bool {
+		var want struct {
+			Date time.Time `json:"$date"`
+		}
+		if json.Unmarshal([]byte(ok), &want) != nil {
+			return false // a date past what time.Time reads
+		}
+		loc := zone(t, text(t, a[0]))
+		got := EndOfDay(millis(t, a[1], loc))
+		return got.After(want.Date) && got.Format(time.DateTime) == want.Date.In(loc).Format(time.DateTime)
+	}
+}
+
 func TestBoundaryParity(t *testing.T) {
 	for name, fn := range map[string]func(time.Time) time.Time{
-		"startOfDay": StartOfDay, "endOfDay": EndOfDay, "startOfISOWeek": StartOfISOWeek, "endOfISOWeek": EndOfISOWeek,
+		"startOfDay": StartOfDay, "startOfISOWeek": StartOfISOWeek, "endOfISOWeek": EndOfISOWeek,
 		"startOfMonth": StartOfMonth, "endOfMonth": EndOfMonth, "startOfYear": StartOfYear, "endOfYear": EndOfYear,
 	} {
 		replay(t, name, 424, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
@@ -70,6 +86,10 @@ func TestBoundaryParity(t *testing.T) {
 			return result(fn(millis(t, a[0], loc), first))
 		})
 	}
+	paritytest.Run(t, recording, "endOfDay", 409, leftOut(t, "an end on the first pass of a repeated hour", "endOfDay", 15, firstPass(t),
+		func(a []json.RawMessage) (any, error, bool) {
+			return result(EndOfDay(millis(t, a[1], zone(t, text(t, a[0])))), nil)
+		}))
 	replay(t, "getDaysInMonth", 424, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 		return DaysInMonth(millis(t, a[0], loc)), nil, true
 	})

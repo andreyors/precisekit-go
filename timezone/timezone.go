@@ -153,9 +153,24 @@ func EndOfDay(t time.Time, zone string) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("timezone: the next day is past the last date: %w", errs.ErrInvalidArgType)
 	}
 	year, month, day := next.Date()
-	start, err := ZonedTimeToUTC(Wall{Year: year, Month: int(month), Day: day}, zone, Compatible)
+	midnight := Wall{Year: year, Month: int(month), Day: day}
+	start, err := ZonedTimeToUTC(midnight, zone, Compatible)
 	if err != nil {
 		return time.Time{}, err
+	}
+	// Where clocks went back from just past midnight into the day, the day ends before the
+	// second midnight.
+	again, err := ZonedTimeToUTC(midnight, zone, Later)
+	if err != nil {
+		return time.Time{}, err
+	}
+	end := again.Add(-time.Millisecond)
+	q, err := UTCToZonedParts(end, zone)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if q.Day == p.Day {
+		return end, nil
 	}
 	return start.Add(-time.Millisecond), nil
 }
