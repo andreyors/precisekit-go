@@ -94,3 +94,13 @@ func TestKeys(t *testing.T) {
 		}
 	})
 }
+
+func TestKeysLastIndex(t *testing.T) {
+	t.Run("given the last array index and a plain key, then the index comes first in every map order", func(t *testing.T) {
+		for range 64 {
+			if got := Keys(map[string]int{"4294967294": 0, "01": 0}); !slices.Equal(got, []string{"4294967294", "01"}) {
+				t.Fatalf("Keys = %q", got)
+			}
+		}
+	})
+}

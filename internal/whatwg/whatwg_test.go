@@ -203,3 +203,16 @@ func TestPunycode(t *testing.T) {
 		}
 	})
 }
+
+func TestIPv6Compression(t *testing.T) {
+	t.Run("given one zero piece and a later run, when serialised, then only the run is shortened", func(t *testing.T) {
+		u, ok := Parse("http://[1:0:2:0:0:3:4:5]/")
+		if !ok || u.Host != "[1:0:2::3:4:5]" {
+			t.Errorf("Parse = %+v, %v", u, ok)
+		}
+		u, ok = Parse("http://[1:0:2:3:4:5:6:7]/")
+		if !ok || u.Host != "[1:0:2:3:4:5:6:7]" {
+			t.Errorf("Parse = %+v, %v; a single zero piece stays", u, ok)
+		}
+	})
+}
