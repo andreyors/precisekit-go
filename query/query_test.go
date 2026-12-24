@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math/big"
+	"slices"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -93,6 +94,14 @@ func TestParseBrokenEscapes(t *testing.T) {
 	} {
 		if got, err := Parse(in); err != nil || len(got["a"]) != 1 || got["a"][0] != want {
 			t.Errorf("Parse(%q) = %q, %v; want %q", in, got["a"], err, want)
+		}
+	}
+}
+
+func TestParseOneQuestionMark(t *testing.T) {
+	for in, want := range map[string]string{"?a=1": "a", "??a=1": "?a", "???a=1": "??a"} {
+		if got, err := Parse(in); err != nil || len(got) != 1 || !slices.Equal(got[want], []string{"1"}) {
+			t.Errorf("Parse(%q) = %q, %v; want the name %q", in, got, err, want)
 		}
 	}
 }
