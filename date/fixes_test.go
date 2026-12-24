@@ -39,3 +39,23 @@ func TestParseISORefusesImpossibleText(t *testing.T) {
 		}
 	}
 }
+
+// Santiago shows 23:00 to 24:00 of 4 April 2026 twice; Goose Bay went back from 00:01 to 23:01.
+func TestEndOfDayOfARepeatedHour(t *testing.T) {
+	for zone, c := range map[string]struct{ at, want string }{
+		"America/Santiago":  {"2026-04-04T12:00:00Z", "2026-04-05T03:59:59.999Z"},
+		"America/Goose_Bay": {"2010-11-06T12:00:00Z", "2010-11-07T03:59:59.999Z"},
+	} {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at, err := time.Parse(time.RFC3339, c.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := EndOfDay(at.In(loc)).UTC().Format(time.RFC3339Nano); got != c.want {
+			t.Errorf("%s: got %s, want %s", zone, got, c.want)
+		}
+	}
+}
