@@ -90,9 +90,9 @@ in `errs`, tested with `errors.Is`.
    name or value whole; upstream (Node) cuts each to the low byte of its UTF-16 units.
    The 344 recorded calls with such text are replayed with their input cut that way.
 3. A redaction key that matches `length` does not touch a list; upstream truncates it or
-   fails (43 recorded calls excluded).
+   fails (39 recorded calls excluded).
 4. `SanitizeFilename` writes the replacement as given; upstream expands `$&`, `$$`,
-   `` $` `` and `$'` (88 recorded calls excluded).
+   `` $` `` and `$'` (66 recorded calls excluded).
 5. An allowed origin that does not parse is skipped; upstream ends the redirect check
    there. The 126 recorded calls with such a list are replayed with the list ended there.
 6. `object.Unflatten` copies a map of the input before writing into it; upstream changes
@@ -122,15 +122,19 @@ in `errs`, tested with `errors.Is`.
 - `uuid.NewV7`, `safeJsonStringify`, `serializeError` and the decimal sums: see above.
 - `csv.ParseRecords` returns at most `MaxCells` cells, rows times distinct header names
   (default `csv.DefaultMaxCells`, 500,000); upstream has no such limit.
-- `object.Diff` walks at most 65,536 keys again in maps that several paths share, then
-  returns `errs.ErrOutOfRange`.
+- `object.Diff` compares each pair of maps once and visits at most `object.MaxRepeated`
+  (65,536) differences and nested maps again in pairs that several paths share; past that,
+  inputs that are not `Equal` give `errs.ErrOutOfRange`, even if they differ only under
+  unsafe keys inside maps that hold each other.
+- `object.Unflatten` copies at most `object.MaxCopied` (65,536) entries from maps of the
+  input, then returns `errs.ErrOutOfRange`; upstream writes into them without copying.
 - A CSV delimiter is one rune of the Basic Multilingual Plane.
 - A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
   or an empty delimiter cannot happen.
 
 ## Not covered
 
-- Parity is the recorded calls only (32,740 compared, 136 excluded by the fixes above).
+- Parity is the recorded calls only (32,766 compared, 110 excluded by the fixes above).
   237 recorded calls cannot be expressed by the Go types: non-object arguments, non-integer
   limits, a named write on a list, a non-string input or a non-list given to `flattenDeep`.
 - Redirect and logging parity relies on `internal/whatwg`; hosts beyond the recorded

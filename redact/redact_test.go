@@ -18,11 +18,11 @@ func TestFieldsParity(t *testing.T) {
 	// list-length: upstream redacts a list's "length" and so shortens or refuses the list.
 	listLength := 0
 	defer func() {
-		if listLength != 43 {
-			t.Errorf("list-length excluded %d calls, want 43", listLength)
+		if listLength != 39 {
+			t.Errorf("list-length excluded %d calls, want 39", listLength)
 		}
 	}()
-	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 867, func(args []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, "testdata/parity/data.jsonl", "redactSensitiveFields", 871, func(args []json.RawMessage) (any, error, bool) {
 		value, err := paritytest.Decode(args[0])
 		if err != nil {
 			t.Fatal(err)
@@ -51,7 +51,7 @@ func TestFieldsParity(t *testing.T) {
 		if o.Mask {
 			opts.Mask = func(_ any, key string) string { return key + ":***" }
 		}
-		if hasList(value) && matchesLength(opts) {
+		if matches(opts, "length") && shortens(value, opts) {
 			listLength++
 			return nil, nil, false
 		}
@@ -60,13 +60,15 @@ func TestFieldsParity(t *testing.T) {
 	})
 }
 
-func hasList(value any) bool {
+// shortens reports whether upstream, with a key that matches "length", changes or refuses
+// a list of value: one that is not under a redacted field, unless it is empty and stays so.
+func shortens(value any, o Options) bool {
 	switch v := value.(type) {
 	case []any:
-		return true
+		return len(v) > 0 || o.Mask != nil || o.Replacement == nil || *o.Replacement != ""
 	case map[string]any:
-		for _, item := range v {
-			if hasList(item) {
+		for key, item := range v {
+			if !matches(o, key) && shortens(item, o) {
 				return true
 			}
 		}
@@ -74,13 +76,13 @@ func hasList(value any) bool {
 	return false
 }
 
-func matchesLength(o Options) bool {
+func matches(o Options, name string) bool {
 	for _, key := range o.Keys {
-		if key == "length" || !o.CaseSensitive && strings.EqualFold(key, "length") {
+		if key == name || !o.CaseSensitive && strings.EqualFold(key, name) {
 			return true
 		}
 	}
-	return slices.ContainsFunc(o.Patterns, func(p *regexp.Regexp) bool { return p.MatchString("length") })
+	return slices.ContainsFunc(o.Patterns, func(p *regexp.Regexp) bool { return p.MatchString(name) })
 }
 
 func TestFields(t *testing.T) {

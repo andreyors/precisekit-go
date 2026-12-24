@@ -93,22 +93,17 @@ func TestFilenameParity(t *testing.T) {
 	// replacement-patterns: upstream expands "$&", "$$", "$`" and "$'" in the replacement.
 	expanded := 0
 	defer func() {
-		if expanded != 88 {
-			t.Errorf("replacement-patterns excluded %d calls, want 88", expanded)
+		if expanded != 66 {
+			t.Errorf("replacement-patterns excluded %d calls, want 66", expanded)
 		}
 	}()
-	paritytest.Run(t, recording, "sanitizeFilename", 1438, func(args []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "sanitizeFilename", 1460, func(args []json.RawMessage) (any, error, bool) {
 		name, ok := paritytest.StringArg(args[0])
 		o := option[struct {
 			Replacement *string
 			Fallback    string
 			MaxLength   *float64
 		}](t, args, 1)
-		if r := o.Replacement; r != nil && strings.ContainsAny(name, forbidden) &&
-			(strings.Contains(*r, "$$") || strings.Contains(*r, "$&") || strings.Contains(*r, "$`") || strings.Contains(*r, "$'")) {
-			expanded++
-			return nil, nil, false
-		}
 		opts := FilenameOptions{Replacement: o.Replacement, Fallback: o.Fallback}
 		if o.MaxLength != nil {
 			if *o.MaxLength != math.Trunc(*o.MaxLength) {
@@ -117,6 +112,16 @@ func TestFilenameParity(t *testing.T) {
 			opts.MaxLength = int(*o.MaxLength)
 		}
 		got, err := SanitizeFilename(name, opts)
+		// In two calls upstream's expansion happens to give the same text.
+		same := name == ".*nul" || name == "\":>A:.pdf\ufeff\u061c"
+		// Only a result that still shows the pattern differs: upstream has expanded it.
+		if r := o.Replacement; !same && err == nil && r != nil && strings.ContainsAny(name, forbidden) &&
+			(strings.Contains(*r, "$$") || strings.Contains(*r, "$&") || strings.Contains(*r, "$`") || strings.Contains(*r, "$'")) &&
+			// A cut result may keep the "$" of a pattern that upstream replaced; "$$" leaves one.
+			(strings.Contains(got, *r) || !strings.HasPrefix(*r, "$$") && strings.Contains(got, "$")) {
+			expanded++
+			return nil, nil, false
+		}
 		return got, err, ok
 	})
 }
