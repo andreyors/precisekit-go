@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 	"testing"
 
@@ -264,6 +265,10 @@ func allocate(args []json.RawMessage) (any, error, bool) {
 	if err != nil {
 		return fail(err)
 	}
+	// Difference: the original takes ratios of any spread.
+	if slices.ContainsFunc(ratios, func(r decimal.Decimal) bool { return r.Exponent() >= money.MaxRatioDigits }) {
+		return outside()
+	}
 	return result(money.Allocate(a[0], ratios, o))
 }
 
@@ -511,7 +516,7 @@ func TestParity(t *testing.T) {
 		"sumMoney":          {509, listed(money.Sum)},
 		"minMoney":          {509, listed(money.Min)},
 		"maxMoney":          {509, listed(money.Max)},
-		"allocateMoney":     {918, allocate},
+		"allocateMoney":     {917, allocate},
 		"splitMoney":        {637, split},
 		"prorateMoney":      {610, prorate},
 		"calculateTax":      {712, tax},
