@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -61,13 +62,25 @@ func TestLoggingParity(t *testing.T) {
 }
 
 func TestFilenameParity(t *testing.T) {
-	paritytest.Run(t, recording, "sanitizeFilename", 1526, func(args []json.RawMessage) (any, error, bool) {
+	// replacement-patterns: upstream expands "$&", "$$", "$`" and "$'" in the replacement.
+	expanded := 0
+	defer func() {
+		if expanded != 88 {
+			t.Errorf("replacement-patterns excluded %d calls, want 88", expanded)
+		}
+	}()
+	paritytest.Run(t, recording, "sanitizeFilename", 1438, func(args []json.RawMessage) (any, error, bool) {
 		name, ok := paritytest.StringArg(args[0])
 		o := option[struct {
 			Replacement *string
 			Fallback    string
 			MaxLength   *float64
 		}](t, args, 1)
+		if r := o.Replacement; r != nil && strings.ContainsAny(name, forbidden) &&
+			(strings.Contains(*r, "$$") || strings.Contains(*r, "$&") || strings.Contains(*r, "$`") || strings.Contains(*r, "$'")) {
+			expanded++
+			return nil, nil, false
+		}
 		opts := FilenameOptions{Replacement: o.Replacement, Fallback: o.Fallback}
 		if o.MaxLength != nil {
 			if *o.MaxLength != math.Trunc(*o.MaxLength) {

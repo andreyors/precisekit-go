@@ -23,8 +23,8 @@ var reservedName = regexp.MustCompile(`^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?
 
 // FilenameOptions configures SanitizeFilename.
 type FilenameOptions struct {
-	// Replacement takes the place of a forbidden character; nil means "_". As upstream
-	// does, "$&", "$$", "$`" and "$'" in it are expanded as by String.prototype.replace.
+	// Replacement takes the place of a forbidden character; nil means "_". It is written
+	// as given.
 	Replacement *string
 	// Fallback is the name used when nothing is left; "" means "file".
 	Fallback string
@@ -32,17 +32,15 @@ type FilenameOptions struct {
 	MaxLength int
 }
 
-// substitute replaces every forbidden character as JavaScript's replace does.
+// substitute puts replacement in the place of every forbidden character.
 func substitute(s, replacement string) string {
 	var out strings.Builder
-	for i, r := range s {
-		if !strings.ContainsRune(forbidden, r) {
+	for _, r := range s {
+		if strings.ContainsRune(forbidden, r) {
+			out.WriteString(replacement)
+		} else {
 			out.WriteRune(r)
-			continue
 		}
-		// Every forbidden character is one byte.
-		patterns := strings.NewReplacer("$$", "$", "$&", s[i:i+1], "$`", s[:i], "$'", s[i+1:])
-		out.WriteString(patterns.Replace(replacement))
 	}
 	return out.String()
 }
