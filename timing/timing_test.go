@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 	"github.com/andreyors/precisekit-go/internal/tracetest"
 	"github.com/andreyors/precisekit-go/timing"
 )
@@ -27,6 +28,15 @@ func TestWait(t *testing.T) {
 			start := time.Now()
 			if err := timing.Wait(t.Context(), 40*ms); err != nil || time.Since(start) != 40*ms {
 				t.Errorf("Wait = %v after %v, want nil after 40ms", err, time.Since(start))
+			}
+		})
+	})
+	t.Run("given a delay of 30 days, when waiting, then it returns after 30 days", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			const month = 30 * 24 * time.Hour
+			start := time.Now()
+			if err := timing.Wait(t.Context(), month); err != nil || time.Since(start) != month {
+				t.Errorf("Wait = %v after %v, want nil after %v", err, time.Since(start), month)
 			}
 		})
 	})
@@ -261,8 +271,36 @@ func equal(a, b []int) bool {
 	return true
 }
 
+// runLongTimerRule is tracetest.Run without the rule "long-timer": Node.js fires a timer of
+// more than 2^31-1 ms after 1 ms, and the port waits the time asked for. Exactly one
+// recorded call of each fn that uses the rule asks for such a timer.
+func runLongTimerRule[S any](t *testing.T, fn string, want int, asked func(S) time.Duration, script func(*tracetest.Trace, S)) {
+	t.Helper()
+	excluded := 0
+	paritytest.Run(t, recording, fn, want, func(args []json.RawMessage) (any, error, bool) {
+		var spec S
+		if err := json.Unmarshal(args[0], &spec); err != nil {
+			return nil, err, true
+		}
+		if asked(spec) > math.MaxInt32*ms {
+			excluded++
+			return nil, nil, false
+		}
+		events := tracetest.Play(t, func(tr *tracetest.Trace) { script(tr, spec) })
+		if events == nil {
+			events = []string{}
+		}
+		return events, nil, true
+	})
+	if excluded != 1 {
+		t.Fatalf("%s: rule long-timer excluded %d recorded calls, want 1", fn, excluded)
+	}
+}
+
 func TestWaitParity(t *testing.T) {
-	tracetest.Run(t, recording, "wait", 60, func(tr *tracetest.Trace, s struct{ Us, AbortAt int }) {
+	type spec struct{ Us, AbortAt int }
+	asked := func(s spec) time.Duration { return time.Duration(s.Us) * time.Microsecond }
+	runLongTimerRule(t, "wait", 59, asked, func(tr *tracetest.Trace, s spec) {
 		ctx := tr.Context(s.AbortAt)
 		go func() {
 			if err := timing.Wait(ctx, time.Duration(s.Us)*time.Microsecond); err != nil {
@@ -279,7 +317,8 @@ func TestTimeoutParity(t *testing.T) {
 		Ms, Us, AbortAt int
 		OK              bool
 	}
-	tracetest.Run(t, recording, "timeout", 200, func(tr *tracetest.Trace, s spec) {
+	asked := func(s spec) time.Duration { return time.Duration(s.Ms) * ms }
+	runLongTimerRule(t, "timeout", 199, asked, func(tr *tracetest.Trace, s spec) {
 		ctx := tr.Context(s.AbortAt)
 		go func() {
 			got, err := timing.Timeout(ctx, time.Duration(s.Ms)*ms, func(context.Context) (string, error) {

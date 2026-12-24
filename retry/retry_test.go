@@ -119,6 +119,15 @@ func TestBackoff(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a zero Base, when the growth overflows, then the delay stays zero", func(t *testing.T) {
+		b := retry.Backoff{Max: time.Second, Factor: 2}
+		for _, jitter := range []retry.Jitter{retry.NoJitter, retry.FullJitter, retry.EqualJitter} {
+			b.Jitter = jitter
+			if got := delays(t, b, 0, 5000); got[0] != 0 || got[1] != 0 {
+				t.Errorf("jitter %d: delays = %v, want zeros", jitter, got)
+			}
+		}
+	})
 	t.Run("given jitter, when a delay is drawn, then it is a whole number of milliseconds", func(t *testing.T) {
 		b := retry.Backoff{Base: 101 * ms, Max: time.Second, Factor: 2, Random: func() float64 { return 0.5 }}
 		b.Jitter = retry.FullJitter
@@ -254,12 +263,20 @@ func TestDoParity(t *testing.T) {
 // Go's math.Pow and the one of the original can differ in the last bit, which a fractional
 // Factor can turn into one nanosecond. That is accepted for a fractional Factor only, and
 // the number of such delays is pinned.
+//
+// The rule "zero-base" leaves out the delays of a zero Base whose Factor^count overflows:
+// the original answers Max (times the sample with jitter), the port keeps zero.
 func TestBackoffParity(t *testing.T) {
 	jitters := map[string]retry.Jitter{`"none"`: retry.NoJitter, `"full"`: retry.FullJitter, `"equal"`: retry.EqualJitter, `"other"`: 3}
 	call := backoffCall(jitters)
-	offByOne := 0
-	paritytest.Run(t, recording, "backoff", 460, func(args []json.RawMessage) (any, error, bool) {
+	offByOne, zeroBase := 0, 0
+	paritytest.Run(t, recording, "backoff", 457, func(args []json.RawMessage) (any, error, bool) {
 		got, err, applies := call(args)
+		if count, ok := tracetest.Int(args[5]); ok && applies && err == nil &&
+			tracetest.Number(args[0]) == 0 && math.IsInf(math.Pow(tracetest.Number(args[2]), float64(count)), 1) {
+			zeroBase++
+			return nil, nil, false
+		}
 		if factor := tracetest.Number(args[2]); applies && err == nil && factor != math.Trunc(factor) {
 			if want := recorded(t, args); got.(int64)-want == 1 || want-got.(int64) == 1 {
 				offByOne++
@@ -270,6 +287,9 @@ func TestBackoffParity(t *testing.T) {
 	})
 	if offByOne != 2 {
 		t.Errorf("%d delays differ by one nanosecond, want 2", offByOne)
+	}
+	if zeroBase != 3 {
+		t.Errorf("rule zero-base excluded %d recorded calls, want 3", zeroBase)
 	}
 }
 

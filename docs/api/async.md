@@ -70,17 +70,23 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    the rate limiter, the token bucket, the breaker, `poll.Until` and `memo.AsyncCache` do not
    see time within one millisecond.
    A timer drops the fraction of a millisecond (10.9 ms waits 10 ms). One shorter than
-   1 ms, including zero, waits 1 ms. A timer longer than 2^31-1 ms
-   (about 24.8 days) also waits **1 ms**, so a very long `Wait`, `Timeout`, debounce or
-   throttle ends almost at once.
-2. A backoff with `Base` 0 gives `Max`, not 0, once `Factor^count` overflows a float64.
-3. `memo.AsyncCache` counts the life of a result from the start of the call, not from its
+   1 ms, including zero, waits 1 ms.
+2. `memo.AsyncCache` counts the life of a result from the start of the call, not from its
    end: a call slower than the lifetime is expired when it arrives.
-4. `memo.Cache` forgets the key added first, while `memo.AsyncCache` forgets the key used
+3. `memo.Cache` forgets the key added first, while `memo.AsyncCache` forgets the key used
    longest ago.
-5. `poll.Until` with a timeout does not make a last attempt when the next pause reaches the
+4. `poll.Until` with a timeout does not make a last attempt when the next pause reaches the
    deadline: it waits out the time and fails.
-6. Running out of `MaxAttempts` in `poll.Until` is `errs.ErrOutOfRange`, not a timeout.
+5. Running out of `MaxAttempts` in `poll.Until` is `errs.ErrOutOfRange`, not a timeout.
+
+## Fixed, differs from upstream
+
+1. A timer longer than 2^31-1 ms (about 24.8 days) waits the time asked for. Upstream
+   fires it after 1 ms, so a very long `Wait`, `Timeout`, debounce or throttle ended almost
+   at once. Parity leaves out the one recorded `wait` call and the one `timeout` call that
+   ask for such a timer.
+2. A backoff with `Base` 0 stays 0. Upstream gives `Max` once `Factor^count` overflows a
+   float64. Parity leaves out the three recorded calls that reach that.
 
 ## Differences from upstream that need your approval
 
