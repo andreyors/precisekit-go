@@ -125,7 +125,7 @@ func TestCurrency(t *testing.T) {
 
 func TestFormatParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatNumber", 4436, leftOut(t, "infinity for an exact number", "formatNumber", 57, printsInfinity, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
+		{"formatNumber", 4436, leftOut(t, "infinity for an exact number", "formatNumber", 26, printsInfinity, finiteNumbers(formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {
 			return FormatNumber(v, s[0], o)
 		})))},
 		{"formatCompactNumber", 1605, leftOut(t, "infinity for an exact number", "formatCompactNumber", 19, printsInfinity, formatter(t, 1, func(v decimal.Decimal, s []string, o Options) (string, error) {

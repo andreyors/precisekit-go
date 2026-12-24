@@ -129,7 +129,7 @@ func instant(t *testing.T, raw json.RawMessage) time.Time {
 	return time.UnixMilli(int64(unmarshal[float64](t, raw)))
 }
 
-var fractionalOffset = regexp.MustCompile(`[+-][\d:]*\d\.\d`)
+var fractionalOffset = regexp.MustCompile(`[+-](\d{1,2}:\d*\d|\d{3,})\.\d`)
 
 // buddhistEra reports a result that names the Buddhist era beside a Gregorian year.
 func buddhistEra(_ []json.RawMessage, ok string) bool {
@@ -155,7 +155,7 @@ func lostLineBreak(a []json.RawMessage, ok string) bool {
 
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4511, leftOut(t, "a dropped line break", "formatDate", 198, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 24,
+		{"formatDate", 4512, leftOut(t, "a dropped line break", "formatDate", 189, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 23,
 			func(a []json.RawMessage, ok string) bool { return fractionalOffset.MatchString(ok) },
 			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })))},
 		{"formatDateLocal", 1387, leftOut(t, "a dropped line break", "formatDateLocal", 99, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDateLocal", 14, buddhistEra, func(a []json.RawMessage) (any, error, bool) {

@@ -130,7 +130,11 @@ func leftOut(t *testing.T, bug, fn string, want int, match func(args []json.RawM
 		}
 		var text string
 		_ = json.Unmarshal(r.OK, &text) // results that are not text stay empty
-		if match(r.Args, text) {
+		if !match(r.Args, text) {
+			continue
+		}
+		// A call the Go API cannot make is outside the comparison anyway.
+		if _, _, applies := call(r.Args); applies {
 			out[key(r.Args)] = true
 			count++
 		}
