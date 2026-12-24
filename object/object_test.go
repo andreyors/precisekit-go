@@ -690,3 +690,20 @@ func TestDiffWalkOrder(t *testing.T) {
 		t.Errorf("Diff = %v, %v; want b.c.x as without a", got, err)
 	}
 }
+
+// The lengths here use up the work limit to the last unit.
+func TestWorkBoundaries(t *testing.T) {
+	for _, n := range []int{8323512, 8323513} {
+		key := strings.Repeat("k", n)
+		_, err := Diff(object{key: 1}, object{key: 2}, DiffOptions{})
+		if n == 8323512 && err != nil || n != 8323512 && !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Diff, a key of %d bytes: %v", n, err)
+		}
+	}
+	for _, n := range []int{16777198, 16777199} {
+		_, err := Flatten(object{strings.Repeat("k", n): 1}, FlattenOptions{})
+		if n == 16777198 && err != nil || n != 16777198 && !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Flatten, a key of %d bytes: %v", n, err)
+		}
+	}
+}
