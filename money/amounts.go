@@ -44,6 +44,28 @@ func fold(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *b
 	if err != nil {
 		return "", err
 	}
+	return combine(digits, amounts, o, op)
+}
+
+// listed is fold for a list of any origin: at most MaxAmounts amounts, each of at most
+// MaxAmountDigits digits of minor units.
+func listed(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (string, error) {
+	digits, err := o.scale()
+	if err != nil {
+		return "", err
+	}
+	if len(amounts) > MaxAmounts {
+		return "", outOfRange("%d amounts, want at most %d", len(amounts), MaxAmounts)
+	}
+	for _, amount := range amounts {
+		if err := checkAmount("amount", amount, digits); err != nil {
+			return "", err
+		}
+	}
+	return combine(digits, amounts, o, op)
+}
+
+func combine(digits int, amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (string, error) {
 	units, err := o.units(digits, amounts...)
 	if err != nil {
 		return "", err
@@ -60,25 +82,30 @@ func fold(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *b
 
 // Add returns a + b.
 func Add(a, b decimal.Decimal, o Options) (string, error) {
-	return Sum([]decimal.Decimal{a, b}, o)
+	return fold([]decimal.Decimal{a, b}, o, add)
 }
+
+func add(total, next *big.Int) *big.Int { return total.Add(total, next) }
 
 // Subtract returns a - b.
 func Subtract(a, b decimal.Decimal, o Options) (string, error) {
 	return fold([]decimal.Decimal{a, b}, o, func(total, next *big.Int) *big.Int { return total.Sub(total, next) })
 }
 
-// Sum adds amounts; an empty list gives zero.
+// Sum adds amounts; an empty list gives zero. More than MaxAmounts amounts, or one of more
+// than MaxAmountDigits digits of minor units, is errs.ErrOutOfRange.
 func Sum(amounts []decimal.Decimal, o Options) (string, error) {
-	return fold(amounts, o, func(total, next *big.Int) *big.Int { return total.Add(total, next) })
+	return listed(amounts, o, add)
 }
 
-// Min returns the smallest of amounts. An empty list is errs.ErrOutOfRange.
+// Min returns the smallest of amounts. An empty list is errs.ErrOutOfRange, and so is one
+// beyond the limits of Sum.
 func Min(amounts []decimal.Decimal, o Options) (string, error) {
 	return extreme(amounts, o, -1)
 }
 
-// Max returns the largest of amounts. An empty list is errs.ErrOutOfRange.
+// Max returns the largest of amounts. An empty list is errs.ErrOutOfRange, and so is one
+// beyond the limits of Sum.
 func Max(amounts []decimal.Decimal, o Options) (string, error) {
 	return extreme(amounts, o, 1)
 }
@@ -91,7 +118,7 @@ func extreme(amounts []decimal.Decimal, o Options, sign int) (string, error) {
 		}
 		return "", outOfRange("amounts must not be empty")
 	}
-	return fold(amounts, o, func(best, next *big.Int) *big.Int {
+	return listed(amounts, o, func(best, next *big.Int) *big.Int {
 		return slices.MaxFunc([]*big.Int{best, next}, func(a, b *big.Int) int { return sign * a.Cmp(b) })
 	})
 }

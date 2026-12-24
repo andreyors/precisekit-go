@@ -237,6 +237,10 @@ func listed(f func([]decimal.Decimal, money.Options) (string, error)) paritytest
 		if err != nil {
 			return fail(err)
 		}
+		// Difference: the original takes amounts of any length.
+		if slices.ContainsFunc(a, func(d decimal.Decimal) bool { return d.Exponent() >= money.MaxAmountDigits-2 }) {
+			return outside()
+		}
 		return result(f(a, o))
 	}
 }
@@ -586,9 +590,9 @@ func TestParity(t *testing.T) {
 		"isPositiveMoney":   {735, one(money.IsPositive)},
 		"isNegativeMoney":   {700, one(money.IsNegative)},
 		"roundMoney":        {814, one(money.Round)},
-		"sumMoney":          {509, listed(money.Sum)},
-		"minMoney":          {509, listed(money.Min)},
-		"maxMoney":          {509, listed(money.Max)},
+		"sumMoney":          {507, listed(money.Sum)},
+		"minMoney":          {507, listed(money.Min)},
+		"maxMoney":          {507, listed(money.Max)},
 		"allocateMoney":     {917, allocate},
 		"splitMoney":        {637, split},
 		"prorateMoney":      {610, prorate},

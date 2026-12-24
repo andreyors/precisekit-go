@@ -24,9 +24,13 @@ type Options struct {
 	FractionDigits *int
 }
 
-// MaxAmountDigits is the longest amount of AmortizeLoan and Allocate, counted as the
-// digits of its minor units: 998 digits before the point of a USD amount.
-const MaxAmountDigits = 1000
+const (
+	// MaxAmountDigits is the longest amount of AmortizeLoan, Allocate, Sum, Min and Max,
+	// counted as the digits of its minor units: 998 digits before the point of a USD amount.
+	MaxAmountDigits = 1000
+	// MaxAmounts is the longest list of Sum, Min and Max.
+	MaxAmounts = 10_000
+)
 
 // maxDigits bounds Options.FractionDigits.
 const maxDigits = 18
@@ -98,9 +102,17 @@ func (o Options) mode() decimal.RoundingMode {
 func (o Options) units(digits int, amounts ...decimal.Decimal) ([]*big.Int, error) {
 	out := make([]*big.Int, len(amounts))
 	for i, amount := range amounts {
-		num, den := ratio(amount)
+		var num, den *big.Int
+		// Below a tenth of a minor unit only the direction matters: stand in one tenth
+		// rather than divide by a huge power of ten.
+		if !amount.IsZero() && amount.Exponent()+digits < -1 {
+			num, den = big.NewInt(int64(amount.Sign())), big.NewInt(10)
+		} else {
+			num, den = ratio(amount)
+			num.Mul(num, pow10(digits))
+		}
 		var err error
-		if out[i], err = rounded(num.Mul(num, pow10(digits)), den, o.Rounding); err != nil {
+		if out[i], err = rounded(num, den, o.Rounding); err != nil {
 			return nil, err
 		}
 	}
