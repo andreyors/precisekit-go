@@ -64,7 +64,7 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
 |---|---|
 | `isBrowser`, `hasDOM`, `isWebWorker`, `isNode`, `isClient`, `isServer` | skipped: they tell JavaScript hosts apart, and a Go program has none of them (`runtime.GOOS` and `runtime.GOARCH` describe the build target) |
 
-## Upstream behaviour ported as is, for you to decide
+## Upstream behaviour kept
 
 1. Intervals are counted on a clock of whole milliseconds, as `Date.now` is: throttle,
    the rate limiter, the token bucket, the breaker, `poll.Until` and `memo.AsyncCache` do not
@@ -81,7 +81,7 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    `limit.Rate` or `limit.Bucket` queue is `errs.ErrQueueFull`; upstream reports both as out of
    range. An `errs.ErrTimeout` is also a `context.DeadlineExceeded`.
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 1. A timer longer than 2^31-1 ms (about 24.8 days) waits the time asked for. Upstream
    fires it after 1 ms, so a very long `Wait`, `Timeout`, debounce or throttle ended almost
@@ -94,7 +94,7 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    function. Parity leaves out the 57 recorded debounce and 64 throttle scenarios that ask
    for that.
 
-## Differences from upstream that need your approval
+## Differences from upstream
 
 1. `parallel.Map`, `MapSettled` and `Batch` cancel the context of the running calls on the
    first failure or cancellation and **wait for them** to return. Upstream rejects at once
@@ -130,8 +130,8 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
 
 ## Not covered
 
-- Parity compares 6,183 recorded calls. 156 recorded invalid calls have arguments the Go API
-  cannot express.
+- Parity compares 6,057 recorded calls. 282 are left out: 156 recorded invalid calls with
+  arguments the Go API cannot express, and 126 that show the fixed upstream bugs.
 - Timelines are recorded on a fake clock. Events of the same instant are compared as a set,
   so their order is not checked.
 - In `stream.Map`, what the reader still pulls in the instant the consumer stops is not

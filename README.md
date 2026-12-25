@@ -4,22 +4,27 @@ A standard-library Go port of [precisekit](https://github.com/PhanHoangQuocTu/pr
 (commit `6867b6a`): exact decimals and money, locale formats and parsers, calendar and
 time-zone arithmetic, safe handling of untrusted data, and async building blocks.
 
-The goal is the same result for the same input as the original, its bugs included. The API is
-ordinary Go: typed values, returned errors, `context` and iterators. There are no
-dependencies, in the code or in the tests.
+The same input gives the same results as upstream, except the listed fixed bugs, differences
+and size limits. The API is ordinary Go: typed values, returned errors, `context` and
+iterators. There are no dependencies, in the code or in the tests.
 
 Read [docs/api](docs/api/README.md) before relying on it: it maps every upstream export to its
-Go counterpart and lists the differences, the upstream bugs that were kept, the inputs that
-are expensive to process, and what was not tested.
+Go counterpart and lists the fixed upstream bugs, the differences, the size limits and what
+was not tested.
 
 ## Install
 
-Go 1.27 or later. The module is not published yet, so point your module at a local checkout:
-
 ```sh
-go mod edit -require=github.com/andreyors/precisekit-go@v0.0.0
-go mod edit -replace=github.com/andreyors/precisekit-go=/path/to/precisekit-go
+go get github.com/andreyors/precisekit-go@latest
 ```
+
+Go 1.27 or later is required, for its Unicode 17 tables. Parity tests are run with Go 1.27.5
+as the reference toolchain.
+
+## Stability
+
+The module is at v0: the API can change in breaking ways before v1. That includes limit
+constants such as `object.MaxWork`. [CHANGELOG.md](CHANGELOG.md) records the changes.
 
 ## Packages
 
@@ -37,24 +42,35 @@ go mod edit -replace=github.com/andreyors/precisekit-go=/path/to/precisekit-go
 
 ## Examples
 
-These are [example_test.go](example_test.go), so `go test` compiles and runs them.
+The snippets follow [example_test.go](example_test.go), which `go test` compiles and runs;
+they leave out some error handling to stay short. Most packages have further examples in
+their own `example_test.go`.
 
 Exact decimals, where `float64` would print `0.30000000000000004`:
 
 ```go
-a, _ := decimal.Parse("0.1")
-b, _ := decimal.Parse("0.2")
+a, errA := decimal.Parse("0.1")
+b, errB := decimal.Parse("0.2")
 sum, err := a.Add(b) // 0.3
 ```
 
 Money that adds up, and errors you can test for:
 
 ```go
-total, _ := decimal.Parse("100")
-usd := money.Options{Currency: "USD"}
-parts, err := money.Split(total, 3, usd) // [33.34 33.33 33.33]
+price, errPrice := decimal.Parse("19.99")
+ratio, errRatio := decimal.Parse("0.08") // tax is a ratio, a discount is in percent
 
-_, err = money.Split(total, 0, usd) // errors.Is(err, errs.ErrOutOfRange)
+usd, err := money.NewHelper(money.FormatOptions{Options: money.Options{Currency: "USD"}})
+line, errLine := usd.Multiply(price, decimal.FromInt(3))
+subtotal, errSum := usd.Sum([]decimal.Decimal{line, price})
+discount, errDiscount := usd.ApplyDiscount(subtotal, money.Discount{Type: money.Percentage, Value: decimal.FromInt(10)})
+tax, errTax := usd.CalculateTax(discount.Final, ratio, money.Exclusive)
+total, errTotal := usd.Format(tax.Total)
+fmt.Println(tax.Tax.StringFixed(usd.FractionDigits()), total) // 5.76 $77.72
+
+shares, err := usd.Split(tax.Total, 3) // [25.91 25.91 25.9]
+
+_, err = usd.Split(tax.Total, 0) // errors.Is(err, errs.ErrOutOfRange)
 ```
 
 Locales:
@@ -62,6 +78,8 @@ Locales:
 ```go
 amount, err := locale.ParseNumber("1.234.567,5", "vi-VN")
 text, err := locale.FormatCurrency(amount, "USD", "en-US", locale.Options{}) // $1,234,567.50
+
+_, err = locale.ParseNumber("1,5", "de-DE") // errors.Is(err, errs.ErrInvalidArgValue)
 ```
 
 Untrusted redirect targets:
@@ -74,12 +92,15 @@ Retries:
 
 ```go
 options := retry.Defaults() // two retries, 100 ms apart
-value, err := retry.Do(ctx, options, func(ctx context.Context) (string, error) {
-	return fetch(ctx)
-})
+options.Delay = retry.Fixed(0)
+calls := 0
+value, err := retry.Do(context.Background(), options, func(context.Context) (string, error) {
+	if calls++; calls < 3 {
+		return "", errors.New("not yet")
+	}
+	return "done", nil
+}) // done
 ```
-
-Handle every error in real code; the snippets drop some to stay short.
 
 ## Locales and time zones
 
@@ -107,3 +128,8 @@ need neither Node nor the original. Recording them again needs both, with the or
 
 MIT; see [LICENSE](LICENSE). This is a port of precisekit, copyright (c) 2026 Phan Hoàng Quốc
 Tú (PhanHoangQuocTu), also under the MIT licence.
+
+The generated Unicode and CLDR data is under the Unicode License V3; see [NOTICE](NOTICE).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to change the code and [SECURITY.md](SECURITY.md) to
+report a vulnerability.

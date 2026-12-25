@@ -17,6 +17,9 @@ read from a string or a number; `null` leaves the value unchanged. `Scan` takes 
 is not written. Arithmetic can build a value whose plain text passes the length `Parse`
 reads (600,100 bytes); it is written but not read back.
 
+`==` does not compile on a `Decimal`: equal values can be held differently. Use `Equal` or
+`Cmp`. `String` drops trailing zeros; `StringFixed(places)` writes a fixed number of decimals.
+
 ## modules/math/arithmetic.ts
 
 | Upstream | Go |
@@ -99,18 +102,16 @@ reads (600,100 bytes); it is written but not read back.
 | `NumericKind`, `kindOf` | skipped: no result-type dispatch |
 | `invalidNumber`, `overflowError`, `underflowError`, `divisionByZero`, `outOfRange`, `guardBigInt`, `checkBigInt` | replaced: `errs` and internal checks |
 | `resolvePrecision`, `resolveDivideOptions`, `log10Abs`, `divideDecimals` | replaced: internal |
-| `intl.ts`: `IntlNumber`, `toIntlNumber`, `toCanonicalIntlNumber`, `getNumberFormat` | skipped: they prepare input for JavaScript's `Intl`. The locale slice formats a `Decimal` |
+| `intl.ts`: `IntlNumber`, `toIntlNumber`, `toCanonicalIntlNumber`, `getNumberFormat` | skipped: they prepare input for JavaScript's `Intl`. Package [`locale`](locale.md) formats a `Decimal` |
 | `validate.ts`: `describeValue`, `assertFiniteNumber`, `assertInteger`, `assertArray`, `assertFunction`, `assertObject` | skipped: Go's types |
 | `random.ts`: `draw`, `assertRandom` | replaced: internal |
 
-## Upstream bugs ported as they are
-
-For you to decide.
+## Upstream behaviour kept
 
 1. `gcd` and `lcm` report a too-large fractional argument as a bad argument value, not as an
    overflow.
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 1. `toNumber("1e-400")` returned 0 without an error. `ToNumber` returns `errs.ErrUnderflow`
    for a non-zero value that a float64 holds as zero.
@@ -125,7 +126,7 @@ For you to decide.
 5. A power's exponent was read as a float64, so an odd exponent above 2^53 counted as even
    and the result was that of a neighbouring exponent. Every digit of the exponent counts.
 
-## Differences that need your approval
+## Differences from upstream
 
 1. **No result kinds.** Two numbers whose integer quotient is exact are returned by the
    original's `divide`, `percentage` and `averageValueInArray` shortcuts with every digit,

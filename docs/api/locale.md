@@ -1,7 +1,7 @@
-# API map: locale (slice 4)
+# API map: locale
 
 Source: precisekit 1.3.3, `modules/locale`, `modules/formatter/{number,currency,country-currencies,date,date-core,index}.ts`,
-`utils/{intl,intl-cache,date-format}.ts`, and the functions `docs/api/dates.md` left to this slice.
+`utils/{intl,intl-cache,date-format}.ts`, and the date and zone formatting of `modules/date` and `modules/timezone`.
 Go package `locale`.
 
 The text is what `Intl` of Node 26.15.1 produces (ICU 78.3, CLDR 48.0), generated into
@@ -30,7 +30,7 @@ case. Every other tag is `errs.ErrInvalidArgValue`. Numbers go in and come out a
 | `getCurrencySymbol` | `CurrencySymbol` | |
 | `getCurrencyName` | `CurrencyName` | |
 | `isSupportedCurrency` | `IsSupportedCurrency` | |
-| none | `CurrencyDigits` | new: the decimals `Intl` shows, for the money slice |
+| none | `CurrencyDigits` | new: the decimals `Intl` shows, used by `money` |
 
 A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDigits` and
 `FormatCurrency`.
@@ -66,12 +66,12 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 | `intl.ts`: `IntlNumber`, `toIntlNumber`, `toCanonicalIntlNumber` | skipped: they prepare input for JavaScript's `Intl` |
 | `intl.ts` and `intl-cache.ts`: `getNumberFormat`, `getDateTimeFormat`, `getDisplayNames` | skipped: they cache `Intl` objects; the tables here are static |
 | `date-format.ts`: `epochDay`, `Fields`, `localFields`, `shiftedFields`, `formatTokens` | replaced: internal |
-| `date-format.ts`: `parseISO` | ported in slice 5: `date.ParseISO` |
+| `date-format.ts`: `parseISO` | ported in package `date`: `date.ParseISO` |
 
-`formatter/index.ts` also re-exports the text, case and cleaning functions, which belong to the
-text slice.
+`formatter/index.ts` also re-exports the text, case and cleaning functions, which are in
+[text](text.md).
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 - `FormatDate` writes offsets in whole minutes. For a zone on local mean time (before about
   1920) upstream prints a fraction of a minute: `+06:42.06666666666666` for Asia/Bangkok in 1900.
@@ -83,7 +83,7 @@ text slice.
   these out. An empty value, or one that repeats the arguments, is accepted.
 - Numbers beyond a float64 are written in full; upstream prints `∞`, and `∞ QB` for bytes.
 
-## Upstream behaviour ported as is
+## Upstream behaviour kept
 
 1. `formatDate` outside `en-US` translates month, weekday, era and AM/PM names only. Ordinals
    are bare numbers; quarters, `b`, `B` and the `P`/`p` patterns stay English.
@@ -91,7 +91,7 @@ text slice.
 3. `formatRelativeTime` with `numeric: "always"` reads a time less than one second in the past
    as `0 seconds ago` and the same distance ahead as `in 0 seconds`.
 
-## Accepted differences (need approval)
+## Differences from upstream
 
 - `formatInTimeZone` takes only `dateStyle` and `timeStyle`. The other fields of
   `Intl.DateTimeFormatOptions` (`year`, `month: "2-digit"`, `hour12`, `timeZoneName`,
@@ -113,19 +113,23 @@ text slice.
 - Near the ends of the JavaScript date range (±8.64e15 ms) upstream `formatDate` prints `NaN`
   fields, such as the week of `-8640000000000000` or every field of `8640000000000000` in
   Asia/Bangkok. `FormatDate` prints the number, or returns `errs.ErrOutOfRange`.
-- `ParseBytes` and `ParseBytesBig` refuse a number longer than a `Decimal` reads (above about
-  600,000 characters) with `errs.ErrOverflow`, even when it is only leading zeros. Upstream
-  reads it.
 - An ICU carry bug is not ported: `formatNumber` of `9999999999999999` with
   `roundingIncrement: 5` and no fraction digits prints `:0,000,000,000,000,000` upstream and
   `10,000,000,000,000,000` here.
-- `ParseDuration` takes time linear in the length of the text. The rounding is
-  upstream's; the cost is not.
+
+## Size limits
+
+- `ParseBytes` and `ParseBytesBig` refuse a number longer than a `Decimal` reads (above about
+  600,000 characters) with `errs.ErrOverflow`, even when it is only leading zeros. Upstream
+  reads it.
+- `ParseDuration` takes time linear in the length of the text. The rounding is upstream's; the
+  cost is not.
 
 ## What parity and fuzzing did not cover
 
-- 352 recorded calls are outside the Go API (the input types above, `maxUnits: 0`, and
-  durations beyond a `time.Duration`).
+- 837 recorded calls are not compared: calls the Go API cannot express (the input types above,
+  `maxUnits: 0`, durations beyond a `time.Duration`) and calls that show a difference or a
+  fixed bug above.
 - Recordings sample the option space; they do not hold every combination of options, currency,
   unit and locale.
 - Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later

@@ -78,12 +78,12 @@ in `errs`, tested with `errors.Is`.
 | `sort`, `sortBy` | replaced: `slices.SortStableFunc` with `cmp` |
 | `enumerate`, `take`, `drop`, `first`, `last` | replaced: `range` and slicing |
 | `findMin`, `findMax`, `minBy`, `maxBy` | replaced: `slices.MinFunc`, `MaxFunc` (they panic on an empty slice) |
-| `sumBy`, `sumValueInArray`, `averageValueInArray` | **not ported here**: exact decimal sums belong to the math slice |
+| `sumBy`, `sumValueInArray`, `averageValueInArray` | replaced: map with a loop, then `numeric.Sum` or `numeric.Average` |
 | `quickSort`, `mergeSort`, `insertionSort`, `selectionSort`, `bubbleSort`, `heapSort`, `countingSort`, `radixSort`, `merge` | replaced: `slices.Sort`, `slices.SortStableFunc` |
 | `heapify` | replaced: `container/heap.Init` |
 | `binarySearch`, `linearSearch` | replaced: `slices.BinarySearch`, `slices.Index` |
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 1. `query.Parse` drops one leading `?`; upstream drops two (5 recorded calls excluded).
 2. A broken escape or bytes that are not UTF-8 leave the literal characters of a query
@@ -102,7 +102,7 @@ in `errs`, tested with `errors.Is`.
 8. The predicate of `collection.Partition` takes the item only, as that of `FindIndexes`
    does; upstream also passes the index.
 
-## Differences that need your approval
+## Differences from upstream
 
 - A Go map has no insertion order. Keys are walked as if they were added in sorted order.
   This fixes callback order, `Diff` order and which of two problems is reported.
@@ -122,21 +122,25 @@ in `errs`, tested with `errors.Is`.
 - `redact.Options.Patterns` are Go `regexp` (RE2): no lookahead or backreferences, and
   `\s` and case folding are narrower than in JavaScript.
 - `uuid.NewV7`, `safeJsonStringify`, `serializeError` and the decimal sums: see above.
+- A CSV delimiter is one rune of the Basic Multilingual Plane.
+- A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
+  or an empty delimiter cannot happen.
+
+## Size limits
+
+Upstream has none of these limits.
+
 - `csv.ParseRecords` returns at most `MaxCells` cells, rows times distinct header names
-  (default `csv.DefaultMaxCells`, 500,000); upstream has no such limit.
+  (default `csv.DefaultMaxCells`, 500,000).
 - `object.Diff` and `object.Flatten` stop at `object.MaxWork` (16,777,216 units: keys and
   elements looked at, weighted by what they allocate, and bytes of path text) with
-  `errs.ErrOutOfRange`; some hundred thousand values or 150,000 differences fit. Upstream
-  has no such limit.
+  `errs.ErrOutOfRange`; some hundred thousand values or 150,000 differences fit.
   Typed Go containers and structs cost more per element than `[]any` and `map[string]any`;
   a `[]byte` inside a struct is walked byte by byte.
 - `object.Equal` and `object.Diff` follow a value at most `object.MaxNesting` (20,000)
   levels deep; deeper values are unequal to `Equal` and `errs.ErrOutOfRange` to `Diff`.
 - `object.Unflatten` copies a map of the input once for free; copying the same map again
   under other keys is limited to `object.MaxCopied` (65,536) entries in all.
-- A CSV delimiter is one rune of the Basic Multilingual Plane.
-- A zero option (`0`, `""`) means the default, so upstream's errors for an explicit zero
-  or an empty delimiter cannot happen.
 
 ## Not covered
 
