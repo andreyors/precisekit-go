@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -67,13 +68,13 @@ func pick(name string, value *string, allowed ...string) error {
 
 // numberFormat is a validated set of options for one locale.
 type numberFormat struct {
-	locale string
+	data *data.NumberData
 	Options
 	digits digitRules
 }
 
 func newNumberFormat(locale string, o Options) (*numberFormat, error) {
-	locale, err := resolve(locale)
+	found, err := localeData(locale)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +126,7 @@ func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	if o.Notation == "compact" && o.UseGrouping == "auto" {
 		o.UseGrouping = "min2"
 	}
-	return &numberFormat{locale: locale, Options: o, digits: rules}, nil
+	return &numberFormat{data: &found.Numbers, Options: o, digits: rules}, nil
 }
 
 // option is a string option and the values it may take, the default first.
@@ -144,16 +145,15 @@ func pickAll(options ...option) error {
 	return nil
 }
 
+var units = strings.Fields(data.Units)
+
 // isUnit reports whether unit is a sanctioned unit or two of them joined by "-per-".
 func isUnit(unit string) bool {
-	simple := data.UnitPatterns["en-US"][0]
-	if _, ok := simple[unit]; ok {
+	if slices.Contains(units, unit) {
 		return true
 	}
 	numerator, denominator, ok := strings.Cut(unit, "-per-")
-	_, first := simple[numerator]
-	_, second := simple[denominator]
-	return ok && first && second
+	return ok && slices.Contains(units, numerator) && slices.Contains(units, denominator)
 }
 
 // FormatNumber formats value as Intl.NumberFormat does.
@@ -216,14 +216,125 @@ func FormatUnit(value decimal.Decimal, unit, locale string, options Options) (st
 	return FormatNumber(value, locale, options)
 }
 
-// number is the text of a rounded magnitude, before the style is put around it.
+// number is a rounded magnitude and its text, before the style is put around it.
 type number struct {
-	text   string // digits with separators and any exponent or compact suffix
-	neg    bool
-	zero   bool // the rounded value is zero
-	single bool // shown as exactly "1", which English calls singular
-	// abbreviated numbers end in a compact unit such as "K".
-	abbreviated bool
+	text  string // native digits with separators and any exponent
+	value rounded
+	// exponent is the power of ten that the text leaves to an exponent or a compact unit.
+	exponent int
+	neg      bool
+	zero     bool // the rounded value is zero
+	one      bool // shown as exactly "1"
+	// compact are the forms of the compact unit; nil writes the number in full.
+	compact data.Forms
+	// full is the number before the compact unit divided it, which names units and
+	// currencies; it is set only where compact notation needs such a name.
+	full    rounded
+	fullOne bool // full is exactly "1"
+}
+
+// category is the plural category of the value shown.
+func (f *numberFormat) category(n number) (category string, one bool) {
+	if f.Notation == "compact" {
+		return f.plural(newOperands(n.full, 0)), n.fullOne
+	}
+	return f.plural(newOperands(n.value, n.exponent)), n.one
+}
+
+// amount is the number inside a unit or a currency name, and the sign left for around it. A
+// compact unit that begins with a word keeps the sign next to the digits.
+func (f *numberFormat) amount(n number, sign string) (text, outer string) {
+	text = f.abbreviate(n, "")
+	if n.compact != nil {
+		category := f.plural(newOperands(n.value, 0))
+		_, signed := n.compact[sign+category]
+		if !signed {
+			_, signed = n.compact[sign+"other"]
+		}
+		if before, _, _ := strings.Cut(text, n.text); signed && sign != "" || strings.IndexFunc(before, unicode.IsLetter) >= 0 {
+			return f.abbreviate(n, sign), ""
+		}
+	}
+	return text, sign
+}
+
+func (f *numberFormat) plural(o operands) string {
+	if rule, ok := pluralRules[f.data.Plural]; ok {
+		return rule(o)
+	}
+	return "other"
+}
+
+// pattern returns the pattern of p for the sign, which is "", "-" or "+".
+func (f *numberFormat) pattern(p data.Signed, sign string) string {
+	switch {
+	case sign == "-" && p[1] != "":
+		return p[1]
+	case sign == "+" && p[2] != "":
+		return p[2]
+	}
+	return f.signed(p[0], sign)
+}
+
+// signed puts the sign of the locale on the number of a pattern.
+func (f *numberFormat) signed(pattern, sign string) string {
+	around := ""
+	switch sign {
+	case "":
+		return pattern
+	case "-":
+		around = cmp.Or(f.data.Negative, "-"+data.NumberMark)
+	case "+":
+		around = cmp.Or(f.data.Plus, "+"+data.NumberMark)
+	}
+	return strings.Replace(pattern, data.NumberMark, around, 1)
+}
+
+// form picks the pattern of a plural category and a sign.
+func (f *numberFormat) form(forms data.Forms, category string, one bool, sign string) string {
+	keys := [3]string{"=1", category, "other"}
+	from := 1
+	if one {
+		from = 0
+	}
+	for _, key := range keys[from:] {
+		if sign != "" {
+			if pattern, ok := forms[sign+key]; ok {
+				return pattern
+			}
+		}
+		if pattern, ok := forms[key]; ok {
+			return f.signed(pattern, sign)
+		}
+	}
+	return f.signed(data.NumberMark, sign)
+}
+
+// sign is "", "-" or "+" as signDisplay asks.
+func (f *numberFormat) sign(n number) string {
+	plus := false
+	switch f.SignDisplay {
+	case "never":
+		return ""
+	case "negative":
+		if n.zero {
+			return ""
+		}
+	case "exceptZero":
+		if n.zero {
+			return ""
+		}
+		plus = true
+	case "always":
+		plus = true
+	}
+	switch {
+	case n.neg:
+		return "-"
+	case plus:
+		return "+"
+	}
+	return ""
 }
 
 func (f *numberFormat) format(value decimal.Decimal) (string, error) {
@@ -231,88 +342,167 @@ func (f *numberFormat) format(value decimal.Decimal) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	sign := ""
-	switch f.SignDisplay {
-	case "auto":
-		if n.neg {
-			sign = "-"
-		}
-	case "always", "exceptZero":
-		if n.zero && f.SignDisplay == "exceptZero" {
-			break
-		}
-		sign = "+"
-		if n.neg {
-			sign = "-"
-		}
-	case "negative":
-		if n.neg && !n.zero {
-			sign = "-"
-		}
-	}
-	plural := 1
-	if n.single {
-		plural = 0
-	}
-	switch f.Style {
-	case "percent":
-		return sign + n.text + "%", nil
-	case "unit":
-		return strings.Replace(f.unitPattern(plural), "#", sign+n.text, 1), nil
-	case "currency":
-		return f.money(n, sign, plural), nil
-	}
-	return sign + n.text, nil
+	return f.styled(n, f.sign(n)), nil
 }
 
-func (f *numberFormat) unitPattern(plural int) string {
-	display := slices.Index(unitDisplays, f.UnitDisplay)
-	simple := data.UnitPatterns[f.locale][display]
-	if pattern, ok := simple[f.Unit]; ok {
-		return pattern[plural]
+// styled puts the style, the compact unit and the sign around the text of a number.
+func (f *numberFormat) styled(n number, sign string) string {
+	switch f.Style {
+	case "currency":
+		return f.money(n, sign)
+	case "percent":
+		// Intl writes an abbreviated percentage as the unit.
+		if f.Notation == "compact" {
+			return f.unit(n, sign, "short", "percent")
+		}
+		return strings.Replace(f.pattern(f.data.PercentPattern, sign), data.NumberMark, f.abbreviate(n, ""), 1)
+	case "unit":
+		return f.unit(n, sign, f.UnitDisplay, f.Unit)
 	}
-	if pattern, ok := data.CompoundPatterns[f.locale][display][f.Unit]; ok {
-		return pattern[plural]
+	return f.abbreviate(n, sign)
+}
+
+// abbreviate puts the number into its compact unit, if it has one.
+func (f *numberFormat) abbreviate(n number, sign string) string {
+	if n.compact == nil {
+		return strings.Replace(f.signed(data.NumberMark, sign), data.NumberMark, n.text, 1)
 	}
-	numerator, denominator, _ := strings.Cut(f.Unit, "-per-")
-	around := data.PerUnitAffixes[f.locale][display][denominator]
-	return around[0] + simple[numerator][plural] + around[1]
+	return strings.Replace(f.form(n.compact, f.plural(newOperands(n.value, 0)), n.one, sign), data.NumberMark, n.text, 1)
+}
+
+func (f *numberFormat) unit(n number, sign, unitDisplay, unit string) string {
+	display := slices.Index(unitDisplays, unitDisplay)
+	category, one := f.category(n)
+	amount, sign := f.amount(n, sign)
+	fill := func(forms data.Forms) string {
+		return strings.Replace(f.form(forms, category, one, sign), data.NumberMark, amount, 1)
+	}
+	if unit == "percent" && f.Notation == "compact" && unitDisplay != "long" && f.data.CompactPercent != nil {
+		return fill(f.data.CompactPercent)
+	}
+	if forms, ok := f.data.Units[display][unit]; ok {
+		return fill(forms)
+	}
+	if forms, ok := f.data.Compounds[display][unit]; ok {
+		return fill(forms)
+	}
+	numerator, denominator, _ := strings.Cut(unit, "-per-")
+	around := f.data.Per[display][denominator]
+	return around[0] + fill(f.data.Units[display][numerator]) + around[1]
+}
+
+// currencyName is the name of the currency after a number of the category.
+func (f *numberFormat) currencyName(code, category string, one, abbreviated bool) string {
+	currency := f.data.Currencies[code]
+	name := cmp.Or(currency.Plural[category], currency.Plural["other"], currency.Name, code)
+	if exact, ok := currency.Plural["=1"]; ok && one {
+		name = exact
+	}
+	if !abbreviated {
+		return currency.Trail + name
+	}
+	return name
+}
+
+func (f *numberFormat) symbol(code, display string) string {
+	currency := f.data.Currencies[code]
+	switch display {
+	case "symbol":
+		return cmp.Or(currency.Symbol, code)
+	case "narrowSymbol":
+		return cmp.Or(currency.Narrow, currency.Symbol, code)
+	}
+	return code
+}
+
+// lettered reports whether the side of symbol next to the number needs the patterns of
+// letters.
+func lettered(symbol string, patterns data.Signed) bool {
+	var r rune
+	if strings.Index(patterns[0], data.CurrencyMark) < strings.Index(patterns[0], data.NumberMark) {
+		r, _ = utf8.DecodeLastRuneInString(symbol)
+	} else {
+		r, _ = utf8.DecodeRuneInString(symbol)
+	}
+	return !unicode.IsSymbol(r) && !unicode.Is(unicode.Z, r)
+}
+
+// compactSides is a compact pattern that shows on which side of the number the currency
+// stands, which may differ from the side in full amounts.
+func compactSides(rows []data.Compact) data.Signed {
+	for _, row := range rows {
+		if pattern := row.Forms["other"]; strings.Contains(pattern, data.CurrencyMark) {
+			return data.Signed{pattern}
+		}
+	}
+	return data.Signed{}
+}
+
+// sheet is the index of the currency patterns: standard or accounting. An amount that never
+// shows its sign has no accounting form.
+func (f *numberFormat) sheet() int {
+	if f.CurrencySign == "accounting" && f.SignDisplay != "never" {
+		return 1
+	}
+	return 0
+}
+
+func (f *numberFormat) override(sign int) (data.Override, bool) {
+	override, ok := f.data.Overrides[f.Currency+" "+f.CurrencyDisplay+" "+[2]string{"standard", "accounting"}[sign]]
+	return override, ok
+}
+
+// compactTrail is the right-to-left mark that closes a symbol in full amounts, which the
+// compact patterns, being shared by all currencies, leave out.
+func (f *numberFormat) compactTrail(pattern string) string {
+	const closed = data.CurrencyMark + "\u200f"
+	override, ok := f.override(0)
+	if ok && strings.HasSuffix(override.Pattern[0], closed) && !strings.HasSuffix(f.data.Currency[0][0], closed) &&
+		strings.HasSuffix(pattern, data.CurrencyMark) {
+		return "\u200f"
+	}
+	return ""
 }
 
 // money puts a number into the currency pattern of the sign.
-func (f *numberFormat) money(n number, sign string, plural int) string {
+func (f *numberFormat) money(n number, sign string) string {
+	if f.CurrencyDisplay == "name" {
+		category, one := f.category(n)
+		amount, sign := f.amount(n, sign)
+		// Intl leaves this part out only where a compact unit stands in for the digits.
+		if n.compact == nil {
+			amount = f.data.Currencies[f.Currency].Lead + amount
+		}
+		text := strings.Replace(f.form(f.data.CurrencyName, category, one, sign), data.NumberMark, amount, 1)
+		// Where compact amounts drop a part of the name, a plain space follows their suffix.
+		if n.compact != nil && f.data.Currencies[f.Currency].Trail != "" {
+			text = strings.Replace(text, "\u00a0"+data.CurrencyMark, " "+data.CurrencyMark, 1)
+		}
+		return strings.Replace(text, data.CurrencyMark, f.currencyName(f.Currency, category, one, n.compact != nil), 1)
+	}
+	symbol := f.symbol(f.Currency, f.CurrencyDisplay)
 	text := n.text
-	kind, column := 0, symbolColumn
-	// An abbreviated amount has no accounting form.
-	if f.CurrencySign == "accounting" && !n.abbreviated {
-		kind = 1
-	}
-	symbol := f.Currency
-	switch f.CurrencyDisplay {
-	case "symbol":
-		symbol = currencyText(f.locale, f.Currency, column)
-	case "narrowSymbol":
-		symbol = currencyText(f.locale, f.Currency, narrowColumn)
-	case "name":
-		kind, symbol = 2, currencyText(f.locale, f.Currency, singularColumn+plural)
-	}
-	variant := 0
-	switch sign {
-	case "-":
-		variant = 1
-	case "+":
-		variant = 2
-	}
-	pattern := data.CurrencyPatterns[f.locale][kind][variant]
-	before, after, _ := strings.Cut(pattern, "#")
-	// CLDR puts a no-break space between a digit and a letter of the currency.
-	if rest, ok := strings.CutSuffix(before, "¤"); ok {
-		if last, _ := utf8.DecodeLastRuneInString(symbol); spaced(last) && text[0] >= '0' && text[0] <= '9' {
-			before = rest + "¤\u00a0"
+	var pattern string
+	if n.compact != nil {
+		pattern = f.form(n.compact, f.plural(newOperands(n.value, 0)), n.one, sign)
+		pattern += f.compactTrail(pattern)
+	} else {
+		kind := f.sheet()
+		if f.Notation == "compact" && n.exponent != 0 {
+			kind = 0
+		}
+		if override, ok := f.override(kind); ok {
+			pattern = f.pattern(override.Pattern, sign)
+		} else if lettered(symbol, f.data.Currency[kind]) && f.data.Alpha != [2]data.Signed{} {
+			pattern = f.pattern(f.data.Alpha[kind], sign)
+		} else {
+			pattern = f.pattern(f.data.Currency[kind], sign)
 		}
 	}
-	return strings.Replace(before, "¤", symbol, 1) + text + strings.Replace(after, "¤", symbol, 1)
+	before, after, found := strings.Cut(pattern, data.NumberMark)
+	before = strings.Replace(before, data.CurrencyMark, symbol, 1)
+	if !found {
+		return before
+	}
+	return before + text + strings.Replace(after, data.CurrencyMark, symbol, 1)
 }
-
-// spaced reports whether a currency character next to a digit needs a space.
-func spaced(r rune) bool { return !unicode.IsSymbol(r) && !unicode.Is(unicode.Z, r) }

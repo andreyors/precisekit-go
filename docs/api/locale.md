@@ -113,6 +113,22 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 `formatter/index.ts` also re-exports the text, case and cleaning functions, which are in
 [text](text.md).
 
+## Numbers in other locales
+
+Number, money, unit and size formats, the localized parsers and the plural rules work from the
+data of each locale Node knows, including its digits, grouping, signs and bidi marks.
+`locale/gen/numbers.mjs` reads the data from `Intl`; `scripts/record/numbers.mjs` records 100
+calls for every language tag and differing region, and Go gives the same result for all of them.
+
+Outside those samples random cross-checks found differences:
+
+- ICU defects, not reproduced: `ccp` scientific notation holds U+FFFD, and a currency name with
+  a compact or scientific number in `en-DE` or `en-BE` moves or repeats a digit (`Caribbean
+  guilders4`).
+- A few compact numbers, mostly at 1e12 and above or at a rounding edge, differ in a plural
+  form, a space or a bidi mark (seen in `am`, `be`, `he`, `kok`, `pt-AO`, `syr`).
+- Some units in `ff-Adlm` at 1e18 take another plural form.
+
 ## Fixed upstream bugs
 
 - `FormatDate` writes offsets in whole minutes. For a zone on local mean time (before about

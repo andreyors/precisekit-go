@@ -1,11 +1,14 @@
 package locale
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"math/big"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
@@ -251,36 +254,89 @@ func (d digitRules) apply(s scaled, neg bool) rounded {
 	return result
 }
 
-// separators returns the group and decimal separators of a locale.
-func separators(locale string) (group, point string) {
-	if locale == "vi-VN" {
-		return ".", ","
+// symbols are the separators of the style.
+func (f *numberFormat) symbols() data.Symbols {
+	var own *data.Symbols
+	switch {
+	case f.Style == "percent":
+		// Intl writes an abbreviated percentage as the unit, with the separators of decimals.
+		if f.Notation != "compact" {
+			own = f.data.Percent
+		}
+	case f.Style != "currency":
+	case f.CurrencyDisplay == "name":
+		own = f.data.Name
+		if currency := f.data.Currencies[f.Currency]; currency.Separators != nil && f.Notation != "compact" {
+			own = currency.Separators
+		}
+	default:
+		kind := f.sheet()
+		if f.Notation == "compact" {
+			kind = 0
+		}
+		if override, ok := f.override(kind); ok && override.Symbols != nil {
+			own = override.Symbols
+		} else {
+			own = [2]*data.Symbols{f.data.Money, f.data.Accounting}[kind]
+		}
 	}
-	return ",", "."
+	if own == nil {
+		own = &f.data.Decimal
+	}
+	s := *own
+	s.Decimal = cmp.Or(s.Decimal, ".")
+	s.Group = cmp.Or(s.Group, ",")
+	s.Primary = cmp.Or(s.Primary, 3)
+	s.Secondary = cmp.Or(s.Secondary, s.Primary)
+	s.Minimum = cmp.Or(s.Minimum, 1)
+	return s
+}
+
+// grouped is the number of integer digits from which the locale separates them.
+func (f *numberFormat) grouped(s data.Symbols) int {
+	switch f.UseGrouping {
+	case "false":
+		return math.MaxInt
+	case "always":
+		return s.Primary + 1
+	case "min2":
+		return s.Primary + max(s.Minimum, 2)
+	}
+	return s.Primary + s.Minimum
+}
+
+// native writes ASCII digits with those of the locale.
+func (f *numberFormat) native(digits string) string {
+	zero, _ := utf8.DecodeRuneInString(f.data.Zero)
+	if f.data.Zero == "" {
+		return digits
+	}
+	return strings.Map(func(r rune) rune { return r - '0' + zero }, digits)
 }
 
 // write joins the digits with the separators of the locale.
 func (f *numberFormat) write(r rounded) string {
-	group, point := separators(f.locale)
+	s := f.symbols()
 	whole := r.whole
-	least := 4
-	if f.UseGrouping == "min2" {
-		least = 5
-	}
-	if f.UseGrouping != "false" && len(whole) >= least {
-		first := (len(whole)-1)%3 + 1
+	if len(whole) >= f.grouped(s) {
+		rest := len(whole) - s.Primary
+		first := (rest-1)%s.Secondary + 1
 		var b strings.Builder
-		b.WriteString(whole[:first])
-		for i := first; i < len(whole); i += 3 {
-			b.WriteString(group)
-			b.WriteString(whole[i : i+3])
+		b.WriteString(f.native(whole[:first]))
+		for i := first; i < rest; i += s.Secondary {
+			b.WriteString(s.Group)
+			b.WriteString(f.native(whole[i : i+s.Secondary]))
 		}
+		b.WriteString(s.Group)
+		b.WriteString(f.native(whole[rest:]))
 		whole = b.String()
+	} else {
+		whole = f.native(whole)
 	}
 	if r.fraction == "" {
 		return whole
 	}
-	return whole + point + r.fraction
+	return whole + s.Decimal + f.native(r.fraction)
 }
 
 // number rounds value and writes it in the notation of f.
@@ -293,22 +349,34 @@ func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	if f.Style == "percent" && s.coef.Sign() != 0 {
 		s = s.shift(-2)
 	}
-	var r rounded
 	suffix := ""
 	switch f.Notation {
 	case "standard":
-		r = f.digits.apply(s, n.neg)
+		n.value = f.digits.apply(s, n.neg)
 	case "scientific", "engineering":
-		r, suffix = f.exponential(s, n.neg)
+		n.value, n.exponent = f.exponential(s, n.neg)
+		mark, digits := cmp.Or(f.data.Exponent, "E"), strconv.Itoa(n.exponent)
+		if n.exponent < 0 {
+			mark, digits = cmp.Or(f.data.NegativeExponent, "E-"), digits[1:]
+		}
+		suffix = mark + f.native(digits)
 	case "compact":
-		r, suffix = f.compact(s, n.neg)
+		n.value, n.exponent, n.compact = f.compact(s, n.neg)
+		if f.Style == "unit" || f.Style == "percent" || f.Style == "currency" && f.CurrencyDisplay == "name" {
+			n.full = f.digits.apply(s, n.neg)
+			n.fullOne = n.full.isOne()
+		}
 	}
-	n.zero = r.isZero()
-	n.text = f.write(r) + suffix
+	n.zero = n.value.isZero()
+	n.text = f.write(n.value) + suffix
 	// Intl picks the plural form from the last 18 digits.
-	n.single = strings.TrimLeft(r.whole[max(len(r.whole)-18, 0):], "0") == "1" && r.fraction == "" && (suffix == "" || suffix == "E0")
-	n.abbreviated = f.Notation == "compact" && suffix != ""
+	n.one = n.value.isOne() && (f.Notation == "compact" || n.exponent == 0)
 	return n, nil
+}
+
+// isOne reports whether r shows as exactly "1".
+func (r rounded) isOne() bool {
+	return r.fraction == "" && strings.TrimLeft(r.whole[max(len(r.whole)-18, 0):], "0") == "1"
 }
 
 // scaled reads rounded digits back as a magnitude.
@@ -333,30 +401,46 @@ func (d digitRules) scale(s scaled, neg bool, exponentOf func(int) int) (rounded
 	return r, exponent
 }
 
-// exponential rounds the mantissa and returns the exponent as the suffix.
-func (f *numberFormat) exponential(s scaled, neg bool) (rounded, string) {
+// exponential rounds the mantissa and returns it with the exponent.
+func (f *numberFormat) exponential(s scaled, neg bool) (rounded, int) {
 	step := 1
 	if f.Notation == "engineering" {
 		step = 3
 	}
-	r, exponent := f.digits.scale(s, neg, func(magnitude int) int {
+	return f.digits.scale(s, neg, func(magnitude int) int {
 		return magnitude - ((magnitude%step)+step)%step
 	})
-	return r, "E" + strconv.Itoa(exponent)
 }
 
-// compact rounds to the unit of the magnitude, such as thousands, and returns its suffix.
-func (f *numberFormat) compact(s scaled, neg bool) (rounded, string) {
-	patterns := data.CompactPatterns[f.locale][slices.Index(compactDisplays, f.CompactDisplay)]
+// compactRows are the compact units of the style, for magnitudes 3 and up.
+func (f *numberFormat) compactRows() []data.Compact {
+	long := 0
+	if f.CompactDisplay == "long" {
+		long = 1
+	}
 	// Money shown with a symbol or a code is always abbreviated the short way.
 	if f.Style == "currency" && f.CurrencyDisplay != "name" {
-		patterns = data.CompactPatterns[f.locale][0]
+		symbol := f.symbol(f.Currency, f.CurrencyDisplay)
+		if f.data.AlphaCompact != nil && lettered(symbol, compactSides(f.data.CurrencyCompact)) {
+			return f.data.AlphaCompact
+		}
+		return f.data.CurrencyCompact
 	}
+	if f.data.Compact[long] == nil {
+		long = 0
+	}
+	return f.data.Compact[long]
+}
+
+// compact rounds to the unit of the magnitude, such as thousands, and returns the forms of
+// that unit.
+func (f *numberFormat) compact(s scaled, neg bool) (rounded, int, data.Forms) {
+	rows := f.compactRows()
 	row := func(magnitude int) data.Compact {
-		if magnitude < 3 {
+		if magnitude < 3 || len(rows) == 0 {
 			return data.Compact{}
 		}
-		return patterns[min(magnitude, len(patterns)+2)-3]
+		return rows[min(magnitude-3, len(rows)-1)]
 	}
 	r, exponent := f.digits.scale(s, neg, func(magnitude int) int { return row(magnitude).Exponent })
 	// The unit is named after the rounded value, which may be beyond the one that divided it.
@@ -364,5 +448,5 @@ func (f *numberFormat) compact(s scaled, neg bool) (rounded, string) {
 	if !r.isZero() {
 		magnitude += r.magnitude()
 	}
-	return r, row(magnitude).Suffix
+	return r, exponent, row(magnitude).Forms
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
@@ -66,23 +67,17 @@ type affix struct {
 	negative       bool
 }
 
-func isDigit(r rune) bool { return r >= '0' && r <= '9' }
+// digitsMark stands for the digits where the affixes of a pattern are read.
+const digitsMark = "\x00"
 
-func (f *numberFormat) affixes() ([2]affix, error) {
+func (f *numberFormat) affixes() [2]affix {
 	var affixes [2]affix
-	for i, sample := range []int64{123456, -123456} {
-		value, err := decimal.New(decimal.FromInt(sample).BigInt(), -1)
-		if err != nil {
-			return affixes, err
-		}
-		text, err := f.format(value)
-		if err != nil {
-			return affixes, err
-		}
-		first, last := strings.IndexFunc(text, isDigit), strings.LastIndexFunc(text, isDigit)
-		affixes[i] = affix{text[:first], text[last+1:], sample < 0}
+	for i, sign := range []string{"", "-"} {
+		text := f.styled(number{text: digitsMark, value: rounded{"12345", "6"}}, sign)
+		prefix, suffix, _ := strings.Cut(text, digitsMark)
+		affixes[i] = affix{prefix, suffix, sign == "-"}
 	}
-	return affixes, nil
+	return affixes
 }
 
 func malformed(what string) (decimal.Decimal, error) {
@@ -108,14 +103,15 @@ func parse(text, locale string, options Options) (decimal.Decimal, error) {
 	if err != nil {
 		return decimal.Decimal{}, err
 	}
-	affixes, err := f.affixes()
-	if err != nil {
-		return decimal.Decimal{}, err
+	symbols := f.symbols()
+	zero := '0'
+	if f.data.Zero != "" {
+		zero, _ = utf8.DecodeRuneInString(f.data.Zero)
 	}
-	group, point := separators(f.locale)
-	separator := func(r rune) bool { return string(r) == group || string(r) == point }
+	isDigit := func(r rune) bool { return r >= zero && r <= zero+9 }
+	separator := func(r rune) bool { return string(r) == symbols.Group || string(r) == symbols.Decimal }
 	body, negative, found := "", false, false
-	for _, a := range affixes {
+	for _, a := range f.affixes() {
 		if !strings.HasPrefix(text, a.prefix) || !strings.HasSuffix(text, a.suffix) || len(text) < len(a.prefix)+len(a.suffix) {
 			continue
 		}
@@ -130,26 +126,42 @@ func parse(text, locale string, options Options) (decimal.Decimal, error) {
 	if !found {
 		return malformed("localized affix or digits do not match the locale")
 	}
-	whole, fraction, hasPoint := strings.Cut(body, point)
-	if whole == "" || hasPoint && (fraction == "" || strings.Contains(fraction, point)) {
+	whole, fraction, hasPoint := strings.Cut(body, symbols.Decimal)
+	if whole == "" || hasPoint && (fraction == "" || strings.Contains(fraction, symbols.Decimal)) {
 		return malformed("malformed localized decimal")
 	}
 	if strings.ContainsFunc(fraction, separator) {
 		return malformed("invalid localized digit")
 	}
-	groups := strings.Split(whole, group)
+	ascii := func(digits string) string {
+		return strings.Map(func(r rune) rune { return r - zero + '0' }, digits)
+	}
+	groups := strings.Split(whole, symbols.Group)
+	total := 0
 	for i, g := range groups {
+		if strings.ContainsFunc(g, func(r rune) bool { return !isDigit(r) }) {
+			return malformed("invalid localized digit")
+		}
+		groups[i] = ascii(g)
+		size := len(groups[i])
+		total += size
 		switch {
 		case g == "":
 			return malformed("empty digit group")
 		case len(groups) == 1:
-		case i == 0 && len(g) > 3, i > 0 && len(g) != 3:
+		case i == len(groups)-1 && size != symbols.Primary,
+			i == 0 && size > symbols.Secondary,
+			i > 0 && i < len(groups)-1 && size != symbols.Secondary:
 			return malformed("malformed grouping")
 		}
 	}
+	// Some locales do not group four digits.
+	if len(groups) > 1 && total < f.grouped(symbols) {
+		return malformed("grouping not used at this magnitude")
+	}
 	canonical := strings.Join(groups, "")
 	if fraction != "" {
-		canonical += "." + fraction
+		canonical += "." + ascii(fraction)
 	}
 	value, err := decimal.Parse(canonical)
 	if err != nil {
