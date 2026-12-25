@@ -47,10 +47,6 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
 
 ### Known edge cases, not fixed
 
-- `date.EndOfMonth` and `EndOfYear` return 1 January when a zone skipped 31 December
-  (Kiritimati and Enderbury 1994, Manila 1844).
-- `date.StartOfMonth` and `StartOfYear` may return 01:00 instead of 00:00 when the input's own
-  day starts after a gap at midnight (read from the code, not reproduced).
 - Loan payments longer than 60 digits keep an error past the 60th digit.
 
 ### Accepted differences

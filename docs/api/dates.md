@@ -66,6 +66,10 @@ time is always an argument.
   past midnight (America/Goose_Bay, 2010-11-06).
 - The end of a day whose last millisecond clocks skip is the millisecond before the jump
   (America/Nuuk, 2026-03-28); upstream `endOfDay` and `endOfWeek` return a time of the next day.
+- The start of a week, month or year is midnight of that date even when the given day began
+  after a gap (America/Havana, 2026-03-08), and the end of a period whose last date clocks skip
+  whole is the end of the date before (Pacific/Kiritimati, 31 December 1994). Upstream keeps the
+  given day's first time in the one case and returns a time of the next day in the other.
 - `Duration.Format` writes numbers in full. Upstream writes `1e+21` and `1e-7`, which
   `parseIsoDuration` rejects.
 
