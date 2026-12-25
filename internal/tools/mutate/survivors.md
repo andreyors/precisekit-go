@@ -2,7 +2,8 @@
 
 Every mutant that survived the last full run of `internal/tools/mutate`, with the reason no
 test catches it. The reasons come from reading the code, one reason per group of sites; they
-are not machine-checked.
+are not machine-checked. `internal/numarg`, `internal/paritytest`, `internal/tracetest`,
+`internal/fuzztest` and `internal/uni/gen` have no tests of their own and are not listed.
 
 ## Judged equivalent
 
