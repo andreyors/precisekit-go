@@ -1,13 +1,16 @@
 package timing
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
+	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
-// DebounceOptions says on which edge of a burst a Debouncer calls its function.
+// DebounceOptions says on which edge of a burst a Debouncer calls its function. At least
+// one of the two must be set.
 type DebounceOptions struct {
 	Leading  bool // call on the first call of a burst
 	Trailing bool // call after the burst ends
@@ -19,7 +22,7 @@ func DefaultDebounceOptions() DebounceOptions { return DebounceOptions{Trailing:
 // Debouncer delays a function until calls stop arriving. It is safe for concurrent use.
 // The function runs without any lock held, so it may call the Debouncer again.
 type Debouncer[A, R any] struct {
-	lazy[A, R]
+	lazy    lazy[A, R]
 	wait    time.Duration
 	options DebounceOptions
 }
@@ -29,56 +32,64 @@ func NewDebouncer[A, R any](fn func(A) R, wait time.Duration, options DebounceOp
 	if wait < 0 {
 		return nil, negative("wait", wait)
 	}
+	if !options.Leading && !options.Trailing {
+		return nil, noEdge()
+	}
 	return &Debouncer[A, R]{lazy: lazy[A, R]{fn: fn}, wait: wait, options: options}, nil
 }
 
 // Call notes arg as the latest argument and restarts the wait. It returns the result of the
 // latest run of the function, and false when it has never run.
 func (d *Debouncer[A, R]) Call(arg A) (R, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	startsBurst := d.timer == nil
-	d.pending = &arg
-	d.stop()
-	generation := d.generation
-	d.timer = time.AfterFunc(jstimer.Delay(d.wait), func() { d.expire(generation) })
+	d.lazy.mu.Lock()
+	defer d.lazy.mu.Unlock()
+	startsBurst := d.lazy.timer == nil
+	d.lazy.pending = &arg
+	d.lazy.stop()
+	generation := d.lazy.generation
+	d.lazy.timer = time.AfterFunc(jstimer.Delay(d.wait), func() { d.expire(generation) })
 	if d.options.Leading && startsBurst {
-		d.run()
+		d.lazy.run()
 	}
-	return d.result, d.ran
+	return d.lazy.result, d.lazy.ran
 }
 
 func (d *Debouncer[A, R]) expire(generation int) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if generation != d.generation {
+	d.lazy.mu.Lock()
+	defer d.lazy.mu.Unlock()
+	if generation != d.lazy.generation {
 		return // stopped or replaced after it fired
 	}
-	d.timer = nil
+	d.lazy.timer = nil
 	if d.options.Trailing {
-		d.run()
+		d.lazy.run()
 	} else {
-		d.pending = nil
+		d.lazy.pending = nil
 	}
 }
 
 // Flush runs the pending call now, if a wait is running, and returns the latest result.
 func (d *Debouncer[A, R]) Flush() (R, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.timer != nil {
-		d.stop()
-		d.run()
+	d.lazy.mu.Lock()
+	defer d.lazy.mu.Unlock()
+	if d.lazy.timer != nil {
+		d.lazy.stop()
+		d.lazy.run()
 	}
-	return d.result, d.ran
+	return d.lazy.result, d.lazy.ran
 }
 
 // Cancel drops the pending call.
 func (d *Debouncer[A, R]) Cancel() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.stop()
-	d.pending = nil
+	d.lazy.mu.Lock()
+	defer d.lazy.mu.Unlock()
+	d.lazy.stop()
+	d.lazy.pending = nil
+}
+
+// noEdge refuses options under which the function would never be called.
+func noEdge() error {
+	return fmt.Errorf("%w: Leading or Trailing must be set", errs.ErrInvalidArgValue)
 }
 
 // lazy is the state Debouncer and Throttler share. mu guards every field.

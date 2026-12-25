@@ -87,6 +87,10 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    ask for such a timer.
 2. A backoff with `Base` 0 stays 0. Upstream gives `Max` once `Factor^count` overflows a
    float64. Parity leaves out the three recorded calls that reach that.
+3. `timing.NewDebouncer` and `NewThrottler` refuse options with neither `Leading` nor
+   `Trailing` (`errs.ErrInvalidArgValue`). Upstream accepts them and never calls the
+   function. Parity leaves out the 57 recorded debounce and 64 throttle scenarios that ask
+   for that.
 
 ## Differences from upstream that need your approval
 

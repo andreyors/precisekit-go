@@ -441,7 +441,7 @@ are not machine-checked.
 | `timezone/timezone.go:259:14` | `24` → `25` | no zone has two transitions inside the widened window |
 | `timezone/timezone.go:286:38` | `2` → `3` | no zone has two transitions inside the widened window |
 | `timezone/timezone.go:288:38` | `2` → `3` | no zone has two transitions inside the widened window |
-| `timing/debounce.go:96:14` | `++` → `--` | the generation only needs to change |
+| `timing/debounce.go:107:14` | `++` → `--` | the generation only needs to change |
 | `timing/wait.go:49:28` | `1` → `2` | capacity or size hint |
 | `validate/validate.go:108:10` | `0` → `1` | value returned beside ok=false |
 | `validate/validate.go:114:12` | `0` → `1` | value returned beside ok=false |
