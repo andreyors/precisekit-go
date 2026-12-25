@@ -8,6 +8,15 @@ The Go functions take `decimal.Decimal` (or `*big.Int`) and return exact values.
 that wants a float64 calls `Decimal.Float64`, which reports overflow and underflow as the
 original does.
 
+A `Decimal` can be used directly with `encoding/json`, other text encodings and
+`database/sql`; upstream has no counterpart. Text is read by `decimal.Parse`, with its limits
+and errors, and a failed read leaves the value unchanged. JSON is written as a string and
+read from a string or a number; `null` leaves the value unchanged. `Scan` takes a string,
+`[]byte`, `int64` or `float64` (as `FromFloat` does); NULL is `errs.ErrInvalidArgType`, so use
+`sql.Null[decimal.Decimal]` for a nullable column. `Value` gives a string. The sign of a zero
+is not written. Arithmetic can build a value whose plain text passes the length `Parse`
+reads (600,100 bytes); it is written but not read back.
+
 ## modules/math/arithmetic.ts
 
 | Upstream | Go |
