@@ -112,4 +112,33 @@ func TestResultsAreAmounts(t *testing.T) {
 		yen, err := h.Convert(dec(t, "1"), dec(t, "150"), "JPY")
 		check(t, written(t, yen, 0), err, "150", nil)
 	})
+	t.Run("given an amount finer than the currency, when it is computed with, then the error comes with zero results", func(t *testing.T) {
+		fine := dec(t, "0.001")
+		least, err := money.Min(decs(t, "1", "0.001"), usd)
+		check(t, 0, err, 0, errs.ErrOutOfRange)
+		check(t, written(t, least, 2), nil, "0.00", nil)
+		shares, err := money.Split(fine, 2, usd)
+		check(t, len(shares), err, 0, errs.ErrOutOfRange)
+		allocated, err := money.Allocate(fine, decs(t, "1"), usd)
+		check(t, len(allocated), err, 0, errs.ErrOutOfRange)
+		discounted, err := money.ApplyDiscount(fine, money.Discount{Type: money.Fixed}, usd)
+		check(t, 0, err, 0, errs.ErrOutOfRange)
+		check(t, written(t, any(discounted.Final), 2), nil, "0.00", nil)
+		printed, err := money.Format(fine, money.FormatOptions{Options: usd})
+		check(t, printed, err, "", errs.ErrOutOfRange)
+	})
+	t.Run("given a result past the largest amount, when it is computed, then it overflows with a zero result", func(t *testing.T) {
+		most := dec(t, "5e299997")
+		sum, err := money.Add(most, most, usd)
+		check(t, 0, err, 0, errs.ErrOverflow)
+		check(t, written(t, sum, 2), nil, "0.00", nil)
+		for _, ratio := range []string{"1", "10"} {
+			tax, err := money.CalculateTax(most, dec(t, ratio), money.Exclusive, usd)
+			check(t, 0, err, 0, errs.ErrOverflow)
+			check(t, written(t, any(tax.Total), 2), nil, "0.00", nil)
+		}
+		interest, err := money.CompoundInterest(most, dec(t, "1"), dec(t, "1"), money.CompoundOptions{Options: usd})
+		check(t, 0, err, 0, errs.ErrOverflow)
+		check(t, written(t, any(interest.Total), 2), nil, "0.00", nil)
+	})
 }
