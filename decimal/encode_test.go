@@ -119,6 +119,13 @@ func TestUnmarshalJSON(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given a string cut off after its opening quote, when read, then the JSON syntax error is reported", func(t *testing.T) {
+		got := parsed(t, "7")
+		var syntax *json.SyntaxError
+		if err := got.UnmarshalJSON([]byte(`"`)); !errors.Is(err, errs.ErrInvalidFormat) || !errors.As(err, &syntax) {
+			t.Errorf("UnmarshalJSON = %v, want a JSON syntax error", err)
+		}
+	})
 	t.Run("given a refused field, when a struct is read, then the error reaches the caller", func(t *testing.T) {
 		var got invoice
 		if err := json.Unmarshal([]byte(`{"total":1e300001}`), &got); !errors.Is(err, errs.ErrOverflow) {
