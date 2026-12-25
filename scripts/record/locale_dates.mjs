@@ -64,6 +64,14 @@ for (const locale of allTags()) {
   for (let i = 0; i < 5; i++) record("getTimeZoneName", zoneName, modern(), pick(ZONES), locale, pick(ZONE_STYLES));
 }
 
+// Regions whose reference zone names a zone differently, for locales without an English or
+// Catalan form of their region, and offset zones written in the other ways for zero.
+for (const locale of ["ar", "ar-EG", "cv", "cv-RU", "da-GL", "es-MX", "fo", "fo-FO", "fr-HT", "fr-MQ"])
+  for (const zone of ["Europe/Athens", "Europe/Helsinki", "Europe/Lisbon", "America/Halifax", "America/Nuuk", "America/Mexico_City", "America/New_York", "America/Havana"])
+    for (const month of [0, 6]) record("getTimeZoneName", zoneName, Date.UTC(2026, month, 17, 5), zone, locale, "longGeneric");
+for (const zone of ["-00:00", "+0000", "-0000", "+00", "-00"])
+  for (const style of ["short", "long", "longGeneric"]) record("getTimeZoneName", zoneName, Date.UTC(2026, 0, 17), zone, "en-US", style);
+
 const target = resolve(import.meta.dirname, "../../locale/testdata/parity/dates.jsonl.gz");
 mkdirSync(resolve(target, ".."), { recursive: true });
 writeFileSync(target, gzipSync(lines.join("\n") + "\n", { level: 9 }));
