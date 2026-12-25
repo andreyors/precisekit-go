@@ -57,8 +57,9 @@ func length(s string) int {
 }
 
 // IsURL reports whether s is an absolute URL with an allowed protocol and a host; a file URL
-// needs no host. Protocols are written with their colon. Without any argument "http:" and
-// "https:" are allowed; an empty, non-nil list allows nothing.
+// needs no host. A protocol is written in lower case, with or without its colon: "https" or
+// "https:". Without any argument http and https are allowed; an empty, non-nil list allows
+// nothing.
 //
 // A control character or a line break anywhere in s is refused, although URL parsing would
 // remove or encode it. In an "http:", "https:", "ws:", "wss:", "ftp:" or "file:" URL every
@@ -72,7 +73,11 @@ func IsURL(s string, protocols ...string) bool {
 		protocols = []string{"http:", "https:"}
 	}
 	u, ok := whatwg.Parse(s)
-	return ok && slices.Contains(protocols, u.Scheme+":") && (u.Host != "" || u.Scheme == "file") && validPunycode(u)
+	if !ok || u.Host == "" && u.Scheme != "file" {
+		return false
+	}
+	allowed := slices.ContainsFunc(protocols, func(p string) bool { return strings.TrimSuffix(p, ":") == u.Scheme })
+	return allowed && validPunycode(u)
 }
 
 // validPunycode checks the "xn--" labels of a domain. The host of another scheme is opaque.

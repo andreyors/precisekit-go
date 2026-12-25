@@ -49,13 +49,27 @@ func TestParity(t *testing.T) {
 		parity(t, "isUrl", 426, func(s string, _ []json.RawMessage) bool { return IsURL(s) })
 	})
 	t.Run("given a list of protocols, when checked, then the verdicts agree", func(t *testing.T) {
-		parity(t, "isUrlWith", 426, func(s string, rest []json.RawMessage) bool {
+		// The original matches nothing with "http", for want of its colon. IsURL takes it
+		// as "http:", so the addresses of that protocol are left out.
+		bare := 0
+		paritytest.Run(t, recording, "isUrlWith", 420, func(args []json.RawMessage) (any, error, bool) {
+			s, ok := paritytest.StringArg(args[0])
+			if !ok {
+				return nil, nil, false
+			}
 			var protocols []string
-			if err := json.Unmarshal(rest[0], &protocols); err != nil {
+			if err := json.Unmarshal(args[1], &protocols); err != nil {
 				t.Fatal(err)
 			}
-			return IsURL(s, protocols...)
+			if slices.Equal(protocols, []string{"http"}) && IsURL(s, "http:") {
+				bare++
+				return nil, nil, false
+			}
+			return IsURL(s, protocols...), nil, true
 		})
+		if bare != 6 {
+			t.Errorf("left out %d addresses, want 6", bare)
+		}
 	})
 	t.Run("given the recorded identifiers, when checked, then the verdicts agree", func(t *testing.T) {
 		parity(t, "isUuid", 670, func(s string, _ []json.RawMessage) bool { return IsUUID(s) })
@@ -86,6 +100,15 @@ func TestLimits(t *testing.T) {
 		{"given astral letters, then each counts as two units", IsEmail("a@" + strings.Repeat("\U0001F600", 125) + ".co"), false},
 		{"given no protocol list, then https is allowed", IsURL("https://example.com"), true},
 		{"given an empty protocol list, then nothing is allowed", IsURL("https://example.com", []string{}...), false},
+		{"given a protocol without its colon, then it is allowed", IsURL("https://example.com", "https"), true},
+		{"given a shorter protocol without its colon, then https is rejected", IsURL("https://example.com", "http"), false},
+		{"given a file URL and its protocol without the colon, then it is allowed", IsURL("file:///p", "file"), true},
+		{"given both spellings in one list, then either is allowed", IsURL("https://example.com", "ftp:", "https"), true},
+		{"given an empty protocol, then nothing is allowed", IsURL("https://example.com", ""), false},
+		{"given a colon alone, then nothing is allowed", IsURL("https://example.com", ":"), false},
+		{"given two colons, then nothing is allowed", IsURL("https://example.com", "https::"), false},
+		{"given a protocol in capitals, then nothing is allowed", IsURL("https://example.com", "HTTPS"), false},
+		{"given a longer protocol, then http is rejected", IsURL("http://example.com", "https"), false},
 		{"given 64 digits, then the number is read", IsValidLuhn(strings.Repeat("0", 64)), true},
 		{"given 65 digits, then it is rejected", IsValidLuhn(strings.Repeat("0", 65)), false},
 		{"given 64 separated digits, then the number is read", IsValidLuhn("0" + strings.Repeat(" 0", 63)), true},

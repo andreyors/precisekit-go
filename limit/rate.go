@@ -10,7 +10,9 @@ import (
 	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
-// RateOptions configures a Rate. Start from DefaultRateOptions.
+// RateOptions configures a Rate. Start from DefaultRateOptions: a zero MaxQueue is not
+// replaced by Unbounded. With it nobody waits: a Do that cannot start at once returns an
+// error.
 type RateOptions struct {
 	Limit    int           // the most starts in any window
 	Window   time.Duration // the length of the sliding window

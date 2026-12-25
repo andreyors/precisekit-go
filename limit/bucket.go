@@ -11,7 +11,10 @@ import (
 	"github.com/andreyors/precisekit-go/internal/jstimer"
 )
 
-// BucketOptions configures a Bucket. Start from DefaultBucketOptions.
+// BucketOptions configures a Bucket. Start from DefaultBucketOptions: a zero InitialTokens
+// or MaxQueue is not replaced by its default. With InitialTokens zero the bucket starts
+// empty, so the first call waits for the refill. With MaxQueue zero nobody waits: a Do that
+// cannot start at once returns an error.
 type BucketOptions struct {
 	Capacity       float64       // the most tokens the bucket holds
 	RefillTokens   float64       // tokens added in each RefillInterval

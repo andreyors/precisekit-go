@@ -65,7 +65,10 @@ func TestParity(t *testing.T) {
 		return Union(all...), nil
 	})
 	run(t, "partition", 200, func(a []json.RawMessage) (any, error) {
-		pass, fail := Partition(list(t, a[0]), func(x any, i int) bool { return positive(x) || i == 0 })
+		// The recorded predicate also takes the first item by its index; it is called once
+		// per item, in order.
+		i := -1
+		pass, fail := Partition(list(t, a[0]), func(x any) bool { i++; return positive(x) || i == 0 })
 		return [][]any{pass, fail}, nil
 	})
 	run(t, "findIndexes", 200, func(a []json.RawMessage) (any, error) { return FindIndexes(list(t, a[0]), positive), nil })
@@ -399,4 +402,22 @@ func TestLookupsDoNotStore(t *testing.T) {
 			t.Errorf("CountBy = %v", got)
 		}
 	})
+}
+
+func TestPartition(t *testing.T) {
+	even := func(n int) bool { return n%2 == 0 }
+	for name, tc := range map[string]struct{ items, pass, fail []int }{
+		"given a nil slice, when split, then both parts are empty, not nil":   {nil, []int{}, []int{}},
+		"given no items, when split, then both parts are empty, not nil":      {[]int{}, []int{}, []int{}},
+		"given only matches, when split, then nothing fails":                  {[]int{2, 4}, []int{2, 4}, []int{}},
+		"given no match, when split, then nothing passes":                     {[]int{1, 3}, []int{}, []int{1, 3}},
+		"given both kinds and repeats, when split, then each keeps its order": {[]int{3, 2, 1, 2}, []int{2, 2}, []int{3, 1}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pass, fail := Partition(tc.items, even)
+			if pass == nil || fail == nil || !slices.Equal(pass, tc.pass) || !slices.Equal(fail, tc.fail) {
+				t.Errorf("Partition(%v) = %#v, %#v, want %v, %v", tc.items, pass, fail, tc.pass, tc.fail)
+			}
+		})
+	}
 }

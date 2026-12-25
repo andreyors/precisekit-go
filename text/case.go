@@ -3,23 +3,29 @@ package text
 import (
 	"regexp"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
+// The patterns are compiled on first use, so that importing the package costs nothing.
 var (
-	lowerThenUpper = regexp.MustCompile(`([\p{Ll}\p{N}])(\p{Lu})`)
-	acronymThenCap = regexp.MustCompile(`(\p{Lu}+)(\p{Lu}\p{Ll})`)
-	separators     = regexp.MustCompile(`[^\p{L}\p{M}\p{N}]+`)
-	letterRuns     = regexp.MustCompile(`\p{L}[\p{L}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)*`)
+	lowerThenUpper = pattern(`([\p{Ll}\p{N}])(\p{Lu})`)
+	acronymThenCap = pattern(`(\p{Lu}+)(\p{Lu}\p{Ll})`)
+	separators     = pattern(`[^\p{L}\p{M}\p{N}]+`)
+	letterRuns     = pattern(`\p{L}[\p{L}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)*`)
 )
+
+func pattern(expr string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(expr) })
+}
 
 // words splits text on separators and camelCase or acronym boundaries and lowers each word.
 func words(text string) []string {
-	text = lowerThenUpper.ReplaceAllString(text, "${1} ${2}")
-	text = acronymThenCap.ReplaceAllString(text, "${1} ${2}")
-	out := separators.Split(text, -1)
+	text = lowerThenUpper().ReplaceAllString(text, "${1} ${2}")
+	text = acronymThenCap().ReplaceAllString(text, "${1} ${2}")
+	out := separators().Split(text, -1)
 	if out[0] == "" {
 		out = out[1:]
 	}
@@ -69,7 +75,7 @@ func TitleCase(text string) string { return strings.Join(capitalized(words(text)
 // Title capitalizes every run of letters and keeps punctuation and spacing. An apostrophe
 // inside a word does not start a new one; hyphens, underscores and digits do.
 func Title(text string) string {
-	return letterRuns.ReplaceAllStringFunc(text, func(word string) string {
+	return letterRuns().ReplaceAllStringFunc(text, func(word string) string {
 		return upperFirst(uni.ToLower(word))
 	})
 }

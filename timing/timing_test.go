@@ -132,7 +132,6 @@ func TestDebouncer(t *testing.T) {
 		"given the default, when calls arrive in a burst, then only the last one runs": {timing.DefaultDebounceOptions(), []int{2}},
 		"given leading only, when calls arrive in a burst, then only the first runs":   {timing.DebounceOptions{Leading: true}, []int{0}},
 		"given both edges, when calls arrive in a burst, then first and last run":      {timing.DebounceOptions{Leading: true, Trailing: true}, []int{0, 2}},
-		"given neither edge, when calls arrive, then nothing runs":                     {timing.DebounceOptions{}, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := calls(t, tc.options); !equal(got, tc.want) {
@@ -202,6 +201,11 @@ func TestDebouncer(t *testing.T) {
 			}
 		})
 	})
+	t.Run("given neither edge, when made, then it is a bad value", func(t *testing.T) {
+		if _, err := timing.NewDebouncer(func(int) int { return 0 }, ms, timing.DebounceOptions{}); !errors.Is(err, errs.ErrInvalidArgValue) {
+			t.Errorf("err = %v", err)
+		}
+	})
 	t.Run("given a negative wait, when made, then it is out of range", func(t *testing.T) {
 		if _, err := timing.NewDebouncer(func(int) int { return 0 }, -1, timing.DebounceOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
 			t.Errorf("err = %v", err)
@@ -251,6 +255,11 @@ func TestThrottler(t *testing.T) {
 				t.Errorf("ran %v, want [1 3]", ran)
 			}
 		})
+	})
+	t.Run("given neither edge, when made, then it is a bad value", func(t *testing.T) {
+		if _, err := timing.NewThrottler(func(int) int { return 0 }, ms, timing.ThrottleOptions{}); !errors.Is(err, errs.ErrInvalidArgValue) {
+			t.Errorf("err = %v", err)
+		}
 	})
 	t.Run("given a negative wait, when made, then it is out of range", func(t *testing.T) {
 		if _, err := timing.NewThrottler(func(int) int { return 0 }, -1, timing.ThrottleOptions{}); !errors.Is(err, errs.ErrOutOfRange) {
@@ -381,17 +390,51 @@ func run(tr *tracetest.Trace) func(int) int {
 	}
 }
 
+// leftOut is the number of recorded scenarios of each function that ask for neither edge.
+// The original never calls their function; the constructors here refuse the options.
+var leftOut = map[string]int{"debounce": 57, "throttle": 64}
+
+// bursts replays the recorded scenarios of fn that have an edge, and checks that build
+// refuses the others.
+func bursts(t *testing.T, fn string, want int, build func(*tracetest.Trace, burst) (limited, error)) {
+	t.Helper()
+	refused := 0
+	paritytest.Run(t, recording, fn, want, func(args []json.RawMessage) (any, error, bool) {
+		var s burst
+		if err := json.Unmarshal(args[0], &s); err != nil {
+			return nil, err, true
+		}
+		if !s.Leading && !s.Trailing {
+			if _, err := build(&tracetest.Trace{}, s); !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("%s without an edge: err = %v", fn, err)
+			}
+			refused++
+			return nil, nil, false
+		}
+		events := tracetest.Play(t, func(tr *tracetest.Trace) {
+			l, err := build(tr, s)
+			if err != nil {
+				tr.Note(err.Error())
+				return
+			}
+			playBurst(tr, s, l)
+		})
+		return events, nil, true
+	})
+	if refused != leftOut[fn] {
+		t.Errorf("%s: left out %d scenarios, want %d", fn, refused, leftOut[fn])
+	}
+}
+
 func TestDebounceParity(t *testing.T) {
-	tracetest.Run(t, recording, "debounce", 400, func(tr *tracetest.Trace, s burst) {
-		d, _ := timing.NewDebouncer(run(tr), time.Duration(s.Wait)*ms, timing.DebounceOptions{Leading: s.Leading, Trailing: s.Trailing})
-		playBurst(tr, s, d)
+	bursts(t, "debounce", 343, func(tr *tracetest.Trace, s burst) (limited, error) {
+		return timing.NewDebouncer(run(tr), time.Duration(s.Wait)*ms, timing.DebounceOptions{Leading: s.Leading, Trailing: s.Trailing})
 	})
 }
 
 func TestThrottleParity(t *testing.T) {
-	tracetest.Run(t, recording, "throttle", 400, func(tr *tracetest.Trace, s burst) {
-		th, _ := timing.NewThrottler(run(tr), time.Duration(s.Wait)*ms, timing.ThrottleOptions{Leading: s.Leading, Trailing: s.Trailing})
-		playBurst(tr, s, th)
+	bursts(t, "throttle", 336, func(tr *tracetest.Trace, s burst) (limited, error) {
+		return timing.NewThrottler(run(tr), time.Duration(s.Wait)*ms, timing.ThrottleOptions{Leading: s.Leading, Trailing: s.Trailing})
 	})
 }
 
@@ -404,9 +447,9 @@ func TestInvalidParity(t *testing.T) {
 		var err error
 		switch kind {
 		case "debounce":
-			_, err = timing.NewDebouncer(func(int) int { return 0 }, d, timing.DebounceOptions{})
+			_, err = timing.NewDebouncer(func(int) int { return 0 }, d, timing.DefaultDebounceOptions())
 		case "throttle":
-			_, err = timing.NewThrottler(func(int) int { return 0 }, d, timing.ThrottleOptions{})
+			_, err = timing.NewThrottler(func(int) int { return 0 }, d, timing.DefaultThrottleOptions())
 		case "wait":
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()

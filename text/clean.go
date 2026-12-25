@@ -54,7 +54,7 @@ func RemoveDiacritics(text string) string {
 // Slugify joins the letters, marks and numbers of text, without diacritics and in lower
 // case, with hyphens. Non-Latin scripts are kept.
 func Slugify(text string) string {
-	slug := separators.ReplaceAllString(uni.ToLower(RemoveDiacritics(text)), "-")
+	slug := separators().ReplaceAllString(uni.ToLower(RemoveDiacritics(text)), "-")
 	return strings.Trim(slug, "-")
 }
 

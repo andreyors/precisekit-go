@@ -34,7 +34,7 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
   an overflow.
 - **Money** ([money](money.md)): interest rates are refused on the yearly size even when the
   result would fit.
-- **Text and validation** ([text](text.md)): `IsURL` needs protocols with their colon;
+- **Text and validation** ([text](text.md)): `IsURL` matches protocols in lower case only;
   `Record` reports an unsafe schema key without a path; `CountWords` counts `__` as a word.
 - **Locale** ([locale](locale.md)): `FormatDate` translates only names; the parsers accept
   `007` and `-0`; `FormatRelativeTime` reads under a second as `0 seconds ago` or

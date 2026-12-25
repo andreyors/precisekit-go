@@ -73,7 +73,7 @@ and the properties URL parsing needs, with tables generated from Unicode 17 by
 For you to decide; each is what the original does.
 
 1. `IsEmail` accepts a last label such as `c1` or two emoji.
-2. `IsURL` takes protocols with their colon, so `"http"` or `"HTTP:"` never matches.
+2. `IsURL` matches protocols in lower case only, so `"HTTP:"` never matches.
 3. `Record` reports an unsafe schema key with an empty path, so the caller cannot tell which
    field it was.
 4. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
@@ -92,6 +92,9 @@ For you to decide; each is what the original does.
    opaque and is not read.
 4. `IsValidLuhn` takes one space or one hyphen between two digits and no other separator:
    leading, trailing and doubled ones (`- 0 0 -`, `0  0`, `0 -0`) are refused.
+5. `IsURL` takes a protocol with or without its colon, `"https"` or `"https:"`. Upstream
+   matches nothing without the colon. Parity leaves out the six recorded addresses where
+   that shows.
 
 ## Accepted differences (need your approval)
 
