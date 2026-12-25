@@ -86,21 +86,22 @@ func IsValidCalendarDate(s string) bool {
 
 // CompareCalendarDates returns -1, 0 or 1 as a is before, equal to or after b.
 func CompareCalendarDates(a, b string) (int, error) {
-	d, err := DifferenceInCalendarDateDays(a, b)
+	d, err := DifferenceInCalendarDateDays(b, a)
 	return min(max(d, -1), 1), err
 }
 
-// DifferenceInCalendarDateDays returns the number of days from earlier to later.
-func DifferenceInCalendarDateDays(later, earlier string) (int, error) {
-	a, err := parseDate(later)
+// DifferenceInCalendarDateDays returns the number of days from start to end, negative when end
+// is before start.
+func DifferenceInCalendarDateDays(start, end string) (int, error) {
+	a, err := parseDate(start)
 	if err != nil {
 		return 0, err
 	}
-	b, err := parseDate(earlier)
+	b, err := parseDate(end)
 	if err != nil {
 		return 0, err
 	}
-	return a - b, nil
+	return b - a, nil
 }
 
 // AddCalendarDays returns the date amount days later.
