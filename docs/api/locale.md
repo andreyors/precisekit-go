@@ -75,8 +75,9 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 
 - `FormatDate` writes offsets in whole minutes. For a zone on local mean time (before about
   1920) upstream prints a fraction of a minute: `+06:42.06666666666666` for Asia/Bangkok in 1900.
-- `FormatDate` with `th-TH` writes the Christian era beside the Gregorian year: `yyyy G` gives
-  `2026 ค.ศ.`, where upstream prints `2026 พ.ศ.`.
+- `FormatDate` writes Gregorian fields, so it names eras and months in the Gregorian calendar
+  also where the locale prefers another (`th`, `fa`, ...): `yyyy G` in `th-TH` gives `2026 ค.ศ.`,
+  where upstream prints `2026 พ.ศ.`.
 - `FormatDate` keeps line breaks of the pattern that are not inside quotes.
 - `FormatCurrency` returns `errs.ErrInvalidArgValue` for a `Style` other than `"currency"`, a
   `Currency` other than the argument (letter case aside) or any `Unit`; upstream's types leave
@@ -85,7 +86,7 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 
 ## Upstream behaviour kept
 
-1. `formatDate` outside `en-US` translates month, weekday, era and AM/PM names only. Ordinals
+1. `formatDate` outside `en` and `en-US` translates month, weekday, era and AM/PM names only. Ordinals
    are bare numbers; quarters, `b`, `B` and the `P`/`p` patterns stay English.
 2. The localized parsers accept leading zeros (`007`, `0,007`) and `-0`.
 3. `formatRelativeTime` with `numeric: "always"` reads a time less than one second in the past
@@ -133,12 +134,15 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 - Recordings sample the option space; they do not hold every combination of options, currency,
   unit and locale.
 - Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later
-  year reads as the year of 2101 to 2128 with the same calendar. A name that lasted less than
-  15 days can be missed. Offsets come from Go's database.
-- Around clock changes, `longGeneric` of Asia/Beirut, Asia/Gaza, Europe/Chisinau,
-  Asia/Damascus and America/Tijuana can lack the city or country suffix for some hours, in
-  some years almost every clock change (Asia/Beirut at 2025-03-30T00:00Z). Asia/Gaza `long`
-  also shows `GMT+03:00` for a week in October 2040.
+  year reads as the year of 2101 to 2128 with the same calendar. Offsets come from Go's database.
+- The bounds of zone names are those that a few probe locales show. In a run over random instants
+  of every language tag, 72 of 570,000 read another name than Intl: a name that lasted less than
+  15 days, or a generic name around a clock change that a zone and the reference zone of the
+  region make days apart, where the city or country suffix is lost or added.
+- Every language tag, and every region that writes dates differently, has a few recorded dates,
+  relative times and zone names (`testdata/parity/dates.jsonl.gz`), taken between 1975 and 2037
+  for zones, years 1 to 3500 for calendars and counts up to 100,000. Only the locales whose data
+  is in the checkout are compared.
 - Where Intl threw an error without a precisekit code, the test expects a sentinel chosen from
   the message: a `TypeError` is `ErrInvalidArgType`, a number out of range `ErrOutOfRange`, a
   value not in a list `ErrInvalidArgValue`. A call with several wrong arguments is only
