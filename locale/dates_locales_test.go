@@ -3,28 +3,13 @@ package locale
 import (
 	"bufio"
 	"compress/gzip"
-	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/andreyors/precisekit-go/locale/internal/store"
 )
-
-// The data that is not built in comes from the published files, and for the locales the tests
-// cannot do without from testdata, both written by gen/pack.mjs.
-func init() {
-	store.SetSource(func(_ context.Context, name string) ([]byte, error) {
-		raw, err := os.ReadFile(filepath.Join("..", "localedata", name))
-		if errors.Is(err, os.ErrNotExist) {
-			return os.ReadFile(filepath.Join("testdata", "data", name))
-		}
-		return raw, err
-	})
-}
 
 type dateCall struct {
 	Fn   string            `json:"fn"`
@@ -62,7 +47,7 @@ func (c dateCall) run(t *testing.T) (locale, got string, err error) {
 }
 
 // Every language tag of Intl, and every region that writes dates differently, has a sample.
-// Locales whose data file is not published in this checkout are left out and counted.
+// Locales without a data file are left out and counted; the published directory has to hold them all.
 func TestEveryLocaleDateParity(t *testing.T) {
 	t.Run("Given the recorded samples of every locale, When replayed, Then they are what Intl writes", func(t *testing.T) {
 		f, err := os.Open(filepath.Join("testdata", "parity", "dates.jsonl.gz"))
@@ -82,7 +67,7 @@ func TestEveryLocaleDateParity(t *testing.T) {
 				t.Fatal(err)
 			}
 			locale, got, err := c.run(t)
-			if errors.Is(err, os.ErrNotExist) {
+			if errors.Is(err, os.ErrNotExist) && localeDataDir == filepath.Join("testdata", "localedata") {
 				missing++
 				continue
 			}
@@ -96,7 +81,7 @@ func TestEveryLocaleDateParity(t *testing.T) {
 		if err := lines.Err(); err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("%d compared, %d different, %d without published data", compared, different, missing)
+		t.Logf("%d compared, %d different, %d without data", compared, different, missing)
 		if different > 0 {
 			t.Errorf("%d of %d calls differ", different, compared)
 		}

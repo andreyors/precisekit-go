@@ -35,5 +35,5 @@ func wantErr(t *testing.T, err, sentinel error) {
 // currencyCodes are the legal-tender codes.
 func currencyCodes() []string { return strings.Fields(data.SupportedCurrencies) }
 
-// tabled are the locales the formatting functions have compiled tables for.
+// tabled are the locales the property tests draw from: built in, or in testdata.
 var tabled = []string{"en-US", "vi-VN", "th-TH"}

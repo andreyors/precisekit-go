@@ -21,8 +21,10 @@ var localeDataDir = func() string {
 	return filepath.Join("testdata", "localedata")
 }()
 
-// Locales that are not built in are read from files, not downloaded.
-func init() {
+// Locales that are not built in are read from files, never downloaded.
+func init() { useTestData() }
+
+func useTestData() {
 	store.SetSource(func(_ context.Context, name string) ([]byte, error) {
 		return os.ReadFile(filepath.Join(localeDataDir, filepath.Base(name)))
 	})

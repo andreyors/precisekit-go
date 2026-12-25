@@ -29,7 +29,7 @@ func TestLoad(t *testing.T) {
 		return nil, cause
 	}
 	reset := func() { asked = nil; SetSource(offline) }
-	t.Cleanup(func() { SetSource(nil) })
+	t.Cleanup(useTestData)
 
 	t.Run("Given built-in locales, When loaded offline, Then the source is not asked", func(t *testing.T) {
 		reset()
