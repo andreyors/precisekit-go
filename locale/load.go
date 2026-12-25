@@ -47,13 +47,9 @@ func Load(ctx context.Context, tags ...string) error {
 	return nil
 }
 
-// localeData resolves tag and returns its data, loading it on first use. Every function that
+// localeData returns the data of a tag in any letter case, loading it on first use. Every function that
 // formats or parses by locale data starts here, so that a loading error reaches its caller.
 // The client of the default source bounds the time it takes.
 func localeData(tag string) (*data.Locale, error) {
-	name, err := resolve(tag)
-	if err != nil {
-		return nil, err
-	}
-	return store.Get(context.Background(), name)
+	return store.Get(context.Background(), tag)
 }

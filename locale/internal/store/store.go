@@ -12,6 +12,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/locale/internal/data"
@@ -38,24 +39,20 @@ type flight struct {
 type state struct {
 	source Source
 	files  map[string]*flight // being read, or read; failures are removed
-	tags   map[string]*data.Locale
+	tags   sync.Map           // canonical tag to *data.Locale, read without mu
 }
 
 var (
-	mu      sync.Mutex // guards current and the maps of every state
-	current = newState(nil)
+	mu      sync.Mutex // guards the files of every state
+	current atomic.Pointer[state]
 )
 
-func newState(s Source) *state {
-	return &state{source: s, files: map[string]*flight{}, tags: map[string]*data.Locale{}}
-}
+func init() { SetSource(nil) }
 
 // SetSource sets where data that is not built in comes from, nil meaning the download from
 // this module's repository, and forgets the data read so far.
 func SetSource(s Source) {
-	mu.Lock()
-	defer mu.Unlock()
-	current = newState(s)
+	current.Store(&state{source: s, files: map[string]*flight{}})
 }
 
 // compareFold compares tags ignoring the case of ASCII letters only: Unicode folding would
@@ -100,16 +97,20 @@ func Tags() []string {
 
 // Get returns the data of a tag, reading it on first use. The data is shared: do not change it.
 func Get(ctx context.Context, tag string) (*data.Locale, error) {
+	s := current.Load()
+	// Data in use, asked for in its canonical spelling, is found without a search or a lock.
+	if l, ok := s.tags.Load(tag); ok {
+		return l.(*data.Locale), nil
+	}
 	e, ok := find(tag)
 	if !ok {
 		return nil, fmt.Errorf("locale: unsupported locale %.40q: %w", tag, errs.ErrInvalidArgValue)
 	}
 	mu.Lock()
-	s := current
 	for {
-		if l := s.tags[e.tag]; l != nil {
+		if l, ok := s.tags.Load(e.tag); ok {
 			mu.Unlock()
-			return l, nil
+			return l.(*data.Locale), nil
 		}
 		f := s.files[e.file]
 		if f == nil {
@@ -121,15 +122,13 @@ func Get(ctx context.Context, tag string) (*data.Locale, error) {
 		case <-ctx.Done():
 			return nil, failed(e.tag, ctx.Err())
 		}
-		mu.Lock()
 		if f.err == nil {
-			defer mu.Unlock()
 			return s.keep(e.tag, f.data), nil
 		}
 		if !f.abandoned {
-			mu.Unlock()
 			return nil, failed(e.tag, f.err)
 		}
+		mu.Lock()
 	}
 	// The error stands if the source panics or ends its goroutine.
 	f := &flight{done: make(chan struct{}), err: errs.ErrNoResult}
@@ -148,20 +147,15 @@ func Get(ctx context.Context, tag string) (*data.Locale, error) {
 		f.abandoned = ctx.Err() != nil
 		return nil, failed(e.tag, f.err)
 	}
-	mu.Lock()
-	defer mu.Unlock()
 	return s.keep(e.tag, f.data), nil
 }
 
-// keep stores the data of a file under one of its tags. The caller holds mu.
+// keep stores the data of a file under one of its tags.
 func (s *state) keep(tag string, file *data.Locale) *data.Locale {
-	if l := s.tags[tag]; l != nil {
-		return l
-	}
 	l := *file
 	l.Tag = tag
-	s.tags[tag] = &l
-	return &l
+	kept, _ := s.tags.LoadOrStore(tag, &l)
+	return kept.(*data.Locale)
 }
 
 func failed(tag string, cause error) error {
