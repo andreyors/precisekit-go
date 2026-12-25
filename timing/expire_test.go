@@ -15,15 +15,18 @@ func TestExpiryAfterStop(t *testing.T) {
 		d, _ := NewDebouncer(fn, time.Hour, DefaultDebounceOptions())
 		th, _ := NewThrottler(fn, time.Hour, ThrottleOptions{Trailing: true})
 		for name, tc := range map[string]struct {
-			call   func(int) (int, bool)
-			expire func(int)
-			state  func() int
+			call      func(int) (int, bool)
+			supersede func()
+			expire    func(int)
+			state     func() int
 		}{
-			"given a debounce timer, when it expires after being replaced, then nothing runs": {d.Call, d.expire, func() int { return d.lazy.generation }},
-			"given a throttle timer, when it expires after being stopped, then nothing runs":  {th.Call, th.expire, func() int { return th.lazy.generation }},
+			"given a debounce timer, when it expires after a new call replaced it, then nothing runs": {d.Call, func() { d.Call(2) }, d.expire, func() int { return d.lazy.generation }},
+			"given a throttle timer, when it expires after Cancel and a new call, then nothing runs":  {th.Call, func() { th.Cancel(); th.Call(2) }, th.expire, func() int { return th.lazy.generation }},
 		} {
 			tc.call(1)
-			tc.expire(tc.state() - 1)
+			superseded := tc.state() // the generation the pending timer holds
+			tc.supersede()
+			tc.expire(superseded)
 			if runs != 0 {
 				t.Errorf("%s: ran %d times", name, runs)
 			}
