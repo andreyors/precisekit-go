@@ -2,7 +2,7 @@ package locale
 
 import (
 	"strconv"
-	"unicode/utf8"
+	"strings"
 
 	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
@@ -19,10 +19,12 @@ const (
 	night
 )
 
-// names are the words FormatDate uses: English ones built in, those of Intl for the others.
-type names struct{ locale string }
-
-func (n names) english() bool { return n.locale == "en-US" }
+// names are the words FormatDate uses: English ones built in for en and en-US, those of Intl
+// for every other locale.
+type names struct {
+	data    *data.DateData
+	english bool
+}
 
 var (
 	englishMonths = [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
@@ -53,19 +55,9 @@ func cut(name string, width int) string {
 	return name
 }
 
-// thaiChristianEras are the th-TH names of the Gregorian eras, in the widths of data.Eras.
-// FormatDate writes Gregorian years, so it cannot use the Buddhist era name of data.Eras.
-var thaiChristianEras = [2][3]string{
-	{"ก่อน ค.ศ.", "ปีก่อนคริสตกาล", "ก่อน ค.ศ."},
-	{"ค.ศ.", "คริสต์ศักราช", "ค.ศ."},
-}
-
 func (n names) era(era, width int) string {
-	if n.locale == "th-TH" {
-		return thaiChristianEras[era][width]
-	}
-	if !n.english() {
-		return data.Eras[n.locale][era][width]
+	if !n.english {
+		return n.data.Eras[era][width]
 	}
 	switch width {
 	case wide:
@@ -79,7 +71,7 @@ func (n names) era(era, width int) string {
 // ordinal is "1st", "2nd" and so on in English and the plain number elsewhere.
 func (n names) ordinal(value int) string {
 	text := strconv.Itoa(value)
-	if !n.english() {
+	if !n.english {
 		return text
 	}
 	if rest := value % 100; rest > 20 || rest < 10 {
@@ -99,7 +91,7 @@ func (n names) ordinal(value int) string {
 func (n names) quarter(quarter, width int) string {
 	switch width {
 	case wide:
-		return names{"en-US"}.ordinal(quarter) + " quarter"
+		return names{english: true}.ordinal(quarter) + " quarter"
 	case narrow:
 		return strconv.Itoa(quarter)
 	}
@@ -108,35 +100,39 @@ func (n names) quarter(quarter, width int) string {
 
 // month returns the name of the month counted from 0.
 func (n names) month(month, width int, standalone bool) string {
-	if n.english() {
+	if n.english {
 		return cut(englishMonths[month], width)
 	}
 	context := 0
 	if standalone {
 		context = 1
 	}
-	return data.Months[n.locale][context][width][month]
+	return n.data.Months[context][width][month]
 }
 
 // weekday returns the name of the weekday counted from Sunday.
 func (n names) weekday(day, width int) string {
-	if n.english() {
+	switch {
+	case n.english:
 		return cut(englishDays[day], width)
+	case width == tiny:
+		return n.data.TinyWeekdays[day]
 	}
-	if width != tiny {
-		return data.Weekdays[n.locale][width][day]
-	}
-	// The two-letter form is the start of the short name.
-	name := data.Weekdays[n.locale][short][day]
-	_, first := utf8.DecodeRuneInString(name)
-	_, second := utf8.DecodeRuneInString(name[first:])
-	return name[:first+second]
+	return n.data.Weekdays[width][day]
 }
 
 // dayPeriod has names of Intl for AM and PM only; the others stay English.
 func (n names) dayPeriod(period, width int) string {
-	if period <= pm && !n.english() {
-		return data.DayPeriods[n.locale][period]
+	if period <= pm && !n.english {
+		return n.data.DayPeriods[period]
 	}
 	return englishPeriods[period][width]
+}
+
+// lowerDayPeriod is the abbreviated name in lower case, as JavaScript lowers it.
+func (n names) lowerDayPeriod(period int) string {
+	if period <= pm && !n.english {
+		return n.data.LowerDayPeriods[period]
+	}
+	return strings.ToLower(englishPeriods[period][short])
 }

@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -34,11 +35,8 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	if err != nil {
 		return "", err
 	}
-	name := options.Locale
-	if name == "" {
-		name = "en-US"
-	}
-	if name, err = resolve(name); err != nil {
+	locale, err := localeData(cmp.Or(options.Locale, "en-US"))
+	if err != nil {
 		return "", err
 	}
 	numeric := options.Numeric
@@ -52,51 +50,118 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	}
 	// Trunc keeps the sign: a negative difference below one unit is -0, which reads as the past.
 	count := math.Trunc(difference / relativeUnits[unit])
+	d := &locale.Dates
 	if numeric == "auto" {
-		if phrase, ok := data.RelativePhrases[name][unit][strconv.Itoa(int(count))]; ok {
+		if phrase, ok := d.RelativePhrases[unit][strconv.Itoa(int(count))]; ok {
 			return phrase, nil
 		}
 	}
-	variant := 0
-	if math.Abs(count) != 1 {
-		variant = 1
-	}
+	direction := 0
 	if !math.Signbit(count) {
-		variant += 2
+		direction = 1
 	}
-	f := &numberFormat{locale: name, Options: Options{UseGrouping: "auto"}}
-	text := f.write(rounded{whole: strconv.FormatFloat(math.Abs(count), 'f', 0, 64)})
-	return strings.Replace(data.Relative[name][unit][variant], "#", text, 1), nil
+	n := int(math.Abs(count))
+	pattern := d.Relative[unit][direction][pluralOf(d, n)]
+	return strings.Replace(pattern, "#", relativeCount(d, n), 1), nil
 }
 
-// The columns of data.ZoneNames, followed by the offset styles, which need no data.
+// pluralOf is the plural category of a count, as Intl.PluralRules selects it.
+func pluralOf(d *data.DateData, n int) int {
+	if n >= 200 {
+		if category, ok := d.PluralRare[n]; ok {
+			return category
+		}
+		n = 100 + n%100
+	}
+	return int(d.Plural[n] - '0')
+}
+
+// relativeCount writes a count with the grouping and digits of the locale.
+func relativeCount(d *data.DateData, n int) string {
+	text := strconv.Itoa(n)
+	least, last, others := d.Grouping[0], d.Grouping[1], d.Grouping[2]
+	if least == 0 || len(text) < least {
+		return nativeDigits(text, d.RelativeDigits)
+	}
+	head := text[:len(text)-last]
+	grouped := nativeDigits(text[len(text)-last:], d.RelativeDigits)
+	for len(head) > others {
+		grouped = nativeDigits(head[len(head)-others:], d.RelativeDigits) + d.Group + grouped
+		head = head[:len(head)-others]
+	}
+	return nativeDigits(head, d.RelativeDigits) + d.Group + grouped
+}
+
+// nativeDigits replaces ASCII digits by those of digits, a string of ten digits of one length
+// each, or returns text as it is when digits is empty.
+func nativeDigits(text, digits string) string {
+	if digits == "" {
+		return text
+	}
+	width := len(digits) / 10
+	var b strings.Builder
+	for i := range len(text) {
+		if c := text[i]; c >= '0' && c <= '9' {
+			at := int(c-'0') * width
+			b.WriteString(digits[at : at+width])
+		} else {
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+// The columns of data.ZoneData.Names, followed by the offset styles, which are patterns.
 var zoneStyles = []string{"short", "long", "shortGeneric", "longGeneric", "shortOffset", "longOffset"}
 
-// offsetName writes an offset in seconds as "GMT+7" or, long, as "GMT+07:00".
-func offsetName(offset int, long bool) string {
-	sign := "+"
+// offsetName writes an offset in seconds as the locale does, such as "GMT+7" or, long,
+// "GMT+07:00".
+func offsetName(z *data.ZoneData, offset int, long bool) string {
+	width, negative := 0, 0
+	if long {
+		width = 1
+	}
 	if offset < 0 {
-		sign, offset = "-", -offset
+		negative, offset = 1, -offset
 	}
 	hours, minutes, seconds := offset/3600, offset/60%60, offset%60
-	text := fmt.Sprintf("GMT%s%d", sign, hours)
+	shape := 0
+	switch {
+	case seconds != 0:
+		shape = 2
+	case minutes != 0 || long:
+		shape = 1
+	}
+	two := func(value int) string { return nativeDigits(padInt(value, 2), z.OffsetDigits) }
+	hour := strconv.Itoa(hours)
 	if long {
-		text = fmt.Sprintf("GMT%s%02d", sign, hours)
+		hour = padInt(hours, 2)
 	}
-	if long || minutes != 0 || seconds != 0 {
-		text += fmt.Sprintf(":%02d", minutes)
+	pattern := z.OffsetPatterns[width][negative][shape]
+	var b strings.Builder
+	for {
+		literal, rest, found := strings.Cut(pattern, "{")
+		b.WriteString(literal)
+		if !found {
+			return b.String()
+		}
+		switch rest[0] {
+		case 'h':
+			b.WriteString(nativeDigits(hour, z.OffsetDigits))
+		case 'm':
+			b.WriteString(two(minutes))
+		case 's':
+			b.WriteString(two(seconds))
+		}
+		pattern = rest[2:]
 	}
-	if seconds != 0 {
-		text += fmt.Sprintf(":%02d", seconds)
-	}
-	return text
 }
 
 // sampled returns the instant of the sampled range whose names unix repeats: after 2128 the
 // rules recur, so a year reads as the year of 2101 to 2128 that has the same calendar. The
-// table holds what follows the year 9999 separately.
+// table holds what follows the end of 9999 separately.
 func sampled(unix int64) int64 {
-	const after, beyond = 5_017_593_600, 253_402_300_800 // 2129-01-01 and 10000-01-01
+	const after, beyond = 5_017_593_600, 253_402_300_740 // 2129-01-01 and 9999-12-31T23:59
 	if unix < after || unix >= beyond {
 		return unix
 	}
@@ -112,7 +177,7 @@ func sampled(unix int64) int64 {
 }
 
 // zoneName is the name a zone shows at an instant in a column of zoneStyles.
-func zoneName(locale, zone string, unix int64, offset, style int) string {
+func zoneName(z *data.ZoneData, zone string, unix int64, offset, style int) string {
 	long := style%2 == 1
 	if i, ok := data.Zones[strings.ToLower(zone)]; ok && style < 4 {
 		periods := data.ZonePeriods[i]
@@ -127,29 +192,28 @@ func zoneName(locale, zone string, unix int64, offset, style int) string {
 			if offsets[j] != offset {
 				continue
 			}
-			column := slices.Index(Supported(), locale)
-			if name := data.ZoneNames[offsets[j+1]][column][style]; name != "" {
+			if name := z.Names[offsets[j+1]][style]; name != "" {
 				return name
 			}
 		}
 	}
-	return offsetName(offset, long)
+	return offsetName(z, offset, long)
 }
 
 // zoneAt validates a zone, a locale and an instant, and returns the offset in seconds.
-func zoneAt(t time.Time, zone, locale string) (string, int, error) {
+func zoneAt(t time.Time, zone, tag string) (*data.Locale, int, error) {
 	if _, err := timezone.Location(zone); err != nil {
-		return "", 0, err
+		return nil, 0, err
 	}
-	name, err := resolve(locale)
+	locale, err := localeData(tag)
 	if err != nil {
-		return "", 0, err
+		return nil, 0, err
 	}
 	offset, err := timezone.Offset(t, zone)
 	if err != nil {
-		return "", 0, fmt.Errorf("locale: date out of range: %w", errs.ErrInvalidArgValue)
+		return nil, 0, fmt.Errorf("locale: date out of range: %w", errs.ErrInvalidArgValue)
 	}
-	return name, int(offset / time.Second), nil
+	return locale, int(offset / time.Second), nil
 }
 
 // TimeZoneName returns the name of a zone at t, such as "GMT+7" or "Indochina Time". style is
@@ -159,12 +223,12 @@ func TimeZoneName(t time.Time, zone, locale, style string) (string, error) {
 	if err := pick("style", &style, zoneStyles...); err != nil {
 		return "", err
 	}
-	locale, offset, err := zoneAt(t, zone, locale)
+	data, offset, err := zoneAt(t, zone, locale)
 	if err != nil {
 		return "", err
 	}
 	column := slices.Index(zoneStyles, style)
-	return zoneName(locale, zone, t.Unix(), offset, column), nil
+	return zoneName(&data.Zones, zone, t.Unix(), offset, column), nil
 }
 
 // InZoneOptions are the styles of FormatInTimeZone: "full", "long", "medium", "short" or
@@ -175,11 +239,11 @@ type InZoneOptions struct {
 
 var dateStyles = []string{"", "full", "long", "medium", "short"}
 
-// thaiYearOffset is added to a Gregorian year to give the Buddhist one of th-TH.
-const thaiYearOffset = 543
+// buddhistYearOffset is added to a Gregorian or Julian year to give the Buddhist one.
+const buddhistYearOffset = 543
 
 // FormatInTimeZone formats the instant t as clocks in the zone show it, in the locale's date
-// and time styles. th-TH shows the Buddhist year.
+// and time styles and in its calendar, which may be the Buddhist or the Persian one.
 func FormatInTimeZone(t time.Time, zone, locale string, options InZoneOptions) (string, error) {
 	if options == (InZoneOptions{}) {
 		options = InZoneOptions{"medium", "medium"}
@@ -191,7 +255,7 @@ func FormatInTimeZone(t time.Time, zone, locale string, options InZoneOptions) (
 	if clock < 0 {
 		return "", badOption("timeStyle", options.TimeStyle)
 	}
-	locale, offset, err := zoneAt(t, zone, locale)
+	found, offset, err := zoneAt(t, zone, locale)
 	if err != nil {
 		return "", err
 	}
@@ -200,90 +264,82 @@ func FormatInTimeZone(t time.Time, zone, locale string, options InZoneOptions) (
 		return "", err
 	}
 	f := fieldsAt(millis, offset, 0)
-	if locale == "th-TH" {
-		f.year, f.month, f.date = julian(epochDay(f.year, time.Month(f.month+1), f.date), f.year, f.month, f.date)
+	day := epochDay(f.year, time.Month(f.month+1), f.date)
+	switch found.Dates.Calendar {
+	case "buddhist":
+		f.year, f.month, f.date = julian(day, f.year, f.month, f.date)
+		f.year += buddhistYearOffset
+	case "persian":
+		f.year, f.month, f.date = persian(day)
 	}
 	var b strings.Builder
-	for pattern := data.StylePatterns[locale][date][clock]; pattern != ""; {
-		literal, rest, found := strings.Cut(pattern, "{")
+	for pattern := found.Dates.Patterns[date][clock]; pattern != ""; {
+		literal, rest, more := strings.Cut(pattern, "{")
 		b.WriteString(literal)
-		if !found {
+		if !more {
 			break
 		}
 		code, after, _ := strings.Cut(rest, "}")
 		pattern = after
-		b.WriteString(styleField(locale, zone, code, f, t.Unix(), offset))
+		if code[0] == 'z' {
+			b.WriteString(zoneName(&found.Zones, zone, t.Unix(), offset, len(code)/4))
+			continue
+		}
+		b.WriteString(styleField(&found.Dates, code, f))
 	}
 	return b.String(), nil
 }
 
-// gregorianStart is 1582-10-15, the first day of the Gregorian calendar, in days from 1970.
-const gregorianStart = -141_427
-
-// julian returns the date of an earlier day in the Julian calendar, which the Buddhist
-// calendar of th-TH uses there. Later days keep the Gregorian fields given. month is 0 to 11.
-func julian(day, year, month, date int) (int, int, int) {
-	if day >= gregorianStart {
-		return year, month, date
+// styleField writes one {code} of a style pattern, but for the zone, from the fields of the
+// calendar of d.
+func styleField(d *data.DateData, code string, f fields) string {
+	number := func(value int) string { return nativeDigits(padInt(value, len(code)), d.Digits) }
+	// The second letter of a list code is its index.
+	list := func() int {
+		index, _ := strconv.Atoi(code[1:])
+		return index
 	}
-	floor := func(a, b int) int {
-		if a < 0 {
-			return -((-a + b - 1) / b)
-		}
-		return a / b
-	}
-	c := day + 2_440_588 + 32_082
-	d := floor(4*c+3, 1461)
-	e := c - floor(1461*d, 4)
-	m := (5*e + 2) / 153
-	return d - 4800 + m/10, m + 2 - 12*(m/10), e - (153*m+2)/5 + 1
-}
-
-// styleField writes one {code} of a style pattern.
-func styleField(locale, zone, code string, f fields, unix int64, offset int) string {
-	year := f.year
-	if locale == "th-TH" {
-		year += thaiYearOffset
-	} else if year <= 0 {
-		year = 1 - year
-	}
-	two := func(value int) string { return padInt(value, len(code)) }
 	switch code[0] {
 	case 'W':
-		return data.StyleWeekdays[locale][code[1]-'0'][f.weekday]
+		return d.StyleWeekdays[list()][f.weekday]
 	case 'N':
-		return data.StyleMonths[locale][code[1]-'0'][f.month]
+		return d.StyleMonths[list()][f.month]
 	case 'G':
-		return data.Eras[locale][1][short]
+		era := 0
+		if f.year > 0 {
+			era = 1
+		}
+		return d.StyleEras[list()][era]
+	case 'P':
+		return d.StylePeriods[list()][f.hours]
 	case 'M':
-		return two(f.month + 1)
+		return number(f.month + 1)
 	case 'd':
-		return two(f.date)
+		return number(f.date)
 	case 'y':
+		year, sign := f.year, ""
+		switch {
+		case d.Calendar == "gregory" && year <= 0:
+			year = 1 - year
+		case year < 0:
+			sign, year = d.Minus, -year
+		}
 		if code == "yy" {
-			return padInt(year%100, 2)
+			year %= 100
 		}
-		return strconv.Itoa(year)
+		return sign + number(year)
 	case 'h':
-		hour := f.hours % 12
-		if hour == 0 {
-			hour = 12
-		}
-		return two(hour)
+		return number(cmp.Or(f.hours%12, 12))
+	case 'K':
+		return number(f.hours % 12)
 	case 'H':
-		return two(f.hours)
+		return number(f.hours)
+	case 'k':
+		return number(cmp.Or(f.hours, 24))
 	case 'm':
-		return two(f.minutes)
+		return number(f.minutes)
 	case 's':
-		return two(f.seconds)
-	case 'a':
-		return data.DayPeriods[locale][f.hours/12]
-	case 'z':
-		style := 0
-		if code == "zzzz" {
-			style = 1
-		}
-		return zoneName(locale, zone, unix, offset, style)
+		return number(f.seconds)
 	}
 	panic("locale: unknown pattern field " + code)
 }
