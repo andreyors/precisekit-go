@@ -16,6 +16,9 @@ import (
 //go:embed embedded
 var embedded embed.FS
 
+// entry is one locale of the index.
+type entry struct{ tag, file string }
+
 // Source returns the bytes of a data file, such as "fr-FR.json.gz".
 type Source func(ctx context.Context, name string) ([]byte, error)
 
