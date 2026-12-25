@@ -97,7 +97,7 @@ func TestZonedTimeToUTC(t *testing.T) {
 			}
 		}
 		for _, s := range []string{"", "2026-01-02Z", "2026-01-02T03", "2026-01-02T03:04+07:00"} {
-			if _, err := ParseWall(s); !errors.Is(err, errs.ErrInvalidArgValue) {
+			if _, err := ParseWall(s); !errors.Is(err, errs.ErrInvalidFormat) {
 				t.Errorf("ParseWall(%q): error = %v", s, err)
 			}
 		}

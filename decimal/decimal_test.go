@@ -32,8 +32,8 @@ func TestParseAndString(t *testing.T) {
 	})
 	t.Run("given text that is not a number, when parsed, then it is an invalid number", func(t *testing.T) {
 		for _, in := range []string{"", " 1", "1 ", "1,5", "0x10", "1e", ".", "+", "--1", "1.2.3", "Infinity", "NaN", "1_000"} {
-			if _, err := decimal.Parse(in); !errors.Is(err, errs.ErrInvalidNumber) {
-				t.Errorf("Parse(%q) error = %v, want errs.ErrInvalidNumber", in, err)
+			if _, err := decimal.Parse(in); !errors.Is(err, errs.ErrInvalidFormat) {
+				t.Errorf("Parse(%q) error = %v, want errs.ErrInvalidFormat", in, err)
 			}
 		}
 	})

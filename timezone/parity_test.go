@@ -89,7 +89,7 @@ func TestParity(t *testing.T) {
 		got, err := CalendarDate(at, zone)
 		return got, err, !pastTheEnd(at, zone)
 	})
-	paritytest.Run(t, recording, "zonedTimeToUtc", 5197, func(a []json.RawMessage) (any, error, bool) {
+	paritytest.Run(t, recording, "zonedTimeToUtc", 5197, paritytest.Unreadable(t, "ERR_INVALID_ARG_VALUE", 0, func(a []json.RawMessage) (any, error, bool) {
 		zone, ok := paritytest.StringArg(a[1])
 		if !ok {
 			return nil, nil, false
@@ -122,5 +122,5 @@ func TestParity(t *testing.T) {
 			return nil, nil, false
 		}
 		return stamp(ZonedTimeToUTC(wall, zone, d))
-	})
+	}))
 }

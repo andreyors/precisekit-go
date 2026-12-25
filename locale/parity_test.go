@@ -204,7 +204,7 @@ func uncodedKinds(t *testing.T, c parityCall) {
 			t.Fatalf("%s: no sentinel is expected for %q", c.fn, r.Error)
 		}
 		// Some recorded values are not numbers to a Decimal, so the call stops before the options.
-		if _, err, applies := c.call(r.Args); applies && !errors.Is(err, sentinel) && !errors.Is(err, errs.ErrInvalidNumber) {
+		if _, err, applies := c.call(r.Args); applies && !errors.Is(err, sentinel) && !errors.Is(err, errs.ErrInvalidFormat) {
 			t.Fatalf("%s(%.200s): original threw %q, want %v, got %v", c.fn, r.Args, r.Error, sentinel, err)
 		}
 	}

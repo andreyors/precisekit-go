@@ -360,15 +360,21 @@ func TestMathParity(t *testing.T) {
 			return hugeReciprocal(args) || roundedExponent(args)
 		}},
 	}
+	unreadable := map[string]int{} // how many calls of each function read text that is no number
 	for fn, c := range calls {
 		t.Run(fn, func(t *testing.T) {
+			code := "ERR_INVALID_NUMBER"
+			if fn == "toNumber" {
+				code = "ERR_INVALID_ARG_TYPE"
+			}
+			call := paritytest.Unreadable(t, code, unreadable[fn], c.call)
 			rule, excluded := fixes[fn], 0
 			paritytest.Run(t, mathRecording, fn, c.want, func(args []json.RawMessage) (any, error, bool) {
 				if rule.affects != nil && rule.affects(args) {
 					excluded++
 					return nil, nil, false
 				}
-				return c.call(args)
+				return call(args)
 			})
 			if excluded != rule.want {
 				t.Errorf("left out %d recorded calls, want %d: %s", excluded, rule.want, rule.reason)
