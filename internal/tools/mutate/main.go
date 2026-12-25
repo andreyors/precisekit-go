@@ -1,3 +1,5 @@
+//go:build unix
+
 // Command mutate runs mutation testing on one package directory:
 //
 //	go run ./internal/tools/mutate [-timeout 60s] [-workers n] ./numeric

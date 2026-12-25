@@ -102,7 +102,7 @@ func settle(neg bool, coef *big.Int, exp int) (Decimal, error) {
 // New returns coefficient * 10^exponent.
 func New(coefficient *big.Int, exponent int) (Decimal, error) {
 	// Anything beyond this is out of range whatever the coefficient, and must not wrap around.
-	const far = 1 << 40
+	const far = 100_000_000
 	exponent = max(-far, min(far, exponent))
 	return settle(coefficient.Sign() < 0, new(big.Int).Abs(coefficient), exponent)
 }

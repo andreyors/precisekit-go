@@ -3,6 +3,7 @@ package date
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -58,14 +59,32 @@ func TestCalendarDates(t *testing.T) {
 			}
 		}
 	})
+	t.Run("given an amount at the safe integer limit, when moved, then one past it is refused", func(t *testing.T) {
+		if strconv.IntSize < 64 {
+			t.Skip("every int is a safe integer")
+		}
+		limit := int64(1)<<53 - 1
+		for _, sign := range []int64{1, -1} {
+			if _, err := AddCalendarDays("2026-01-01", int(sign*limit)); !errors.Is(err, errs.ErrOutOfRange) {
+				t.Errorf("amount %d: error = %v", sign*limit, err)
+			}
+			if _, err := AddCalendarDays("2026-01-01", int(sign*(limit+1))); !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("amount %d: error = %v", sign*(limit+1), err)
+			}
+		}
+	})
 	t.Run("given a result outside years 0000 to 9999, when moved, then it is out of range", func(t *testing.T) {
 		for _, fn := range []func(string, int) (string, error){AddCalendarDays, AddCalendarMonths, AddCalendarYears} {
 			if _, err := fn("9999-12-31", 400); !errors.Is(err, errs.ErrOutOfRange) {
 				t.Errorf("error = %v", err)
 			}
 		}
+		unsafe := int64(1) << 53
+		if strconv.IntSize < 64 {
+			return // every int is a safe integer
+		}
 		for _, fn := range []func(string, int) (string, error){AddCalendarDays, AddCalendarMonths, AddCalendarYears, SubCalendarDays, SubCalendarMonths, SubCalendarYears} {
-			if _, err := fn("2026-01-01", 1<<53); !errors.Is(err, errs.ErrInvalidArgValue) {
+			if _, err := fn("2026-01-01", int(unsafe)); !errors.Is(err, errs.ErrInvalidArgValue) {
 				t.Errorf("unsafe amount: error = %v", err)
 			}
 		}
