@@ -9,12 +9,25 @@ import (
 	"github.com/andreyors/precisekit-go/money"
 )
 
-func checkShares(t *testing.T, got []string, err error, want ...string) {
+func checkShares(t *testing.T, got []decimal.Decimal, err error, want ...string) {
 	t.Helper()
-	if err != nil || !slices.Equal(got, want) {
+	if err != nil || !slices.EqualFunc(got, decs(t, want...), decimal.Decimal.Equal) {
 		t.Errorf("got %v, %v; want %v", got, err, want)
 	}
 }
+
+// texts writes usd amounts, to compare the results that hold several.
+func texts(amounts ...decimal.Decimal) [3]string {
+	var out [3]string
+	for i, a := range amounts {
+		out[i] = a.StringFixed(2)
+	}
+	return out
+}
+
+func taxTexts(r money.TaxResult) [3]string { return texts(r.Subtotal, r.Tax, r.Total) }
+
+func discountTexts(r money.DiscountResult) [3]string { return texts(r.Original, r.Discount, r.Final) }
 
 func TestAllocate(t *testing.T) {
 	t.Run("Given ratios When money is allocated Then the largest remainders get the spare units, ties in order", func(t *testing.T) {
@@ -47,7 +60,7 @@ func TestSplit(t *testing.T) {
 		got, err = money.Split(dec(t, "1"), 1, usd)
 		checkShares(t, got, err, "1.00")
 		got, err = money.Split(dec(t, "1"), money.MaxParts, usd)
-		if err != nil || len(got) != money.MaxParts || got[99] != "0.01" || got[100] != "0.00" {
+		if err != nil || len(got) != money.MaxParts || !got[99].Equal(dec(t, "0.01")) || !got[100].IsZero() {
 			t.Errorf("Split into %d: %d shares, %v", money.MaxParts, len(got), err)
 		}
 	})
@@ -64,15 +77,15 @@ func TestSplit(t *testing.T) {
 func TestCalculateTax(t *testing.T) {
 	t.Run("Given a tax rate When added or extracted Then the three amounts add up", func(t *testing.T) {
 		got, err := money.CalculateTax(dec(t, "100"), dec(t, "0.08"), money.Exclusive, usd)
-		check(t, got, err, money.TaxResult{Subtotal: "100.00", Tax: "8.00", Total: "108.00"}, nil)
+		check(t, taxTexts(got), err, [3]string{"100.00", "8.00", "108.00"}, nil)
 		got, err = money.CalculateTax(dec(t, "-100"), dec(t, "0.07"), money.Inclusive, usd)
-		check(t, got, err, money.TaxResult{Subtotal: "-93.46", Tax: "-6.54", Total: "-100.00"}, nil)
+		check(t, taxTexts(got), err, [3]string{"-93.46", "-6.54", "-100.00"}, nil)
 	})
 	t.Run("Given a negative rate or an unknown mode When calculated Then it is out of range", func(t *testing.T) {
 		got, err := money.CalculateTax(dec(t, "1"), dec(t, "-0.1"), money.Exclusive, usd)
-		check(t, got, err, money.TaxResult{}, errs.ErrOutOfRange)
+		check(t, taxTexts(got), err, [3]string{}, errs.ErrOutOfRange)
 		got, err = money.CalculateTax(dec(t, "1"), dec(t, "0.1"), "", usd)
-		check(t, got, err, money.TaxResult{}, errs.ErrOutOfRange)
+		check(t, taxTexts(got), err, [3]string{}, errs.ErrOutOfRange)
 	})
 }
 
@@ -81,11 +94,11 @@ func TestApplyDiscount(t *testing.T) {
 	fixed := func(v string) money.Discount { return money.Discount{Type: money.Fixed, Value: dec(t, v)} }
 	t.Run("Given a discount When applied Then original less discount is final", func(t *testing.T) {
 		got, err := money.ApplyDiscount(dec(t, "100"), percent("15"), usd)
-		check(t, got, err, money.DiscountResult{Original: "100.00", Discount: "15.00", Final: "85.00"}, nil)
+		check(t, discountTexts(got), err, [3]string{"100.00", "15.00", "85.00"}, nil)
 		got, err = money.ApplyDiscount(dec(t, "100"), fixed("100"), usd)
-		check(t, got, err, money.DiscountResult{Original: "100.00", Discount: "100.00", Final: "0.00"}, nil)
+		check(t, discountTexts(got), err, [3]string{"100.00", "100.00", "0.00"}, nil)
 		got, err = money.ApplyDiscount(dec(t, "0.01"), percent("50"), usd)
-		check(t, got, err, money.DiscountResult{Original: "0.01", Discount: "0.00", Final: "0.01"}, nil)
+		check(t, discountTexts(got), err, [3]string{"0.01", "0.00", "0.01"}, nil)
 	})
 	t.Run("Given a discount that is invalid or too large When applied Then it is out of range", func(t *testing.T) {
 		for _, c := range []struct {
@@ -104,7 +117,7 @@ func TestApplyDiscount(t *testing.T) {
 			{"0.005", percent("100"), usd},
 		} {
 			got, err := money.ApplyDiscount(dec(t, c.amount), c.discount, c.o)
-			check(t, got, err, money.DiscountResult{}, errs.ErrOutOfRange)
+			check(t, discountTexts(got), err, [3]string{}, errs.ErrOutOfRange)
 		}
 	})
 }
@@ -112,19 +125,19 @@ func TestApplyDiscount(t *testing.T) {
 func TestProrate(t *testing.T) {
 	t.Run("Given part of a period When prorated Then the share rounds half-even", func(t *testing.T) {
 		got, err := money.Prorate(dec(t, "30"), dec(t, "10"), dec(t, "30"), usd)
-		check(t, got, err, "10.00", nil)
+		checkAmount(t, got, err, "10.00", nil)
 		got, err = money.Prorate(dec(t, "0.05"), dec(t, "0.5"), dec(t, "1"), usd)
-		check(t, got, err, "0.02", nil)
+		checkAmount(t, got, err, "0.02", nil)
 		got, err = money.Prorate(dec(t, "30"), dec(t, "0"), dec(t, "30"), usd)
-		check(t, got, err, "0.00", nil)
+		checkAmount(t, got, err, "0.00", nil)
 	})
 	t.Run("Given negative use or an empty period When prorated Then it is out of range", func(t *testing.T) {
 		for _, c := range [][2]string{{"-1", "30"}, {"1", "0"}, {"1", "-30"}} {
 			got, err := money.Prorate(dec(t, "30"), dec(t, c[0]), dec(t, c[1]), usd)
-			check(t, got, err, "", errs.ErrOutOfRange)
+			checkAmount(t, got, err, "", errs.ErrOutOfRange)
 		}
 		got, err := money.Prorate(dec(t, "0.001"), dec(t, "1"), dec(t, "2"), usd)
-		check(t, got, err, "", errs.ErrOutOfRange)
+		checkAmount(t, got, err, "", errs.ErrOutOfRange)
 	})
 }
 
@@ -132,11 +145,11 @@ func TestConvert(t *testing.T) {
 	toDong := money.ConvertOptions{From: "USD", To: "VND"}
 	t.Run("Given a rate When converted Then the result has the target's scale", func(t *testing.T) {
 		got, err := money.Convert(dec(t, "100"), dec(t, "25450"), toDong)
-		check(t, got, err, "2545000", nil)
+		checkAmount(t, got, err, "2545000", nil)
 		got, err = money.Convert(dec(t, "3"), dec(t, "0.5"), money.ConvertOptions{From: "VND", To: "GEM", ToFractionDigits: new(3)})
-		check(t, got, err, "1.500", nil)
+		checkAmount(t, got, err, "1.500", nil)
 		got, err = money.Convert(dec(t, "1.5"), dec(t, "3"), money.ConvertOptions{From: "GEM", To: "VND", FromFractionDigits: new(1)})
-		check(t, got, err, "4", nil)
+		checkAmount(t, got, err, "4", nil)
 	})
 	t.Run("Given a bad rate, currency or amount When converted Then it says why", func(t *testing.T) {
 		for _, c := range []struct {
@@ -148,7 +161,7 @@ func TestConvert(t *testing.T) {
 			{"1", "1", money.ConvertOptions{From: "USD", To: "???"}},
 		} {
 			got, err := money.Convert(dec(t, c.amount), dec(t, c.rate), c.o)
-			check(t, got, err, "", errs.ErrOutOfRange)
+			checkAmount(t, got, err, "", errs.ErrOutOfRange)
 		}
 	})
 }
@@ -156,11 +169,11 @@ func TestConvert(t *testing.T) {
 func TestRound(t *testing.T) {
 	t.Run("Given a rounding mode When rounded Then the amount has the currency's scale", func(t *testing.T) {
 		got, err := money.Round(dec(t, "1.005"), in(decimal.HalfEven))
-		check(t, got, err, "1.00", nil)
+		checkAmount(t, got, err, "1.00", nil)
 	})
 	t.Run("Given no rounding mode When rounded Then it is out of range", func(t *testing.T) {
 		got, err := money.Round(dec(t, "1"), usd)
-		check(t, got, err, "", errs.ErrOutOfRange)
+		checkAmount(t, got, err, "", errs.ErrOutOfRange)
 	})
 }
 

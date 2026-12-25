@@ -16,19 +16,20 @@ const (
 )
 
 // TaxResult is an amount taken apart: Subtotal + Tax is Total.
-type TaxResult struct{ Subtotal, Tax, Total string }
+type TaxResult struct{ Subtotal, Tax, Total decimal.Decimal }
 
-// CalculateTax adds tax to an exclusive amount or finds it in an inclusive one. rate is a
-// ratio, 0.08 for 8 percent, and may not be negative. A refund keeps its sign.
-func CalculateTax(amount, rate decimal.Decimal, mode TaxMode, o Options) (TaxResult, error) {
+// CalculateTax adds tax to an exclusive amount or finds it in an inclusive one. ratio is the
+// tax as a ratio, 0.08 for 8 percent, not a percentage as in PercentageOf, and may not be
+// negative. A refund keeps its sign.
+func CalculateTax(amount, ratio decimal.Decimal, mode TaxMode, o Options) (TaxResult, error) {
 	units, digits, err := o.amount(amount)
 	if err != nil {
 		return TaxResult{}, err
 	}
-	if rate.Sign() < 0 || mode != Inclusive && mode != Exclusive {
-		return TaxResult{}, outOfRange("invalid tax rate or mode")
+	if ratio.Sign() < 0 || mode != Inclusive && mode != Exclusive {
+		return TaxResult{}, outOfRange("invalid tax ratio or mode")
 	}
-	num, den := ratio(rate)
+	num, den := fraction(ratio)
 	rounding := o.mode()
 	var subtotal, tax *big.Int
 	if mode == Inclusive {
@@ -43,11 +44,11 @@ func CalculateTax(amount, rate decimal.Decimal, mode TaxMode, o Options) (TaxRes
 			return TaxResult{}, err
 		}
 	}
-	text, err := renderAll(digits, subtotal, tax, new(big.Int).Add(subtotal, tax))
+	parts, err := allFromUnits(digits, subtotal, tax, new(big.Int).Add(subtotal, tax))
 	if err != nil {
 		return TaxResult{}, err
 	}
-	return TaxResult{text[0], text[1], text[2]}, nil
+	return TaxResult{parts[0], parts[1], parts[2]}, nil
 }
 
 // DiscountType says what the value of a discount is.
@@ -66,7 +67,7 @@ type Discount struct {
 }
 
 // DiscountResult is a discounted price: Original - Discount is Final.
-type DiscountResult struct{ Original, Discount, Final string }
+type DiscountResult struct{ Original, Discount, Final decimal.Decimal }
 
 // ApplyDiscount reduces a non-negative amount. A discount above the amount is
 // errs.ErrOutOfRange; nothing is clamped.
@@ -79,11 +80,11 @@ func ApplyDiscount(amount decimal.Decimal, discount Discount, o Options) (Discou
 	if err != nil {
 		return DiscountResult{}, err
 	}
-	text, err := renderAll(digits, units, reduction, new(big.Int).Sub(units, reduction))
+	parts, err := allFromUnits(digits, units, reduction, new(big.Int).Sub(units, reduction))
 	if err != nil {
 		return DiscountResult{}, err
 	}
-	return DiscountResult{text[0], text[1], text[2]}, nil
+	return DiscountResult{parts[0], parts[1], parts[2]}, nil
 }
 
 // reduction returns the minor units a discount takes off an amount.
@@ -105,7 +106,7 @@ func (o Options) reduction(digits int, amount decimal.Decimal, units *big.Int, d
 		}
 		return fixed[0], nil
 	}
-	num, den := ratio(value)
+	num, den := fraction(value)
 	rounding := o.mode()
 	return rounded(num.Mul(num, units), den.Mul(den, big.NewInt(100)), &rounding)
 }

@@ -32,25 +32,26 @@ func TestHelper(t *testing.T) {
 		}
 	})
 	t.Run("Given a helper When used Then each method is its function with the defaults", func(t *testing.T) {
-		for want, f := range map[string]func() (string, error){
-			"13.000":          func() (string, error) { return h.Add(a, b) },
-			"7.000":           func() (string, error) { return h.Subtract(a, b) },
-			"23.000":          func() (string, error) { return h.Sum(decs(t, "20", "3")) },
-			"30.000":          func() (string, error) { return h.Multiply(a, b) },
-			"5.000":           func() (string, error) { return h.Prorate(a, dec(t, "1"), dec(t, "2")) },
-			"0.300":           func() (string, error) { return h.PercentageOf(a, b) },
-			"10.000":          func() (string, error) { return h.Abs(a.Neg()) },
-			"-10.000":         func() (string, error) { return h.Negate(a) },
-			"3.000":           func() (string, error) { return h.Min(decs(t, "10", "3")) },
-			"11.000":          func() (string, error) { return h.Max(decs(t, "11", "3")) },
-			"10.00":           func() (string, error) { return h.Convert(a, dec(t, "1"), "USD") },
-			"1.000":           func() (string, error) { return h.Round(dec(t, "1.0009")) },
-			"10,000\u00a0GEM": func() (string, error) { return h.Format(a) },
-			"2.000":           func() (string, error) { return h.FromMinorUnits(dec(t, "2000").BigInt()) },
+		for want, f := range map[string]func() (decimal.Decimal, error){
+			"13.000":  func() (decimal.Decimal, error) { return h.Add(a, b) },
+			"7.000":   func() (decimal.Decimal, error) { return h.Subtract(a, b) },
+			"23.000":  func() (decimal.Decimal, error) { return h.Sum(decs(t, "20", "3")) },
+			"30.000":  func() (decimal.Decimal, error) { return h.Multiply(a, b) },
+			"5.000":   func() (decimal.Decimal, error) { return h.Prorate(a, dec(t, "1"), dec(t, "2")) },
+			"0.300":   func() (decimal.Decimal, error) { return h.PercentageOf(a, b) },
+			"10.000":  func() (decimal.Decimal, error) { return h.Abs(a.Neg()) },
+			"-10.000": func() (decimal.Decimal, error) { return h.Negate(a) },
+			"3.000":   func() (decimal.Decimal, error) { return h.Min(decs(t, "10", "3")) },
+			"11.000":  func() (decimal.Decimal, error) { return h.Max(decs(t, "11", "3")) },
+			"10.00":   func() (decimal.Decimal, error) { return h.Convert(a, dec(t, "1"), "USD") },
+			"1.000":   func() (decimal.Decimal, error) { return h.Round(dec(t, "1.0009")) },
+			"2.000":   func() (decimal.Decimal, error) { return h.FromMinorUnits(dec(t, "2000").BigInt()) },
 		} {
 			got, err := f()
-			check(t, got, err, want, nil)
+			checkAmount(t, got, err, want, nil)
 		}
+		text, err := h.Format(a)
+		check(t, text, err, "10,000\u00a0GEM", nil)
 		units, err := h.ToMinorUnits(a)
 		check(t, units.String(), err, "10000", nil)
 		order, err := h.Compare(a, b)
@@ -60,9 +61,9 @@ func TestHelper(t *testing.T) {
 		shares, err = h.Split(a, 2)
 		checkShares(t, shares, err, "5.000", "5.000")
 		tax, err := h.CalculateTax(a, dec(t, "0.1"), money.Exclusive)
-		check(t, tax, err, money.TaxResult{Subtotal: "10.000", Tax: "1.000", Total: "11.000"}, nil)
+		checkShares(t, []decimal.Decimal{tax.Subtotal, tax.Tax, tax.Total}, err, "10", "1", "11")
 		discount, err := h.ApplyDiscount(a, money.Discount{Type: money.Fixed, Value: b})
-		check(t, discount, err, money.DiscountResult{Original: "10.000", Discount: "3.000", Final: "7.000"}, nil)
+		checkShares(t, []decimal.Decimal{discount.Original, discount.Discount, discount.Final}, err, "10", "3", "7")
 		zero, err := h.IsZero(a)
 		check(t, zero, err, false, nil)
 		positive, err := h.IsPositive(a)

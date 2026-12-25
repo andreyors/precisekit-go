@@ -128,51 +128,86 @@ func decimals(raws []json.RawMessage) ([]decimal.Decimal, error) {
 	return out, nil
 }
 
-// plain turns a result into what the recording holds.
-func plain(v any) any {
+// places is the number of decimals of the currency of valid options.
+func places(o money.Options) int {
+	units, err := money.ToMinorUnits(decimal.FromInt(1), o)
+	if err != nil {
+		panic(err)
+	}
+	return len(units.String()) - 1
+}
+
+// plain turns a result into what the recording holds: amounts as the original wrote them,
+// with exactly digits decimals.
+func plain(v any, digits int) any {
+	amount := func(d decimal.Decimal) any { return numarg.Digest(d.StringFixed(digits)) }
 	switch v := v.(type) {
-	case []string:
+	case decimal.Decimal:
+		return amount(v)
+	case []decimal.Decimal:
 		out := make([]any, len(v))
-		for i, s := range v {
-			out[i] = numarg.Digest(s)
+		for i, d := range v {
+			out[i] = amount(d)
 		}
 		return out
 	case money.TaxResult:
-		return map[string]any{"subtotal": numarg.Digest(v.Subtotal), "tax": numarg.Digest(v.Tax), "total": numarg.Digest(v.Total)}
+		return map[string]any{"subtotal": amount(v.Subtotal), "tax": amount(v.Tax), "total": amount(v.Total)}
 	case money.DiscountResult:
-		return map[string]any{"original": numarg.Digest(v.Original), "discount": numarg.Digest(v.Discount), "final": numarg.Digest(v.Final)}
+		return map[string]any{"original": amount(v.Original), "discount": amount(v.Discount), "final": amount(v.Final)}
 	case money.Interest:
-		return map[string]any{"principal": numarg.Digest(v.Principal), "interest": numarg.Digest(v.Interest), "total": numarg.Digest(v.Total)}
+		return map[string]any{"principal": amount(v.Principal), "interest": amount(v.Interest), "total": amount(v.Total)}
 	case money.Loan:
 		return map[string]any{
-			"principal": numarg.Digest(v.Principal), "monthlyPayment": numarg.Digest(v.MonthlyPayment),
-			"totalPayment": numarg.Digest(v.TotalPayment), "totalInterest": numarg.Digest(v.TotalInterest),
-			"schedule": schedule(v.Schedule),
+			"principal": amount(v.Principal), "monthlyPayment": amount(v.MonthlyPayment),
+			"totalPayment": amount(v.TotalPayment), "totalInterest": amount(v.TotalInterest),
+			"schedule": schedule(v.Schedule, digits),
 		}
 	}
 	return numarg.Digest(v)
 }
 
-func schedule(rows []money.Installment) any {
+func schedule(rows []money.Installment, digits int) any {
+	written := func(d decimal.Decimal) string { return d.StringFixed(digits) }
 	if len(rows) > 24 {
 		var all strings.Builder
 		for _, r := range rows {
-			fmt.Fprintf(&all, "%d|%s|%s|%s|%s\n", r.Period, r.Payment, r.Principal, r.Interest, r.Balance)
+			fmt.Fprintf(&all, "%d|%s|%s|%s|%s\n", r.Period, written(r.Payment), written(r.Principal), written(r.Interest), written(r.Balance))
 		}
 		return map[string]any{"rows": len(rows), "sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))}
 	}
 	out := make([]any, len(rows))
 	for i, r := range rows {
-		out[i] = map[string]any{"period": r.Period, "payment": numarg.Digest(r.Payment), "principal": numarg.Digest(r.Principal), "interest": numarg.Digest(r.Interest), "balance": numarg.Digest(r.Balance)}
+		out[i] = map[string]any{"period": r.Period, "payment": numarg.Digest(written(r.Payment)), "principal": numarg.Digest(written(r.Principal)), "interest": numarg.Digest(written(r.Interest)), "balance": numarg.Digest(written(r.Balance))}
 	}
 	return out
 }
 
+// result keeps the value of a successful call; written or writtenIn then makes it plain.
 func result[T any](v T, err error) (any, error, bool) {
 	if err != nil {
 		return nil, err, true
 	}
-	return plain(v), nil, true
+	return v, nil, true
+}
+
+// writtenIn makes a result plain, writing amounts with digits decimals.
+func writtenIn(digits int) func(any, error, bool) (any, error, bool) {
+	return func(v any, err error, applies bool) (any, error, bool) {
+		if applies && err == nil {
+			v = plain(v, digits)
+		}
+		return v, err, applies
+	}
+}
+
+// written is writtenIn with the decimals of the currency of the options.
+func written(o money.Options) func(any, error, bool) (any, error, bool) {
+	return func(v any, err error, applies bool) (any, error, bool) {
+		if !applies || err != nil {
+			return v, err, applies
+		}
+		return writtenIn(places(o))(v, err, applies)
+	}
 }
 
 func fail(err error) (any, error, bool) { return nil, err, true }
@@ -190,7 +225,7 @@ func one[T any](f func(decimal.Decimal, money.Options) (T, error)) paritytest.Ca
 		if err != nil {
 			return fail(err)
 		}
-		return result(f(a[0], o))
+		return written(o)(result(f(a[0], o)))
 	}
 }
 
@@ -205,12 +240,12 @@ func two[T any](f func(a, b decimal.Decimal, o money.Options) (T, error)) parity
 		if err != nil {
 			return fail(err)
 		}
-		return result(f(a[0], a[1], o))
+		return written(o)(result(f(a[0], a[1], o)))
 	}
 }
 
 // scaled replays a function of an amount and a number that is not an amount.
-func scaled(f func(a, n decimal.Decimal, o money.Options) (string, error)) paritytest.Call {
+func scaled(f func(a, n decimal.Decimal, o money.Options) (decimal.Decimal, error)) paritytest.Call {
 	return func(args []json.RawMessage) (any, error, bool) {
 		o, ok := moneyOptions(args[2])
 		if !ok {
@@ -224,12 +259,12 @@ func scaled(f func(a, n decimal.Decimal, o money.Options) (string, error)) parit
 		if n.Err != nil {
 			return fail(n.Err)
 		}
-		return result(f(a[0], n.D, o))
+		return written(o)(result(f(a[0], n.D, o)))
 	}
 }
 
 // listed replays a function of a list of amounts.
-func listed(f func([]decimal.Decimal, money.Options) (string, error)) paritytest.Call {
+func listed(f func([]decimal.Decimal, money.Options) (decimal.Decimal, error)) paritytest.Call {
 	return func(args []json.RawMessage) (any, error, bool) {
 		o, ok := moneyOptions(args[1])
 		if !ok {
@@ -243,7 +278,7 @@ func listed(f func([]decimal.Decimal, money.Options) (string, error)) paritytest
 		if slices.ContainsFunc(a, func(d decimal.Decimal) bool { return d.Exponent() >= money.MaxAmountDigits-2 }) {
 			return outside()
 		}
-		return result(f(a, o))
+		return written(o)(result(f(a, o)))
 	}
 }
 
@@ -263,7 +298,7 @@ func fromMinorUnits(args []json.RawMessage) (any, error, bool) {
 			return outside()
 		}
 	}
-	return result(money.FromMinorUnits(units, o))
+	return written(o)(result(money.FromMinorUnits(units, o)))
 }
 
 func allocate(args []json.RawMessage) (any, error, bool) {
@@ -283,7 +318,7 @@ func allocate(args []json.RawMessage) (any, error, bool) {
 	if slices.ContainsFunc(ratios, func(r decimal.Decimal) bool { return r.Exponent() >= money.MaxRatioDigits }) {
 		return outside()
 	}
-	return result(money.Allocate(a[0], ratios, o))
+	return written(o)(result(money.Allocate(a[0], ratios, o)))
 }
 
 func split(args []json.RawMessage) (any, error, bool) {
@@ -296,7 +331,7 @@ func split(args []json.RawMessage) (any, error, bool) {
 	if v.Err != nil {
 		return fail(v.Err)
 	}
-	return result(money.Split(v.D, parts, o))
+	return written(o)(result(money.Split(v.D, parts, o)))
 }
 
 func prorate(args []json.RawMessage) (any, error, bool) {
@@ -312,7 +347,7 @@ func prorate(args []json.RawMessage) (any, error, bool) {
 	if err != nil {
 		return fail(err)
 	}
-	return result(money.Prorate(a[0], n[0], n[1], o))
+	return written(o)(result(money.Prorate(a[0], n[0], n[1], o)))
 }
 
 func tax(args []json.RawMessage) (any, error, bool) {
@@ -329,7 +364,7 @@ func tax(args []json.RawMessage) (any, error, bool) {
 	if rate.Err != nil {
 		return fail(rate.Err)
 	}
-	return result(money.CalculateTax(a[0], rate.D, money.TaxMode(mode), o))
+	return written(o)(result(money.CalculateTax(a[0], rate.D, money.TaxMode(mode), o)))
 }
 
 func discount(args []json.RawMessage) (any, error, bool) {
@@ -350,7 +385,7 @@ func discount(args []json.RawMessage) (any, error, bool) {
 	if err == nil {
 		err = value.Err
 	}
-	return result(got, err)
+	return written(o)(result(got, err))
 }
 
 func convertArgs(raw json.RawMessage) (money.ConvertOptions, bool) {
@@ -378,7 +413,8 @@ func convert(args []json.RawMessage) (any, error, bool) {
 	if rate.Err != nil {
 		return fail(rate.Err)
 	}
-	return result(money.Convert(a[0], rate.D, o))
+	target := money.Options{Currency: o.To, FractionDigits: o.ToFractionDigits}
+	return written(target)(result(money.Convert(a[0], rate.D, o)))
 }
 
 // formatArgs reads format options. Other locales than the three are outside the port.
@@ -444,7 +480,7 @@ func compound(args []json.RawMessage) (any, error, bool) {
 	if err == nil {
 		err = parseErr
 	}
-	return result(got, err)
+	return written(base)(result(got, err))
 }
 
 func loan(args []json.RawMessage) (money.Loan, error, bool) {
@@ -483,6 +519,7 @@ func amortize(t *testing.T) paritytest.Call {
 	recorded := recordedPayments(t)
 	return func(args []json.RawMessage) (any, error, bool) {
 		got, err, applies := loan(args)
+		o, _ := moneyOptions(args[3])
 		if !applies {
 			return outside()
 		}
@@ -490,34 +527,35 @@ func amortize(t *testing.T) paritytest.Call {
 			return fail(err)
 		}
 		rate := numarg.Parse(args[1]).D
-		if rate.Sign() <= 0 || dec(t, got.Principal).Sign() <= 0 {
-			return result(got, nil)
+		if rate.Sign() <= 0 || got.Principal.Sign() <= 0 {
+			return written(o)(result(got, nil))
 		}
-		digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment))
+		digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment.StringFixed(places(o))))
 		if err != nil {
 			t.Fatal(err)
 		}
 		changed := recorded[fmt.Sprintf("%s", args)] != string(digest)
 		tiny := rate.Exponent() < -20
 		if !changed && !tiny {
-			return result(got, nil)
+			return written(o)(result(got, nil))
 		}
 		mode := decimal.HalfEven
 		if m, _ := rounding(readOptions(args[3]).RoundingMode); m != nil {
 			mode = *m
 		}
 		months, _ := paritytest.IntArg(args[2])
-		_, fraction, _ := strings.Cut(got.Principal, ".")
-		want := exactPayment(t, got.Principal, rate, months, len(fraction), mode)
+		digits := places(o)
+		want := exactPayment(t, got.Principal.StringFixed(digits), rate, months, digits, mode)
+		payment := got.MonthlyPayment.StringFixed(digits)
 		// Go works to 60 significant digits, so a longer payment agrees in its first 55.
-		same := len(got.MonthlyPayment) == len(want) && got.MonthlyPayment[:min(55, len(want))] == want[:min(55, len(want))]
+		same := len(payment) == len(want) && payment[:min(55, len(want))] == want[:min(55, len(want))]
 		if !same && tiny {
-			return nil, fmt.Errorf("monthlyPayment %s, the annuity is %s", got.MonthlyPayment, want), true
+			return nil, fmt.Errorf("monthlyPayment %s, the annuity is %s", payment, want), true
 		}
 		if same && changed {
 			return outside()
 		}
-		return result(got, nil)
+		return written(o)(result(got, nil))
 	}
 }
 
@@ -557,7 +595,7 @@ func helper(f func(h *money.Helper, args []json.RawMessage) (any, error, bool)) 
 		if err != nil {
 			return fail(err)
 		}
-		return f(h, args[1:])
+		return writtenIn(h.FractionDigits())(f(h, args[1:]))
 	}
 }
 
@@ -625,11 +663,11 @@ func TestParity(t *testing.T) {
 			}
 			return result(h.FromMinorUnits(units))
 		})},
-		"helper.add":      {103, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Add(n[0], n[1]) }, all)},
-		"helper.subtract": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Subtract(n[0], n[1]) }, all)},
+		"helper.add":      {103, numbers(func(h *money.Helper, n []decimal.Decimal) (decimal.Decimal, error) { return h.Add(n[0], n[1]) }, all)},
+		"helper.subtract": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (decimal.Decimal, error) { return h.Subtract(n[0], n[1]) }, all)},
 		"helper.sum":      {100, numbers((*money.Helper).Sum, first)},
 		"helper.compare":  {100, numbers(func(h *money.Helper, n []decimal.Decimal) (int, error) { return h.Compare(n[0], n[1]) }, all)},
-		"helper.multiply": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Multiply(n[0], n[1]) }, all)},
+		"helper.multiply": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (decimal.Decimal, error) { return h.Multiply(n[0], n[1]) }, all)},
 		"helper.allocate": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
 			a, err := decimals(args[:1])
 			if err != nil {
@@ -652,8 +690,10 @@ func TestParity(t *testing.T) {
 			}
 			return result(h.Split(a[0], parts))
 		})},
-		"helper.prorate":      {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.Prorate(n[0], n[1], n[2]) }, all)},
-		"helper.percentageOf": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (string, error) { return h.PercentageOf(n[0], n[1]) }, all)},
+		"helper.prorate": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (decimal.Decimal, error) {
+			return h.Prorate(n[0], n[1], n[2])
+		}, all)},
+		"helper.percentageOf": {100, numbers(func(h *money.Helper, n []decimal.Decimal) (decimal.Decimal, error) { return h.PercentageOf(n[0], n[1]) }, all)},
 		"helper.calculateTax": {100, helper(func(h *money.Helper, args []json.RawMessage) (any, error, bool) {
 			n, err := decimals(args[:2])
 			if err != nil {
@@ -689,7 +729,7 @@ func TestParity(t *testing.T) {
 				return fail(err)
 			}
 			to, _ := paritytest.StringArg(args[2])
-			return result(h.Convert(n[0], n[1], to))
+			return written(money.Options{Currency: to})(result(h.Convert(n[0], n[1], to)))
 		})},
 		"helper.round":  {100, method((*money.Helper).Round)},
 		"helper.format": {100, method((*money.Helper).Format)},

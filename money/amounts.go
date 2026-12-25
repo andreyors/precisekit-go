@@ -16,59 +16,59 @@ func ToMinorUnits(amount decimal.Decimal, o Options) (*big.Int, error) {
 	return units, err
 }
 
-// FromMinorUnits prints minor units as an amount: 1234 cents are "12.34".
-func FromMinorUnits(units *big.Int, o Options) (string, error) {
+// FromMinorUnits returns minor units as an amount: 1234 cents are 12.34.
+func FromMinorUnits(units *big.Int, o Options) (decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	if units == nil {
-		return "", fmt.Errorf("money: minor units are nil: %w", errs.ErrInvalidArgType)
+		return decimal.Decimal{}, fmt.Errorf("money: minor units are nil: %w", errs.ErrInvalidArgType)
 	}
-	return render(units, digits)
+	return fromUnits(units, digits)
 }
 
-// one applies op to the minor units of an amount and prints the result.
-func one(amount decimal.Decimal, o Options, op func(*big.Int) *big.Int) (string, error) {
+// one applies op to the minor units of an amount.
+func one(amount decimal.Decimal, o Options, op func(*big.Int) *big.Int) (decimal.Decimal, error) {
 	units, digits, err := o.amount(amount)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
-	return render(op(units), digits)
+	return fromUnits(op(units), digits)
 }
 
-// fold combines the minor units of amounts from left to right, starting with the first, and
-// prints the result. No amounts give zero.
-func fold(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (string, error) {
+// fold combines the minor units of amounts from left to right, starting with the first. No
+// amounts give zero.
+func fold(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	return combine(digits, amounts, o, op)
 }
 
 // listed is fold for a list of any origin: at most MaxAmounts amounts, each of at most
 // MaxAmountDigits digits of minor units.
-func listed(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (string, error) {
+func listed(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	if len(amounts) > MaxAmounts {
-		return "", outOfRange("%d amounts, want at most %d", len(amounts), MaxAmounts)
+		return decimal.Decimal{}, outOfRange("%d amounts, want at most %d", len(amounts), MaxAmounts)
 	}
 	for _, amount := range amounts {
 		if err := checkAmount("amount", amount, digits); err != nil {
-			return "", err
+			return decimal.Decimal{}, err
 		}
 	}
 	return combine(digits, amounts, o, op)
 }
 
-func combine(digits int, amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (string, error) {
+func combine(digits int, amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (decimal.Decimal, error) {
 	units, err := o.units(digits, amounts...)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	total := new(big.Int)
 	if len(units) > 0 {
@@ -77,46 +77,46 @@ func combine(digits int, amounts []decimal.Decimal, o Options, op func(total, ne
 			total = op(total, next)
 		}
 	}
-	return render(total, digits)
+	return fromUnits(total, digits)
 }
 
 // Add returns a + b.
-func Add(a, b decimal.Decimal, o Options) (string, error) {
+func Add(a, b decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return fold([]decimal.Decimal{a, b}, o, add)
 }
 
 func add(total, next *big.Int) *big.Int { return total.Add(total, next) }
 
 // Subtract returns a - b.
-func Subtract(a, b decimal.Decimal, o Options) (string, error) {
+func Subtract(a, b decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return fold([]decimal.Decimal{a, b}, o, func(total, next *big.Int) *big.Int { return total.Sub(total, next) })
 }
 
 // Sum adds amounts; an empty list gives zero. More than MaxAmounts amounts, or one of more
 // than MaxAmountDigits digits of minor units, is errs.ErrOutOfRange.
-func Sum(amounts []decimal.Decimal, o Options) (string, error) {
+func Sum(amounts []decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return listed(amounts, o, add)
 }
 
 // Min returns the smallest of amounts. An empty list is errs.ErrOutOfRange, and so is one
 // beyond the limits of Sum.
-func Min(amounts []decimal.Decimal, o Options) (string, error) {
+func Min(amounts []decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return extreme(amounts, o, -1)
 }
 
 // Max returns the largest of amounts. An empty list is errs.ErrOutOfRange, and so is one
 // beyond the limits of Sum.
-func Max(amounts []decimal.Decimal, o Options) (string, error) {
+func Max(amounts []decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return extreme(amounts, o, 1)
 }
 
 // extreme returns the amount that compares as sign with every other.
-func extreme(amounts []decimal.Decimal, o Options, sign int) (string, error) {
+func extreme(amounts []decimal.Decimal, o Options, sign int) (decimal.Decimal, error) {
 	if len(amounts) == 0 {
 		if _, err := o.scale(); err != nil {
-			return "", err
+			return decimal.Decimal{}, err
 		}
-		return "", outOfRange("amounts must not be empty")
+		return decimal.Decimal{}, outOfRange("amounts must not be empty")
 	}
 	return listed(amounts, o, func(best, next *big.Int) *big.Int {
 		return slices.MaxFunc([]*big.Int{best, next}, func(a, b *big.Int) int { return sign * a.Cmp(b) })
@@ -137,19 +137,19 @@ func Compare(a, b decimal.Decimal, o Options) (int, error) {
 }
 
 // Abs returns the amount without its sign.
-func Abs(amount decimal.Decimal, o Options) (string, error) {
+func Abs(amount decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return one(amount, o, func(u *big.Int) *big.Int { return u.Abs(u) })
 }
 
 // Negate returns the amount with the other sign. Zero has none.
-func Negate(amount decimal.Decimal, o Options) (string, error) {
+func Negate(amount decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return one(amount, o, func(u *big.Int) *big.Int { return u.Neg(u) })
 }
 
 // Round returns the amount rounded to the currency's decimals. o.Rounding is required.
-func Round(amount decimal.Decimal, o Options) (string, error) {
+func Round(amount decimal.Decimal, o Options) (decimal.Decimal, error) {
 	if o.Rounding == nil {
-		return "", outOfRange("Round needs a rounding mode")
+		return decimal.Decimal{}, outOfRange("Round needs a rounding mode")
 	}
 	return one(amount, o, func(u *big.Int) *big.Int { return u })
 }
@@ -181,44 +181,44 @@ func IsNegative(amount decimal.Decimal, o Options) (bool, error) {
 	return s < 0, err
 }
 
-// times prints amount * num / den, rounded to the currency's decimals. factor is read after
+// times returns amount * num / den, rounded to the currency's decimals. factor is read after
 // the amount.
-func times(amount decimal.Decimal, o Options, factor func() (num, den *big.Int, err error)) (string, error) {
+func times(amount decimal.Decimal, o Options, factor func() (num, den *big.Int, err error)) (decimal.Decimal, error) {
 	units, digits, err := o.amount(amount)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	num, den, err := factor()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	mode := o.mode()
 	result, err := rounded(units.Mul(units, num), den, &mode)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
-	return render(result, digits)
+	return fromUnits(result, digits)
 }
 
 // Multiply returns amount * factor.
-func Multiply(amount, factor decimal.Decimal, o Options) (string, error) {
+func Multiply(amount, factor decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return times(amount, o, func() (*big.Int, *big.Int, error) {
-		num, den := ratio(factor)
+		num, den := fraction(factor)
 		return num, den, nil
 	})
 }
 
 // PercentageOf returns percent hundredths of amount: 15 percent of 200 is 30.
-func PercentageOf(amount, percent decimal.Decimal, o Options) (string, error) {
+func PercentageOf(amount, percent decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return times(amount, o, func() (*big.Int, *big.Int, error) {
-		num, den := ratio(percent)
+		num, den := fraction(percent)
 		return num, den.Mul(den, big.NewInt(100)), nil
 	})
 }
 
 // Prorate returns amount * used / total, for the used part of a period. used may not be
 // negative and total has to be positive.
-func Prorate(amount, used, total decimal.Decimal, o Options) (string, error) {
+func Prorate(amount, used, total decimal.Decimal, o Options) (decimal.Decimal, error) {
 	return times(amount, o, func() (*big.Int, *big.Int, error) {
 		if used.Sign() < 0 {
 			return nil, nil, outOfRange("used must not be negative")
@@ -226,8 +226,8 @@ func Prorate(amount, used, total decimal.Decimal, o Options) (string, error) {
 		if total.Sign() <= 0 {
 			return nil, nil, outOfRange("total must be positive")
 		}
-		un, ud := ratio(used)
-		tn, td := ratio(total)
+		un, ud := fraction(used)
+		tn, td := fraction(total)
 		return un.Mul(un, td), ud.Mul(ud, tn), nil
 	})
 }
@@ -243,30 +243,30 @@ type ConvertOptions struct {
 
 // Convert returns amount of the currency From in the currency To, for a rate of one From in
 // To, which has to be positive.
-func Convert(amount, rate decimal.Decimal, o ConvertOptions) (string, error) {
+func Convert(amount, rate decimal.Decimal, o ConvertOptions) (decimal.Decimal, error) {
 	from := Options{Currency: o.From, Rounding: o.Rounding, FractionDigits: o.FromFractionDigits}
 	to := Options{Currency: o.To, Rounding: o.Rounding, FractionDigits: o.ToFractionDigits}
 	fromDigits, err := from.scale()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	toDigits, err := to.scale()
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	units, err := from.units(fromDigits, amount)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
 	if rate.Sign() <= 0 {
-		return "", outOfRange("the exchange rate must be positive")
+		return decimal.Decimal{}, outOfRange("the exchange rate must be positive")
 	}
-	num, den := ratio(rate)
+	num, den := fraction(rate)
 	num.Mul(num, units[0]).Mul(num, pow10(toDigits))
 	mode := to.mode()
 	result, err := rounded(num, den.Mul(den, pow10(fromDigits)), &mode)
 	if err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
-	return render(result, toDigits)
+	return fromUnits(result, toDigits)
 }

@@ -26,19 +26,36 @@ func Example_decimal() {
 }
 
 func Example_money() {
-	total, err := decimal.Parse("100")
+	price, errPrice := decimal.Parse("19.99")
+	ratio, errRatio := decimal.Parse("0.08") // tax is a ratio, a discount is in percent
+	if err := errors.Join(errPrice, errRatio); err != nil {
+		fmt.Println(err)
+		return
+	}
+	usd, err := money.NewHelper(money.FormatOptions{Options: money.Options{Currency: "USD"}})
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	usd := money.Options{Currency: "USD"}
-	parts, err := money.Split(total, 3, usd)
-	fmt.Println(parts, err)
+	line, errLine := usd.Multiply(price, decimal.FromInt(3))
+	subtotal, errSum := usd.Sum([]decimal.Decimal{line, price})
+	discount, errDiscount := usd.ApplyDiscount(subtotal, money.Discount{Type: money.Percentage, Value: decimal.FromInt(10)})
+	tax, errTax := usd.CalculateTax(discount.Final, ratio, money.Exclusive)
+	total, errTotal := usd.Format(tax.Total)
+	if err := errors.Join(errLine, errSum, errDiscount, errTax, errTotal); err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(tax.Tax.StringFixed(usd.FractionDigits()), total)
 
-	_, err = money.Split(total, 0, usd)
+	shares, err := usd.Split(tax.Total, 3)
+	fmt.Println(shares, err)
+
+	_, err = usd.Split(tax.Total, 0)
 	fmt.Println(errors.Is(err, errs.ErrOutOfRange))
 	// Output:
-	// [33.34 33.33 33.33] <nil>
+	// 5.76 $77.72
+	// [25.91 25.91 25.9] <nil>
 	// true
 }
 
