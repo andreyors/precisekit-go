@@ -694,7 +694,29 @@ func TestParity(t *testing.T) {
 		"helper.round":  {100, method((*money.Helper).Round)},
 		"helper.format": {100, method((*money.Helper).Format)},
 	}
+	// How many calls of each function read text that is no number.
+	unreadable := map[string]int{
+		"allocateMoney":    3,
+		"amortizeLoan":     2,
+		"applyDiscount":    1,
+		"calculateTax":     2,
+		"compoundInterest": 3,
+		"convertMoney":     1,
+		"formatMoney":      6,
+		"isPositiveMoney":  6,
+		"maxMoney":         2,
+		"minMoney":         2,
+		"prorateMoney":     2,
+		"sumMoney":         2,
+		"toMinorUnits":     24,
+	}
 	for fn, c := range calls {
-		t.Run(fn, func(t *testing.T) { paritytest.Run(t, recording, fn, c.want, c.call) })
+		t.Run(fn, func(t *testing.T) {
+			call := c.call
+			if n := unreadable[fn]; n > 0 {
+				call = paritytest.Unreadable(t, "ERR_INVALID_NUMBER", n, call)
+			}
+			paritytest.Run(t, recording, fn, c.want, call)
+		})
 	}
 }

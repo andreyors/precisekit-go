@@ -50,13 +50,13 @@ func TestParse(t *testing.T) {
 
 func TestParseParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"parseLocalizedNumber", 1608, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 0, func(a []json.RawMessage) (any, error, bool) {
+		{"parseLocalizedNumber", 1608, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 476, func(a []json.RawMessage) (any, error, bool) {
 			return parsed(ParseNumber(unmarshal[string](t, a[0]), options[struct{ Locale string }](t, a, 1).Locale))
 		})},
-		{"parseLocalizedPercent", 1605, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 0, func(a []json.RawMessage) (any, error, bool) {
+		{"parseLocalizedPercent", 1605, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 538, func(a []json.RawMessage) (any, error, bool) {
 			return parsed(ParsePercent(unmarshal[string](t, a[0]), options[struct{ Locale string }](t, a, 1).Locale))
 		})},
-		{"parseLocalizedCurrency", 4710, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 0, func(a []json.RawMessage) (any, error, bool) {
+		{"parseLocalizedCurrency", 4710, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 1095, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Locale, Currency, CurrencyDisplay, CurrencySign string
 				AllowCustomCurrency                             bool

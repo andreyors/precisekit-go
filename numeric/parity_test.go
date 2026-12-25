@@ -360,7 +360,25 @@ func TestMathParity(t *testing.T) {
 			return hugeReciprocal(args) || roundedExponent(args)
 		}},
 	}
-	unreadable := map[string]int{} // how many calls of each function read text that is no number
+	// How many calls of each function read text that is no number.
+	unreadable := map[string]int{
+		"averageBig":        7,
+		"basisPointsToRate": 25,
+		"clamp":             11,
+		"divide":            184,
+		"maxBig":            9,
+		"medianBig":         10,
+		"minBig":            10,
+		"multiply":          161,
+		"percentToRate":     20,
+		"percentage":        165,
+		"percentageChange":  163,
+		"power":             1,
+		"rateToBasisPoints": 23,
+		"rateToPercent":     26,
+		"sumBig":            13,
+		"toNumber":          106,
+	}
 	for fn, c := range calls {
 		t.Run(fn, func(t *testing.T) {
 			code := "ERR_INVALID_NUMBER"
