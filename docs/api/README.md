@@ -54,7 +54,8 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
 - **All packages**: thrown codes are `errs` sentinels and messages differ; inputs are typed,
   so upstream's type errors, non-integer counts, `NaN` and `Infinity` cannot be passed; a Go
   map is walked in sorted key order where upstream uses insertion order; nothing is read from
-  the host (`now`, zone, locale are arguments).
+  the host (`now`, zone, locale are arguments). Text that cannot be parsed is
+  `errs.ErrInvalidFormat` in every package, whatever code upstream threw.
 - **Numbers**: one result type, so shortcuts that returned every digit now round to the
   precision; negative bigint powers are allowed; `Decimal` integers are not capped at
   2^996578; `RandomInt` is exact above 2^53; zero to a negative power is an error; exact
