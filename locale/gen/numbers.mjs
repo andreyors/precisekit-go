@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pluralRule } from "./plurals.mjs";
+import "./tags.mjs";
 
 const must = (ok, message) => {
   if (!ok) throw new Error(message);
@@ -176,7 +177,8 @@ export function numbers(tag) {
     return out;
   };
 
-  // observe formats each value, and the first of each category with a minus and a plus too.
+  // observe formats each value, and the first of each category with a minus and a plus too. Zero
+  // has no plus sign, so it does not stand for its category.
   const observe = (options, values, text = draw) => {
     const out = [];
     const signs = new Set();
@@ -185,7 +187,7 @@ export function numbers(tag) {
       const one = value === "1";
       out.push({ sign: "", cat, one, text: text(options, Number(value)) });
       if (signs.has(cat) && !one) continue;
-      signs.add(cat);
+      if (value !== "0") signs.add(cat);
       out.push({ sign: "-", cat, one, text: text(options, -Number(value)) });
       if (value !== "0") out.push({ sign: "+", cat, one, text: text({ ...options, signDisplay: "always" }, Number(value)) });
     }
@@ -300,6 +302,25 @@ export function numbers(tag) {
         observed.push({ ...o, sign: "-", text: draw(options, -s.value) });
         observed.push({ ...o, sign: "+", text: draw({ ...options, signDisplay: "always" }, s.value) });
       }
+      // Fractions may take plural categories that no whole number of the row does.
+      const tenth = 10 ** (magnitude - power);
+      const mantissas = tenth === 1 ? [1.1, 1.4, 1.5, 2.5, 5.5] : [tenth + 4, ...[1, 1.5, 2, 2.5, 5].map((k) => k * tenth + 0.5)];
+      for (const mantissa of mantissas) {
+        const value = mantissa * 10 ** power;
+        const fractional = { ...options, maximumFractionDigits: 1 };
+        const all = parts(fractional, value);
+        const digits = all.filter((p) => ["integer", "decimal", "fraction"].includes(p.type)).map((p) => (p.type === "decimal" ? "." : latin(p.value))).join("");
+        if (!digits) continue;
+        const o = { sign: "", cat: category(digits), one: digits === "1", text: render(all) };
+        observed.push(o);
+        if (signs.has(o.cat)) continue;
+        signs.add(o.cat);
+        observed.push({ ...o, sign: "-", text: draw(fractional, -value) });
+        observed.push({ ...o, sign: "+", text: draw({ ...fractional, signDisplay: "always" }, value) });
+      }
+      // Without a sample of its own, "other" would hold the form of another category.
+      const reachable = Array.from({ length: Math.min(9 * tenth, 200) }, (_, i) => tenth + i).flatMap((n) => [`${n}`, `${n}.5`]);
+      must(observed.some((o) => o.cat === "other") || !reachable.some((text) => category(text) === "other"), `${tag}: ${what} 1e${magnitude}: no sample of "other"`);
       const row = {};
       if (power) row.Exponent = power;
       row.Forms = forms(observed, `${what} 1e${magnitude}`);
@@ -369,8 +390,10 @@ export function numbers(tag) {
 
   // Intl writes an abbreviated percent, short or narrow, with a unit pattern of its own.
   const small = reps.filter((value) => Number(value) < 1000);
-  const percent = forms(observe({ style: "unit", unit: "percent", notation: "compact" }, small), "compact percent");
-  if (!same(percent, data.Units[0].percent)) data.CompactPercent = percent;
+  const percent = ["short", "narrow"].map((unitDisplay) =>
+    forms(observe({ style: "unit", unit: "percent", unitDisplay, notation: "compact" }, small), `compact ${unitDisplay} percent`),
+  );
+  if (percent.some((value, i) => !same(value, data.Units[i].percent))) data.CompactPercent = percent;
 
   // A name in full may start with the symbol, which abbreviated amounts leave out.
   const nameOf = (code, notation, n) => new Intl.NumberFormat(tag, { ...named, currency: code, notation }).formatToParts(n).findLast((p) => p.type === "currency").value;

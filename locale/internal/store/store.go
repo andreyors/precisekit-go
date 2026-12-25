@@ -24,7 +24,7 @@ var embedded embed.FS
 // entry is one locale of the index.
 type entry struct{ tag, file string }
 
-// Source returns the bytes of a data file, such as "fr-FR.json.gz".
+// Source returns the bytes of a data file, such as "fr.json.gz".
 type Source func(ctx context.Context, name string) ([]byte, error)
 
 // flight is the reading of one file, shared by everyone who asks for it meanwhile.

@@ -11,7 +11,7 @@ import (
 // the source, or damaged. The error that wraps it also wraps the cause.
 var ErrDataUnavailable = store.ErrUnavailable
 
-// Source returns the bytes of a data file, such as "fr-FR.json.gz", as published in the
+// Source returns the bytes of a data file, such as "fr.json.gz", as published in the
 // localedata directory of this module's repository.
 type Source func(ctx context.Context, name string) ([]byte, error)
 

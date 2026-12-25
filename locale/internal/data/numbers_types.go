@@ -53,8 +53,9 @@ type NumberData struct {
 
 	Currencies map[string]Currency
 
-	// CompactPercent is the short unit "percent" of abbreviated numbers where it differs.
-	CompactPercent Forms `json:",omitempty"`
+	// CompactPercent holds the short and narrow unit "percent" of abbreviated numbers where
+	// either differs from that of other numbers.
+	CompactPercent []Forms `json:",omitempty"`
 }
 
 // Symbols are the separators and the grouping of a style. A zero field is its default: ".",

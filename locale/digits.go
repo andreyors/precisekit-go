@@ -253,15 +253,26 @@ func (d digitRules) apply(s scaled, neg bool) rounded {
 	return result
 }
 
+// percent reports whether Intl writes the style with the separators of percentages: the
+// percent style, and the unit "percent" unless spelled out, whatever it is per. Abbreviated,
+// both have the separators of decimals.
+func (f *numberFormat) percent() bool {
+	if f.Notation == "compact" {
+		return false
+	}
+	if f.Style != "unit" || f.UnitDisplay == "long" {
+		return f.Style == "percent"
+	}
+	numerator, _, _ := strings.Cut(f.Unit, "-per-")
+	return numerator == "percent"
+}
+
 // symbols are the separators of the style.
 func (f *numberFormat) symbols() data.Symbols {
 	var own *data.Symbols
 	switch {
-	case f.Style == "percent":
-		// Intl writes an abbreviated percentage as the unit, with the separators of decimals.
-		if f.Notation != "compact" {
-			own = f.data.Percent
-		}
+	case f.percent():
+		own = f.data.Percent
 	case f.Style != "currency":
 	case f.CurrencyDisplay == "name":
 		own = f.data.Name
@@ -310,26 +321,38 @@ func (f *numberFormat) native(digits string) string { return nativeDigits(digits
 // write joins the digits with the separators of the locale.
 func (f *numberFormat) write(r rounded) string {
 	s := f.symbols()
-	whole := r.whole
+	whole, rest := r.whole, 0
+	// The last group starts at rest; the ones before it are s.Secondary long.
 	if len(whole) >= f.grouped(s) {
-		rest := len(whole) - s.Primary
-		first := (rest-1)%s.Secondary + 1
-		var b strings.Builder
-		b.WriteString(f.native(whole[:first]))
-		for i := first; i < rest; i += s.Secondary {
+		rest = len(whole) - s.Primary
+	}
+	if rest == 0 && r.fraction == "" {
+		return f.native(whole)
+	}
+	var b strings.Builder
+	// Every digit of a locale is as long as its zero.
+	width := 1
+	if f.data.Zero != "" {
+		width = len(f.data.Zero)
+	}
+	size := (len(whole)+len(r.fraction))*width + len(s.Decimal)
+	if rest > 0 {
+		size += ((rest-1)/s.Secondary + 1) * len(s.Group)
+	}
+	b.Grow(size)
+	if rest > 0 {
+		for from, to := 0, (rest-1)%s.Secondary+1; from < rest; from, to = to, to+s.Secondary {
+			b.WriteString(f.native(whole[from:to]))
 			b.WriteString(s.Group)
-			b.WriteString(f.native(whole[i : i+s.Secondary]))
 		}
-		b.WriteString(s.Group)
-		b.WriteString(f.native(whole[rest:]))
-		whole = b.String()
-	} else {
-		whole = f.native(whole)
+		whole = whole[rest:]
 	}
-	if r.fraction == "" {
-		return whole
+	b.WriteString(f.native(whole))
+	if r.fraction != "" {
+		b.WriteString(s.Decimal)
+		b.WriteString(f.native(r.fraction))
 	}
-	return whole + s.Decimal + f.native(r.fraction)
+	return b.String()
 }
 
 // number rounds value and writes it in the notation of f.

@@ -34,22 +34,25 @@ if (out) {
   mkdirSync(out, { recursive: true });
   for (const [tag, file] of packed(rest.length ? rest : BUILT_IN)) writeFileSync(resolve(out, `${tag}.json.gz`), file);
 } else {
-  const [embedded, download] = [here("../internal/store/embedded"), here("../../localedata")];
-  for (const dir of [embedded, download]) {
-    mkdirSync(dir, { recursive: true });
-    for (const name of readdirSync(dir)) if (name.endsWith(".json.gz")) rmSync(resolve(dir, name));
-  }
   const names = new Map(); // SHA-256 to file name
   const files = new Map(); // tag to file name
+  const written = new Map(); // path to bytes
+  const [embedded, download] = [here("../internal/store/embedded"), here("../../localedata")];
   for (const [tag, file] of packed([...BUILT_IN, ...allTags().filter((t) => !BUILT_IN.includes(t))])) {
     const sum = createHash("sha256").update(file).digest("hex");
     const builtIn = BUILT_IN.includes(tag);
     if (builtIn || !names.has(sum)) {
-      writeFileSync(resolve(builtIn ? embedded : download, `${tag}.json.gz`), file);
+      written.set(resolve(builtIn ? embedded : download, `${tag}.json.gz`), file);
       if (!names.has(sum)) names.set(sum, `${tag}.json.gz`);
     }
     files.set(tag, names.get(sum));
   }
+  // The old files go only now, so that a failed run leaves them.
+  for (const dir of [embedded, download]) {
+    mkdirSync(dir, { recursive: true });
+    for (const name of readdirSync(dir)) if (name.endsWith(".json.gz")) rmSync(resolve(dir, name));
+  }
+  for (const [path, file] of written) writeFileSync(path, file);
   writeIndex(files, names);
   console.log("locales", files.size, "files", names.size);
 }

@@ -1,5 +1,9 @@
 // The locales of this Node: every language, script, region and variant tag that Intl has data of
 // its own for, in canonical spelling. Run "node tags.mjs" to print them.
+// The data and the recorded samples are those of one Node.
+const NODE = "26.15.1";
+if (process.versions.node !== NODE) throw new Error(`Node ${NODE} is required, not ${process.versions.node}`);
+
 const letters = "abcdefghijklmnopqrstuvwxyz".split("");
 const two = letters.flatMap((a) => letters.map((b) => a + b));
 const three = two.flatMap((a) => letters.map((b) => a + b));

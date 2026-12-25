@@ -365,6 +365,9 @@ func (f *numberFormat) styled(n number, sign string) string {
 // abbreviate puts the number into its compact unit, if it has one.
 func (f *numberFormat) abbreviate(n number, sign string) string {
 	if n.compact == nil {
+		if sign == "" {
+			return n.text
+		}
 		return strings.Replace(f.signed(data.NumberMark, sign), data.NumberMark, n.text, 1)
 	}
 	return strings.Replace(f.form(n.compact, f.plural(newOperands(n.value, 0)), n.one, sign), data.NumberMark, n.text, 1)
@@ -377,18 +380,26 @@ func (f *numberFormat) unit(n number, sign, unitDisplay, unit string) string {
 	fill := func(forms data.Forms) string {
 		return strings.Replace(f.form(forms, category, one, sign), data.NumberMark, amount, 1)
 	}
-	if unit == "percent" && f.Notation == "compact" && unitDisplay != "long" && f.data.CompactPercent != nil {
-		return fill(f.data.CompactPercent)
+	numerator, denominator, compound := strings.Cut(unit, "-per-")
+	// An abbreviated percentage has patterns of its own and keeps its denominator.
+	abbreviated := numerator == "percent" && f.Notation == "compact"
+	if !abbreviated {
+		if forms, ok := f.data.Units[display][unit]; ok {
+			return fill(forms)
+		}
+		if forms, ok := f.data.Compounds[display][unit]; ok {
+			return fill(forms)
+		}
 	}
-	if forms, ok := f.data.Units[display][unit]; ok {
+	forms := f.data.Units[display][numerator]
+	if abbreviated && unitDisplay != "long" && f.data.CompactPercent != nil {
+		forms = f.data.CompactPercent[display]
+	}
+	if !compound {
 		return fill(forms)
 	}
-	if forms, ok := f.data.Compounds[display][unit]; ok {
-		return fill(forms)
-	}
-	numerator, denominator, _ := strings.Cut(unit, "-per-")
 	around := f.data.Per[display][denominator]
-	return around[0] + fill(f.data.Units[display][numerator]) + around[1]
+	return around[0] + fill(forms) + around[1]
 }
 
 // currencyName is the name of the currency after a number of the category.

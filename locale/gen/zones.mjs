@@ -5,8 +5,8 @@
 // those instants in one locale and returns its data.ZoneData.
 //
 // A generic name also depends on the region of the locale, whose reference zone ICU compares a
-// zone with: for each zone the regions that read it differently are found first, and one of each
-// joins the probes of that zone.
+// zone with: for each zone, one of each set of regions that read it alike in English or Catalan
+// joins the probes, and so do locales whose names change where those of these probes do not.
 //
 // Every zone is sampled from 1840 to the end of 2128. Rules repeat by then, so zoneName reads a
 // later year as the year of 2101 to 2128 with the same calendar. A period lasts for as long as
@@ -160,6 +160,20 @@ const periodsOf = (zone, probes, formsOf) => {
   const periods = [{ from: 0, offsets: new Map() }];
   let previous = FIRST;
   const sample = (t) => {
+    // A generic name may differ for the few days between a change of the clocks here and one
+    // in the reference zone of a region: sample a day before and after the change.
+    const before = offsetAt(previous);
+    if (t - previous > 1000 && offsetAt(t) !== before) {
+      let low = previous;
+      let high = t;
+      while (high - low > 1000) {
+        const middle = low + Math.floor((high - low) / 2000) * 1000;
+        if (offsetAt(middle) === before) low = middle;
+        else high = middle;
+      }
+      if (low - DAY > previous) sample(low - DAY);
+      if (high + DAY < t) sample(high + DAY);
+    }
     const found = look(t);
     const [offset, names] = found;
     let current = periods.at(-1);
@@ -218,22 +232,52 @@ const random = (seed) => () => {
 };
 
 const JOBS = {
-  // regions returns, per zone, one of each set of regions that name it alike.
-  regions: ({ zones: list, regions }) =>
-    list.map((zone) =>
+  // regions returns, per zone, the locales that join PROBES.
+  regions: ({ zones: list, regions, tags }) =>
+    list.map((zone) => {
       // Not every language compares alike: ca has short generic names where en has none.
-      ["en", "ca"].flatMap((language) => {
+      const alike = ["en", "ca"].flatMap((language) => {
         const classes = new Map();
         for (const region of regions) {
-          const f = format(`${language}-${region}`, zone, "longGeneric");
+          const formats = ["longGeneric", "shortGeneric"].map((style) => format(`${language}-${region}`, zone, style));
           const hash = createHash("sha1");
-          for (let t = Date.UTC(1900, 0, 1); t < Date.UTC(2040, 0, 1); t += 61 * DAY) hash.update(`${nameAt(f, t)}\x01`);
+          for (let t = Date.UTC(1900, 0, 1); t < Date.UTC(2040, 0, 1); t += 61 * DAY) for (const f of formats) hash.update(`${nameAt(f, t)}\x01`);
           const key = hash.digest("base64");
           if (!classes.has(key)) classes.set(key, `${language}-${region}`);
         }
         return [...classes.values()];
-      }),
-    ),
+      });
+      // Intl keeps a region only in a locale it has data of, so en and ca do not stand for
+      // every region: add the locales that change at other times.
+      const offsetAt = offsetReader(zone);
+      const times = [];
+      for (let t = Date.UTC(1900, 0, 1); t < Date.UTC(2040, 0, 1); t += 31 * DAY) times.push(t);
+      const offsets = times.map(offsetAt);
+      // changes returns the samples at which an offset reads another generic name than before,
+      // long and short apart: they do not change at the same times.
+      const changes = (tag) => {
+        return ["longGeneric", "shortGeneric"].flatMap((style, k) => {
+          const f = format(tag, zone, style);
+          const last = new Map();
+          return times.flatMap((t, i) => {
+            const name = nameAt(f, t);
+            const before = last.get(offsets[i]);
+            last.set(offsets[i], name);
+            return before === undefined || before === name ? [] : [2 * i + k];
+          });
+        });
+      };
+      const covered = new Set([...PROBES, ...alike].flatMap(changes));
+      let rest = tags.map((tag) => [tag, changes(tag)]);
+      const picked = [];
+      for (;;) {
+        for (const candidate of rest) candidate[1] = candidate[1].filter((i) => !covered.has(i));
+        rest = rest.filter(([, points]) => points.length).sort((a, b) => b[1].length - a[1].length);
+        if (!rest.length) return [...alike, ...picked];
+        picked.push(rest[0][0]);
+        for (const i of rest[0][1]) covered.add(i);
+      }
+    }),
   periods: ({ zones: list, probes }) => {
     const cache = new Map();
     const formsOf = (tag) => cache.get(tag) ?? cache.set(tag, offsetForms(tag)).get(tag);
@@ -331,9 +375,9 @@ const generate = async () => {
     return list.map((_, i) => found[i % chunks.length][Math.floor(i / chunks.length)]);
   };
   const regions = regionsOf(tags);
-  const found = await inChunks("regions", (zones) => ({ zones, regions }));
+  const found = await inChunks("regions", (zones) => ({ zones, regions, tags }));
   const probes = new Map(list.map((zone, i) => [zone, [...PROBES, ...found[i]]]));
-  log("regions", regions.length, "probes", [...probes.values()].reduce((n, p) => n + p.length, 0) / list.length, "per zone");
+  log("probes", [...probes.values()].reduce((n, p) => n + p.length, 0) / list.length, "per zone");
   const periods = await inChunks("periods", (zones) => ({ zones, probes: zones.map((zone) => probes.get(zone)) }));
   log("periods", periods.reduce((n, p) => n + p.length, 0));
 
