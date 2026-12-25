@@ -1,11 +1,13 @@
 package locale
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 func TestFormatDateLocalMeanTimeOffset(t *testing.T) {
@@ -45,4 +47,33 @@ func TestFormatBeyondFloat64(t *testing.T) {
 	want(t, got, err, "-1E400")
 	got, err = FormatBytes(huge, BytesOptions{})
 	want(t, got, err, "10"+strings.Repeat(",000", 123)+" QB")
+}
+
+func TestFormatCurrencyContradictoryOptions(t *testing.T) {
+	t.Run("Given options that ask for something else, When money is formatted, Then they are refused", func(t *testing.T) {
+		for name, options := range map[string]Options{
+			"percent style":       {Style: "percent"},
+			"decimal style":       {Style: "decimal"},
+			"unit style":          {Style: "unit"},
+			"unknown style":       {Style: "x"},
+			"style in capitals":   {Style: "Currency"},
+			"other currency":      {Currency: "THB"},
+			"short currency":      {Currency: "US"},
+			"long currency":       {Currency: "USDD"},
+			"look-alike currency": {Currency: "U\u017fD"}, // Unicode folds the long s to S
+			"unit":                {Unit: "meter"},
+			"unknown unit":        {Unit: "x"},
+		} {
+			got, err := FormatCurrency(dec(t, "1"), "USD", "en-US", options)
+			if got != "" || !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("%s: got %q, %v, want ErrInvalidArgValue", name, got, err)
+			}
+		}
+	})
+	t.Run("Given options that repeat the arguments, When money is formatted, Then they are accepted", func(t *testing.T) {
+		for _, options := range []Options{{}, {Style: "currency"}, {Currency: "USD"}, {Currency: "Usd"}, {Style: "currency", Currency: "usd"}} {
+			got, err := FormatCurrency(dec(t, "-1"), "uSd", "en-US", options)
+			want(t, got, err, "-$1.00")
+		}
+	})
 }
