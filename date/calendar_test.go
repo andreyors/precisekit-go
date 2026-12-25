@@ -2,6 +2,7 @@ package date
 
 import (
 	"errors"
+	"math"
 	"slices"
 	"strconv"
 	"testing"
@@ -129,6 +130,27 @@ func TestBusinessDays(t *testing.T) {
 		for _, c := range []Calendar{{Weekend: week}, {Weekend: []time.Weekday{7}}, {Weekend: []time.Weekday{-1}}} {
 			if _, err := c.IsBusinessDay("2026-01-01"); !errors.Is(err, errs.ErrInvalidArgValue) {
 				t.Errorf("%v: error = %v", c, err)
+			}
+		}
+	})
+	t.Run("given the ends of int32, when a date is moved by that much, then it is out of range", func(t *testing.T) {
+		// Where int is 32 bits, the most negative amount cannot be negated.
+		c := Calendar{}
+		for name, move := range map[string]func(string, int) (string, error){
+			"AddBusinessDays":   c.AddBusinessDays,
+			"AddCalendarDays":   AddCalendarDays,
+			"SubCalendarDays":   SubCalendarDays,
+			"AddCalendarMonths": AddCalendarMonths,
+			"SubCalendarMonths": SubCalendarMonths,
+			"AddCalendarYears":  AddCalendarYears,
+			"SubCalendarYears":  SubCalendarYears,
+		} {
+			for _, date := range []string{"1969-01-07", "2026-01-07"} {
+				for _, amount := range []int{math.MinInt32, math.MinInt32 + 1, math.MaxInt32} {
+					if got, err := move(date, amount); !errors.Is(err, errs.ErrOutOfRange) {
+						t.Errorf("%s(%s, %d) = %q, %v", name, date, amount, got, err)
+					}
+				}
 			}
 		}
 	})
