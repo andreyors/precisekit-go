@@ -38,6 +38,10 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	if name == "" {
 		name = "en-US"
 	}
+	found, err := localeData(name)
+	if err != nil {
+		return "", err
+	}
 	if name, err = resolve(name); err != nil {
 		return "", err
 	}
@@ -64,7 +68,7 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	if !math.Signbit(count) {
 		variant += 2
 	}
-	f := &numberFormat{locale: name, Options: Options{UseGrouping: "auto"}}
+	f := &numberFormat{data: &found.Numbers, Options: Options{UseGrouping: "auto"}}
 	text := f.write(rounded{whole: strconv.FormatFloat(math.Abs(count), 'f', 0, 64)})
 	return strings.Replace(data.Relative[name][unit][variant], "#", text, 1), nil
 }
