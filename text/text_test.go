@@ -3,6 +3,7 @@ package text
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -19,6 +20,10 @@ func decode(t *testing.T, args []json.RawMessage, into ...any) {
 		}
 	}
 }
+
+// clampInt turns a recorded length that no 32-bit int holds into the largest int, which is as
+// much longer than any string.
+func clampInt(n int64) int { return int(min(max(n, math.MinInt), math.MaxInt)) }
 
 // inputs is how many strings the recorder passes to each function.
 const inputs = 565
@@ -57,18 +62,18 @@ func TestLengthLimitedParity(t *testing.T) {
 	t.Run("given the recorded strings, when shortened, then the results agree", func(t *testing.T) {
 		paritytest.Run(t, recording, "shortenString", inputs+5, func(args []json.RawMessage) (any, error, bool) {
 			var text, separator string
-			var start, end int
+			var start, end int64
 			decode(t, args, &text, &start, &end, &separator)
-			got, err := Shorten(text, start, end, separator)
+			got, err := Shorten(text, clampInt(start), clampInt(end), separator)
 			return got, err, true
 		})
 	})
 	t.Run("given the recorded strings, when masked, then the results agree", func(t *testing.T) {
 		paritytest.Run(t, recording, "maskString", inputs+5, func(args []json.RawMessage) (any, error, bool) {
 			var text, mask string
-			var start, end int
+			var start, end int64
 			decode(t, args, &text, &start, &end, &mask)
-			got, err := Mask(text, start, end, mask)
+			got, err := Mask(text, clampInt(start), clampInt(end), mask)
 			return got, err, true
 		})
 	})

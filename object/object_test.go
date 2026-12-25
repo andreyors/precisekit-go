@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/jsdata"
@@ -879,20 +880,21 @@ func TestEqualWorkUnits(t *testing.T) {
 	long := strings.Repeat("a", 640)
 	type text struct{ S string }
 	type index struct{ M map[string]int }
+	const word = int(unsafe.Sizeof(uintptr(0))) // copied values cost their size
 	for name, c := range map[string]struct {
 		make  func() any
 		units int
 	}{
 		"numbers in a typed list":   {func() any { return []int{1, 2} }, 67},
-		"text in a typed list":      {func() any { return []string{strings.Clone(long)} }, 108},
+		"text in a typed list":      {func() any { return []string{strings.Clone(long)} }, 92 + 2*word},
 		"a pattern":                 {func() any { return regexp.MustCompile(long) }, 11},
-		"a long key in a typed map": {func() any { return map[string]int{long: 1} }, 164},
-		"a number key":              {func() any { return map[int]int{1: 1} }, 146},
-		"a long key of any type":    {func() any { return map[any]int{long: 1} }, 164},
+		"a long key in a typed map": {func() any { return map[string]int{long: 1} }, 140 + 3*word},
+		"a number key":              {func() any { return map[int]int{1: 1} }, 130 + 2*word},
+		"a long key of any type":    {func() any { return map[any]int{long: 1} }, 140 + 3*word},
 		"a pointer to text":         {func() any { return &text{strings.Clone(long)} }, 142},
-		"a map in a struct":         {func() any { return index{map[string]int{long: 1}} }, 230},
-		"text in an array key":      {func() any { return map[[2]string]int{{long, long}: 1} }, 192},
-		"text in a struct key":      {func() any { return map[struct{ A, B string }]int{{long, long}: 1} }, 192},
+		"a map in a struct":         {func() any { return index{map[string]int{long: 1}} }, 206 + 3*word},
+		"text in an array key":      {func() any { return map[[2]string]int{{long, long}: 1} }, 152 + 5*word},
+		"text in a struct key":      {func() any { return map[struct{ A, B string }]int{{long, long}: 1} }, 152 + 5*word},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a, b := c.make(), c.make()

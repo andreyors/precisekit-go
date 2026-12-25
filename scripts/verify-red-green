@@ -59,7 +59,10 @@ for commit in $commits; do
 		((${#pending[@]})) || continue
 		export_commit "$commit"
 		green=""
-		gotest >/dev/null || green="tests fail"
+		if ! out=$(gotest); then
+			green="tests fail"
+			printf 'green step %s:\n%s\n' "${commit:0:12}" "$out"
+		fi
 		for test in "${pending[@]}"; do
 			why=$(red "$test")
 			pair="${test:0:12} -> ${commit:0:12}"

@@ -279,7 +279,8 @@ func (c Calendar) AddBusinessDays(date string, amount int) (string, error) {
 		}
 		return r.count(start-distance, start)
 	}
-	if count(available) < target {
+	// Where int is 32 bits, negating math.MinInt32 leaves it negative.
+	if target < 0 || count(available) < target {
 		return "", errCalendarRange
 	}
 	low, high := 1, available

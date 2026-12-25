@@ -307,7 +307,10 @@ func runLongTimerRule[S any](t *testing.T, fn string, want int, asked func(S) ti
 }
 
 func TestWaitParity(t *testing.T) {
-	type spec struct{ Us, AbortAt int }
+	type spec struct {
+		Us      int64
+		AbortAt int
+	}
 	asked := func(s spec) time.Duration { return time.Duration(s.Us) * time.Microsecond }
 	runLongTimerRule(t, "wait", 59, asked, func(tr *tracetest.Trace, s spec) {
 		ctx := tr.Context(s.AbortAt)
@@ -323,8 +326,9 @@ func TestWaitParity(t *testing.T) {
 
 func TestTimeoutParity(t *testing.T) {
 	type spec struct {
-		Ms, Us, AbortAt int
-		OK              bool
+		Ms, Us  int64
+		AbortAt int
+		OK      bool
 	}
 	asked := func(s spec) time.Duration { return time.Duration(s.Ms) * ms }
 	runLongTimerRule(t, "timeout", 199, asked, func(tr *tracetest.Trace, s spec) {
