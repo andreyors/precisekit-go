@@ -114,9 +114,20 @@ func (d Decimal) Round(places int, mode RoundingMode) (Decimal, error) {
 	if err := checkMode(mode); err != nil {
 		return Decimal{}, err
 	}
+	r, dropped := d.dropPlaces(places, mode)
+	if !dropped {
+		return d, nil
+	}
+	return settle(r.neg, r.magnitude(), r.exp)
+}
+
+// dropPlaces rounds d to places digits after the point for a valid mode, without applying
+// the magnitude limit: the carry may pass it. It reports false, and returns d, when there is
+// no digit to drop.
+func (d Decimal) dropPlaces(places int, mode RoundingMode) (Decimal, bool) {
 	drop := -places - d.exp
 	if d.IsZero() || drop <= 0 {
-		return d, nil
+		return d, false
 	}
 	kept := new(big.Int)
 	half, exact := -1, false
@@ -131,5 +142,5 @@ func (d Decimal) Round(places int, mode RoundingMode) (Decimal, error) {
 	if !exact && mode.roundsAway(d.neg, half, kept.Bit(0) == 1) {
 		kept.Add(kept, big.NewInt(1))
 	}
-	return settle(d.neg, kept, d.exp+drop)
+	return Decimal{coef: kept, exp: d.exp + drop, neg: d.neg}, true
 }
