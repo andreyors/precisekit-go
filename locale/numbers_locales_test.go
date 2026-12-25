@@ -31,6 +31,7 @@ var localeNumbers = []struct {
 	{"narrow percent unit", "blo", "1234567", Options{Style: "unit", Unit: "percent", UnitDisplay: "narrow"}, "%\u00a01\u00a023\u00a045\u00a067"},
 	{"short percent per unit", "te", "1234567", Options{Style: "unit", Unit: "percent-per-hour"}, "1,234,567%"},
 	{"compact percent per unit", "en-US", "5", Options{Style: "unit", Unit: "percent-per-hour", Notation: "compact"}, "5%/h"},
+	{"plus sign before a Basque percent unit", "eu", "102", Options{Style: "unit", Unit: "percent", SignDisplay: "always"}, "+%\u00a0102"},
 }
 
 var compactLong = Options{Notation: "compact", CompactDisplay: "long", MaximumFractionDigits: new(1)}

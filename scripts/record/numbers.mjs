@@ -44,6 +44,8 @@ for (const unitDisplay of ["short", "narrow", "long"]) {
   compact("5", { style: "unit", unit: "percent-per-hour", unitDisplay });
   compact("-1234567", { style: "unit", unit: "percent-per-meter", unitDisplay });
 }
+// Zero, the first number of its category, has no plus sign to stand for the others.
+format("102", { style: "unit", unit: "percent", signDisplay: "always" });
 for (const v of ["123456", "-0.000123", "1"]) format(v, { notation: "scientific" });
 format("1234567", { notation: "engineering" });
 for (const v of ["0", "1", "2", "3", "5", "11", "21", "101", "1.5", "1000000"]) format(v, { style: "unit", unit: "day", unitDisplay: "long" });
