@@ -427,9 +427,9 @@ are not machine-checked.
 | `stream/batch.go:44:45` | `\|\|` → `&&` | the consumer has already stopped, so no further element is used |
 | `stream/map.go:126:67` | `1` → `2` | capacity or size hint |
 | `stream/map.go:159:25` | `1` → `2` | -1 and -2 are the same "unknown" sentinel |
-| `text/case.go:22:33` | `1` → `2` | the pieces left join to the same string |
-| `text/case.go:26:16` | `0` → `1` | the pieces left join to the same string |
-| `text/case.go:51:16` | `>` → `>=` | the pieces left join to the same string |
+| `text/case.go:28:35` | `1` → `2` | the pieces left join to the same string |
+| `text/case.go:32:16` | `0` → `1` | the pieces left join to the same string |
+| `text/case.go:57:16` | `>` → `>=` | the pieces left join to the same string |
 | `text/clean.go:30:19` | `0x1dff` → `7680` | the input is decomposed first, so U+1E00 never appears |
 | `text/clean.go:47:12` | `1` → `2` | only the sign of a comparator is used |
 | `text/grapheme.go:60:17` | `>=` → `>` | both branches return the same text at the boundary |
