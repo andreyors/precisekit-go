@@ -68,7 +68,7 @@ func Example_locale() {
 	text, err := locale.FormatCurrency(amount, "USD", "en-US", locale.Options{})
 	fmt.Println(text, err)
 
-	_, err = locale.ParseNumber("1,5", "de-DE")
+	_, err = locale.ParseNumber("1,5", "xx-XX")
 	fmt.Println(errors.Is(err, errs.ErrInvalidArgValue))
 	// Output:
 	// $1,234,567.50 <nil>

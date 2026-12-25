@@ -33,7 +33,7 @@ func TestParse(t *testing.T) {
 	t.Run("Given bad arguments, When parsed, Then the matching error is returned", func(t *testing.T) {
 		_, err := ParseNumber("1", "")
 		wantErr(t, err, errs.ErrInvalidArgType)
-		_, err = ParseNumber("1", "de-DE")
+		_, err = ParseNumber("1", "xx-XX")
 		wantErr(t, err, errs.ErrInvalidArgValue)
 		_, err = ParseCurrency("1", "en-US", CurrencyInput{Currency: "XYZ"})
 		wantErr(t, err, errs.ErrOutOfRange)

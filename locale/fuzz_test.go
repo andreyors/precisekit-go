@@ -44,7 +44,7 @@ func FuzzParseFormattedNumber(f *testing.F) {
 	seedNumbers(func(m []byte, p uint, n bool, c uint) { f.Add(m, p, n, c) })
 	reached := fuzztest.RequireKinds(f, "negative", "zero", "negative zero", "fraction", "grouped", "en-US", "vi-VN", "th-TH")
 	f.Fuzz(func(t *testing.T, magnitude []byte, places uint, negative bool, choice uint) {
-		value, tag := anyDecimal(magnitude, places, negative), choose(Supported(), choice)
+		value, tag := anyDecimal(magnitude, places, negative), choose(tabled, choice)
 		reached(tag)
 		if value.Signbit() {
 			reached("negative")
@@ -84,7 +84,7 @@ func FuzzParseFormattedCurrency(f *testing.F) {
 	f.Add([]byte{1}, uint(0), false, uint(0), uint(10)) // XYZ
 	reached := fuzztest.RequireKinds(f, "symbol", "code", "narrowSymbol", "accounting", "standard", "negative", "custom", "legal tender")
 	f.Fuzz(func(t *testing.T, magnitude []byte, places uint, negative bool, choice, currency uint) {
-		value, tag := anyDecimal(magnitude, places, negative), choose(Supported(), choice)
+		value, tag := anyDecimal(magnitude, places, negative), choose(tabled, choice)
 		input := CurrencyInput{
 			Currency:    choose(codes, currency),
 			Display:     choose([]string{"symbol", "code", "narrowSymbol"}, choice/3),
@@ -126,7 +126,7 @@ func FuzzParseAcceptsOnlyWhatIsWritten(f *testing.F) {
 	}
 	reached := fuzztest.RequireKinds(f, "accepted", "rejected", "accepted grouped")
 	f.Fuzz(func(t *testing.T, text string, choice uint) {
-		tag := choose(Supported(), choice)
+		tag := choose(tabled, choice)
 		group := ","
 		point := "."
 		if tag == "vi-VN" {
@@ -301,7 +301,7 @@ func FuzzDate(f *testing.F) {
 		const from, to = 100_000_000_000, 253_000_000_000_000
 		millis = from + (millis%(to-from)+(to-from))%(to-from)
 		at, zone := time.UnixMilli(millis), choose(zones, choice)
-		options := DateOptions{Locale: choose(Supported(), choice/8), TimeZone: zone}
+		options := DateOptions{Locale: choose(tabled, choice/8), TimeZone: zone}
 		text, err := FormatDate(at, "yyyy-MM-dd'T'HH:mm:ss.SSSxxx", options)
 		if err != nil {
 			t.Fatal(err)
@@ -348,7 +348,7 @@ func FuzzRelativeTime(f *testing.F) {
 	f.Fuzz(func(t *testing.T, diff, now int64, choice uint) {
 		diff %= 4_000_000_000_000_000
 		now %= 4_000_000_000_000_000
-		options := RelativeOptions{Locale: choose(Supported(), choice), Numeric: "always"}
+		options := RelativeOptions{Locale: choose(tabled, choice), Numeric: "always"}
 		text := func(diff, now int64) string {
 			got, err := FormatRelativeTime(time.UnixMilli(now+diff), time.UnixMilli(now), options)
 			if err != nil {
@@ -400,7 +400,7 @@ func FuzzOptions(f *testing.F) {
 		if digits >= 0 {
 			options.MinimumSignificantDigits = &digits
 		}
-		text, err := FormatNumber(anyDecimal(magnitude, places, places%2 == 0), choose(Supported(), places), options)
+		text, err := FormatNumber(anyDecimal(magnitude, places, places%2 == 0), choose(tabled, places), options)
 		if err == nil {
 			reached("text")
 			if text == "" {
