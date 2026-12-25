@@ -114,8 +114,8 @@ then `numeric.Sum`).
   exact timing ties.
 - `date` was recorded in nine host zones only. Go reads the zone database of the operating
   system at run time; the zone name table comes from Go 1.27.5's tz 2026c.
-- Zone names are sampled every 15 days, and a few `longGeneric` names around clock changes
-  lack their suffix ([locale](locale.md)).
+- Zone names are sampled every 15 days, and a few old generic names around clock changes
+  lose or gain their suffix ([locale](locale.md)).
 - Word segmentation and URL parsing have no full proof of agreement with ICU and Node.
 - Some mutants survive every test; [the list](../../internal/tools/mutate/survivors.md) gives
   each with the reason, from reading the code, that no test can tell it from the original.

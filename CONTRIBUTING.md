@@ -40,7 +40,8 @@ for tests, and `node tags.mjs` lists the tags.
 A released binary downloads `localedata` at the git tag `dataTag` of
 `locale/internal/store/source.go`. **Push that tag, on the commit that holds the data, before
 you release the module**: without it every download fails. A pushed tag never moves. When the
-data changes, give `dataTag` a new name.
+data changes, give `dataTag` a new name; CI fails when the data differs from that of a pushed
+`dataTag`.
 
 ## Mutation testing
 

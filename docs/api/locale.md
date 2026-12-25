@@ -38,7 +38,9 @@ if err := locale.Load(ctx, "fr-FR", "ja-JP"); errors.Is(err, locale.ErrDataUnava
 `SetSource` replaces the download, and the cache with it. A source gets the name of a file in
 the [`localedata`](../../localedata) directory, which several locales may share; its bytes are
 checked like downloaded ones, so take them from the tag of your version. `SetSource(nil)`
-restores the download. To stay off the network, copy the directory and read from it:
+restores the download. To stay off the network, copy the data files, `*.json.gz`, into a
+`localedata` directory of your program and embed them. Leave the directory's `go.mod` behind:
+`go:embed` refuses the files of another module.
 
 ```go
 //go:embed localedata/*.json.gz
@@ -50,6 +52,10 @@ locale.SetSource(func(_ context.Context, name string) ([]byte, error) {
 ```
 
 A source that only returns an error keeps the package to the built-in locales.
+
+Data once read stays in memory until the next `SetSource`: all 950 locales together take about
+260 MiB. A server that takes tags from its users can grow to that, so check them against a list
+of your own if that is too much.
 
 ## Number formats
 
@@ -194,9 +200,14 @@ Outside those samples random cross-checks found differences:
 - Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later
   year reads as the year of 2101 to 2128 with the same calendar. Offsets come from Go's database.
 - The bounds of zone names are those that a few probe locales show. In a run over random instants
-  of every language tag, 72 of 570,000 read another name than Intl: a name that lasted less than
-  15 days, or a generic name around a clock change that a zone and the reference zone of the
-  region make days apart, where the city or country suffix is lost or added.
+  of every language tag, 3 of 570,000 read another name than Intl.
+- In all four styles of every locale and zone on 17 January and 17 July of 2026 and 2027, none of
+  6,353,600 names differs. On the 17th of January, April, July and October of 1972 to 2036, 175
+  of 55,787,952 differ: `America/Coyhaique` on 7 April 2024, where a name lasting less than the
+  sampling shows loses its city or country suffix, and generic names of `Asia/Gaza`,
+  `Asia/Hebron`, `Europe/Moscow`, `Europe/Samara` and `Europe/Simferopol` between 1990 and 1997
+  in `ar`, `el` and `fi`, where a zone and the reference zone of a region change clocks apart and
+  the suffix is lost or added.
 - Every language tag, and every region that writes dates differently, has a few recorded dates,
   relative times and zone names (`locale/testdata/parity/dates.jsonl.gz`), taken between 1975 and 2037
   for zones, years 1 to 3500 for calendars and counts up to 100,000.
