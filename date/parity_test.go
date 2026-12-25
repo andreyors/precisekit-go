@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +32,31 @@ func unmarshal[T any](t *testing.T, raw json.RawMessage) (v T) {
 		t.Fatal(err)
 	}
 	return v
+}
+
+// amountArg reads a recorded amount. Where int is 32 bits, an amount no int holds becomes the
+// end of int, which leaves the range just the same.
+func amountArg(t *testing.T, raw json.RawMessage) int {
+	return int(min(max(unmarshal[int64](t, raw), math.MinInt), math.MaxInt))
+}
+
+// unsafeAmounts counts the calls of each function whose amount is no safe integer. Where int is
+// 32 bits no value of it stands for such an amount, so they are left out there.
+var unsafeAmounts = map[string]int{
+	"addCalendarDays": 95, "subCalendarDays": 114, "addCalendarMonths": 107, "subCalendarMonths": 109,
+	"addCalendarYears": 105, "subCalendarYears": 112, "addBusinessDays": 101,
+}
+
+func safeAmounts(t *testing.T, fn string, want int, call paritytest.Call) (int, paritytest.Call) {
+	if strconv.IntSize > 32 {
+		return want, call
+	}
+	return want - unsafeAmounts[fn], func(a []json.RawMessage) (any, error, bool) {
+		if n := unmarshal[int64](t, a[1]); n > 1<<53-1 || n < -(1<<53-1) {
+			return nil, nil, false
+		}
+		return call(a)
+	}
 }
 
 func calendarArg(t *testing.T, raw json.RawMessage) Calendar {
@@ -59,11 +86,11 @@ func TestCalendarParity(t *testing.T) {
 		"addCalendarMonths": AddCalendarMonths, "subCalendarMonths": SubCalendarMonths,
 		"addCalendarYears": AddCalendarYears, "subCalendarYears": SubCalendarYears,
 	} {
-		paritytest.Run(t, recording, name, 700, unreadable(t, name, refused[name], func(a []json.RawMessage) (any, error, bool) {
-			amount := unmarshal[int](t, a[1])
-			got, err := fn(text(t, a[0]), amount)
+		want, call := safeAmounts(t, name, 700, unreadable(t, name, refused[name], func(a []json.RawMessage) (any, error, bool) {
+			got, err := fn(text(t, a[0]), amountArg(t, a[1]))
 			return got, err, true
 		}))
+		paritytest.Run(t, recording, name, want, call)
 	}
 }
 
@@ -72,10 +99,11 @@ func TestBusinessParity(t *testing.T) {
 		got, err := calendarArg(t, a[1]).IsBusinessDay(text(t, a[0]))
 		return got, err, true
 	}))
-	paritytest.Run(t, recording, "addBusinessDays", 725, unreadable(t, "addBusinessDays", 57, func(a []json.RawMessage) (any, error, bool) {
-		got, err := calendarArg(t, a[2]).AddBusinessDays(text(t, a[0]), unmarshal[int](t, a[1]))
+	want, add := safeAmounts(t, "addBusinessDays", 725, unreadable(t, "addBusinessDays", 57, func(a []json.RawMessage) (any, error, bool) {
+		got, err := calendarArg(t, a[2]).AddBusinessDays(text(t, a[0]), amountArg(t, a[1]))
 		return got, err, true
 	}))
+	paritytest.Run(t, recording, "addBusinessDays", want, add)
 	paritytest.Run(t, recording, "nextBusinessDay", 700, unreadable(t, "nextBusinessDay", 52, func(a []json.RawMessage) (any, error, bool) {
 		got, err := calendarArg(t, a[1]).NextBusinessDay(text(t, a[0]))
 		return got, err, true

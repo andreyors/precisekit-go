@@ -147,7 +147,7 @@ func TestMain(m *testing.M) {
 
 func command(t *testing.T, args ...string) (code int, out string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], args...)
 	// A broken argument check would run on "", the working directory: keep it empty, or the

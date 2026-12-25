@@ -266,12 +266,12 @@ func randomIntCall(args []json.RawMessage) (any, error, bool) {
 		}
 		return numarg.Digest(got), nil, true
 	}
-	low, ok1 := paritytest.IntArg(args[0])
-	high, ok2 := paritytest.IntArg(args[1])
+	low, ok1 := paritytest.Int64Arg(args[0])
+	high, ok2 := paritytest.Int64Arg(args[1])
 	if !ok1 || !ok2 {
 		return nil, nil, false
 	}
-	got, err := RandomInt(int64(low), int64(high), source)
+	got, err := RandomInt(low, high, source)
 	return got, err, true
 }
 
@@ -292,9 +292,9 @@ func underflows(args []json.RawMessage) bool {
 
 // overwide reports number bounds that hold 2^53+1 integers.
 func overwide(args []json.RawMessage) bool {
-	low, ok1 := paritytest.IntArg(args[0])
-	high, ok2 := paritytest.IntArg(args[1])
-	return ok1 && ok2 && int64(high)-int64(low) == maxSpan
+	low, ok1 := paritytest.Int64Arg(args[0])
+	high, ok2 := paritytest.Int64Arg(args[1])
+	return ok1 && ok2 && high-low == maxSpan
 }
 
 // hugeReciprocal reports a negative power just past 1e300000 of a base below 1, which the

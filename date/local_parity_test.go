@@ -50,7 +50,7 @@ func TestShiftParity(t *testing.T) {
 		"addMonths": {AddMonths, 638}, "subMonths": {SubMonths, 638}, "addYears": {AddYears, 638}, "subYears": {SubYears, 638},
 	} {
 		replay(t, name, c.want, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
-			return result(c.fn(millis(t, a[0], loc), unmarshal[int](t, a[1])))
+			return result(c.fn(millis(t, a[0], loc), amountArg(t, a[1])))
 		})
 	}
 }

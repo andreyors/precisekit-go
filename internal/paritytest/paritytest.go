@@ -252,13 +252,20 @@ func NumberArg(raw json.RawMessage) (float64, bool) {
 	return f, ok && err == nil
 }
 
-// IntArg reads a number argument that a Go int holds exactly.
-func IntArg(raw json.RawMessage) (int, bool) {
+// Int64Arg reads a number argument that a Go int holds exactly.
+func Int64Arg(raw json.RawMessage) (int64, bool) {
 	f, ok := NumberArg(raw)
 	if !ok || f != math.Trunc(f) || math.Abs(f) > 1<<53 {
 		return 0, false
 	}
-	return int(f), true
+	return int64(f), true
+}
+
+// IntArg is Int64Arg as an int. A value no 32-bit int holds becomes the end of int, which the
+// functions taking it refuse just the same.
+func IntArg(raw json.RawMessage) (int, bool) {
+	n, ok := Int64Arg(raw)
+	return int(min(max(n, math.MinInt), math.MaxInt)), ok
 }
 
 // StringArg reads a string argument.
