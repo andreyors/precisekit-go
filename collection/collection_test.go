@@ -400,3 +400,11 @@ func TestLookupsDoNotStore(t *testing.T) {
 		}
 	})
 }
+
+func TestPartitionPredicate(t *testing.T) {
+	t.Run("given Partition, when its predicate is read, then it takes the item only", func(t *testing.T) {
+		if got := reflect.TypeOf(Partition[int]).In(1).NumIn(); got != 1 {
+			t.Errorf("the predicate takes %d arguments, want 1", got)
+		}
+	})
+}
