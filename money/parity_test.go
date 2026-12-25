@@ -137,10 +137,20 @@ func places(o money.Options) int {
 	return len(units.String()) - 1
 }
 
+// fixed writes an amount as the original did, with exactly digits decimals. One with more
+// decimals is not an amount of the currency: it is written in full, so that it matches
+// nothing instead of being rounded into place.
+func fixed(d decimal.Decimal, digits int) string {
+	if d.DecimalPlaces() > digits {
+		return fmt.Sprintf("more than %d decimals: %v", digits, d)
+	}
+	return d.StringFixed(digits)
+}
+
 // plain turns a result into what the recording holds: amounts as the original wrote them,
 // with exactly digits decimals.
 func plain(v any, digits int) any {
-	amount := func(d decimal.Decimal) any { return numarg.Digest(d.StringFixed(digits)) }
+	amount := func(d decimal.Decimal) any { return numarg.Digest(fixed(d, digits)) }
 	switch v := v.(type) {
 	case decimal.Decimal:
 		return amount(v)
@@ -167,7 +177,7 @@ func plain(v any, digits int) any {
 }
 
 func schedule(rows []money.Installment, digits int) any {
-	written := func(d decimal.Decimal) string { return d.StringFixed(digits) }
+	written := func(d decimal.Decimal) string { return fixed(d, digits) }
 	if len(rows) > 24 {
 		var all strings.Builder
 		for _, r := range rows {
@@ -530,7 +540,7 @@ func amortize(t *testing.T) paritytest.Call {
 		if rate.Sign() <= 0 || got.Principal.Sign() <= 0 {
 			return written(o)(result(got, nil))
 		}
-		digest, err := json.Marshal(numarg.Digest(got.MonthlyPayment.StringFixed(places(o))))
+		digest, err := json.Marshal(numarg.Digest(fixed(got.MonthlyPayment, places(o))))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -545,8 +555,8 @@ func amortize(t *testing.T) paritytest.Call {
 		}
 		months, _ := paritytest.IntArg(args[2])
 		digits := places(o)
-		want := exactPayment(t, got.Principal.StringFixed(digits), rate, months, digits, mode)
-		payment := got.MonthlyPayment.StringFixed(digits)
+		want := exactPayment(t, fixed(got.Principal, digits), rate, months, digits, mode)
+		payment := fixed(got.MonthlyPayment, digits)
 		// Go works to 60 significant digits, so a longer payment agrees in its first 55.
 		same := len(payment) == len(want) && payment[:min(55, len(want))] == want[:min(55, len(want))]
 		if !same && tiny {

@@ -75,12 +75,11 @@ func (d Decimal) String() string {
 
 // StringFixed writes d with exactly places digits after the point, rounding half to even, as
 // money amounts are written: 19.9 is "19.90". places is held between 0 and [MaxExponent].
+// A value that rounding carries past the magnitude limit is written all the same, where
+// [Decimal.Round] reports errs.ErrOverflow.
 func (d Decimal) StringFixed(places int) string {
 	places = min(max(places, 0), MaxExponent)
-	rounded, err := d.Round(places, HalfEven)
-	if err != nil {
-		panic(err) // unreachable: places and mode are valid, and dropping digits cannot overflow
-	}
+	rounded, _ := d.dropPlaces(places, HalfEven)
 	whole, fraction, _ := strings.Cut(rounded.String(), ".")
 	if places == 0 {
 		return whole

@@ -15,11 +15,11 @@ func shown(t *testing.T, v any, digits int) string {
 	t.Helper()
 	switch v := v.(type) {
 	case decimal.Decimal:
-		return v.StringFixed(digits)
+		return fixed(v, digits)
 	case []decimal.Decimal:
 		out := make([]string, len(v))
 		for i, d := range v {
-			out[i] = d.StringFixed(digits)
+			out[i] = fixed(d, digits)
 		}
 		return strings.Join(out, " ")
 	}

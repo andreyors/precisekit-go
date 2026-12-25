@@ -93,7 +93,7 @@ reads (600,100 bytes); it is written but not read back.
 | `cmp`; `eq`, `gt`, `gte`, `lt`, `lte` | ported: `Cmp`; replaced: compare its result |
 | `toDecimalPlaces`; `floor`, `ceil` | ported: `Round`; replaced: `Round(0, Floor)`, `Round(0, Ceil)` |
 | `e`, `decimalPlaces`, `isZero`, `isNeg`, `isInteger`, `abs`, `negated` | ported: `Exponent`, `DecimalPlaces`, `IsZero`, `Signbit`, `IsInteger`, `Abs`, `Neg` |
-| `toBigInt`, `toNumber`, `toFixed`, `toString` | ported: `BigInt`, `Float64`, `String` (`toFixed` and `toString` are one) |
+| `toBigInt`, `toNumber`, `toFixed`, `toString` | ported: `BigInt`, `Float64`, `String` (`toFixed` and `toString` are one). `StringFixed` writes a set number of places, also for a value that rounding carries past `MaxExponent` |
 | `isFinite`, `nonFinite` | skipped: a `Decimal` is always finite; overflow is an error |
 | `from`, `trimmed`, `digits` | replaced: `New`; internal |
 | `MAX_EXPONENT`, `MAX_DECIMALS` | ported: `decimal.MaxExponent` |

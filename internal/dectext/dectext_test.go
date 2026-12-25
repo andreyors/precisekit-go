@@ -26,20 +26,36 @@ func TestSplit(t *testing.T) {
 			}
 		}
 	})
-	// The cap keeps the exponent, and ten times it, inside a 32-bit int.
-	t.Run("given an exponent around the cap, when split, then it stops at 100000000", func(t *testing.T) {
+	// The cap follows the length of the text: nothing shorter can bring such an exponent back.
+	t.Run("given an exponent around the cap, when split, then it stops a million past the length of the text", func(t *testing.T) {
 		for in, want := range map[string]int{
-			"1e99999999":                 99_999_999,
-			"1e100000000":                100_000_000,
-			"1e100000001":                100_000_000,
-			"1e-100000001":               -100_000_000,
-			"1e2147483648":               100_000_000,
-			"1e9999999999999999999999":   100_000_000,
-			"-1e-9999999999999999999999": -100_000_000,
+			"1e1000008":                  1_000_008,
+			"1e1000009":                  1_000_009,
+			"1e1000010":                  1_000_009,
+			"1e-1000011":                 -1_000_010,
+			"1e2147483648":               1_000_012,
+			"1e9999999999999999999999":   1_000_024,
+			"-1e-9999999999999999999999": -1_000_026,
 		} {
 			if _, _, _, exponent, ok := Split(in); !ok || exponent != want {
 				t.Errorf("Split(%q) exponent = %d %v; want %d", in, exponent, ok, want)
 			}
+		}
+	})
+	t.Run("given a fraction of over 100 million digits that an exponent cancels, when split, then the exponent is whole", func(t *testing.T) {
+		const zeros = 100_000_100
+		const tail = "1e100000101"
+		var text strings.Builder // one allocation
+		text.Grow(len("0.") + zeros + len(tail))
+		text.WriteString("0.")
+		block := strings.Repeat("0", 10_000)
+		for range zeros / len(block) {
+			text.WriteString(block)
+		}
+		text.WriteString(block[:zeros%len(block)])
+		text.WriteString(tail)
+		if _, _, fraction, exponent, ok := Split(text.String()); !ok || len(fraction) != zeros+1 || exponent != zeros+1 {
+			t.Errorf("Split = %d fraction digits, exponent %d, %v; want %d and %d", len(fraction), exponent, ok, zeros+1, zeros+1)
 		}
 	})
 	t.Run("given other text, when split, then it is refused", func(t *testing.T) {
