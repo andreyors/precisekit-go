@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -230,8 +231,8 @@ func namesNothing(a []json.RawMessage, _ string) bool {
 // zonePart finds what a text writes for its zone, after a time or from a stray Z, and
 // readZone is what ParseISO accepts there.
 var (
-	zonePart = regexp.MustCompile(`[T ][^Z+-]*([Z+-].*)$|(Z.*)$`)
-	readZone = regexp.MustCompile(`^(?:Z|[+-]\d{2}(?::?\d{2})?)$`)
+	zonePart = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`[T ][^Z+-]*([Z+-].*)$|(Z.*)$`) })
+	readZone = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^(?:Z|[+-]\d{2}(?::?\d{2})?)$`) })
 )
 
 // unreadZone reports a recorded text whose zone upstream takes for UTC without reading it.
@@ -240,8 +241,8 @@ func unreadZone(a []json.RawMessage, ok string) bool {
 	if strings.Contains(ok, "Invalid") || json.Unmarshal(a[1], &s) != nil {
 		return false
 	}
-	m := zonePart.FindStringSubmatch(s)
-	return m != nil && !readZone.MatchString(m[1]+m[2])
+	m := zonePart().FindStringSubmatch(s)
+	return m != nil && !readZone().MatchString(m[1]+m[2])
 }
 
 func TestParseISOParity(t *testing.T) {
