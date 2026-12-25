@@ -16,7 +16,7 @@ case. Every other tag is `errs.ErrInvalidArgValue`. Numbers go in and come out a
 | `formatNumber` | `FormatNumber` | |
 | `formatCompactNumber`, `CompactNumberOptions` | `FormatCompactNumber`, `Options` | |
 | `formatPercent`, `PercentFormatOptions` | `FormatPercent`, `Options` | |
-| `formatCurrency`, `CurrencyFormatOptions` | `FormatCurrency`, `Options` | |
+| `formatCurrency`, `CurrencyFormatOptions` | `FormatCurrency`, `Options` | contradictory options are refused, see below |
 | `formatUnit`, `UnitFormatOptions` | `FormatUnit`, `Options` | |
 | `formatBytes`, `BytesFormatOptions` | `FormatBytes`, `BytesOptions` | |
 | `parseBytes`, `ParseBytesOptions` | `ParseBytes`, `ParseBytesBig` | the `bigint` option is the second function |
@@ -48,8 +48,8 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
 
 | Upstream | Go | Notes |
 |---|---|---|
-| `formatDuration`, `DurationOptions` | `FormatDuration(ms, maxUnits)` | 0 keeps every unit |
-| `parseDuration` | `ParseDuration` | |
+| `formatDuration`, `DurationOptions` | `FormatDuration(d, maxUnits)` | takes a `time.Duration`; 0 keeps every unit |
+| `parseDuration` | `ParseDuration` | returns a `time.Duration` |
 | `isValidDate` | `IsValidDate` | takes a `time.Time`: true inside the range JavaScript can hold |
 | `formatDate`, `FormatDateOptions`, `TokenFormatOptions` | `FormatDate`, `DateOptions` | |
 | `formatRelativeTime`, `RelativeTimeOptions` | `FormatRelativeTime(t, now, RelativeOptions)` | |
@@ -78,6 +78,9 @@ text slice.
 - `FormatDate` with `th-TH` writes the Christian era beside the Gregorian year: `yyyy G` gives
   `2026 ค.ศ.`, where upstream prints `2026 พ.ศ.`.
 - `FormatDate` keeps line breaks of the pattern that are not inside quotes.
+- `FormatCurrency` returns `errs.ErrInvalidArgValue` for a `Style` other than `"currency"`, a
+  `Currency` other than the argument (letter case aside) or any `Unit`; upstream's types leave
+  these out. An empty value, or one that repeats the arguments, is accepted.
 - Numbers beyond a float64 are written in full; upstream prints `∞`, and `∞ QB` for bytes.
 
 ## Upstream behaviour ported as is
@@ -102,6 +105,10 @@ text slice.
 - Inputs are `time.Time`. No defaults from the host: `now` and the zone name are arguments, and
   an empty `DateOptions.TimeZone` means the Location of the time (upstream rejects `""`).
 - `FormatDuration` takes `maxUnits` 0 as "every unit"; upstream rejects 0.
+- Durations are `time.Duration`, not a number of milliseconds. As upstream, `FormatDuration`
+  drops fractions of a millisecond and `ParseDuration` rounds the sum half-up to a whole one
+  (`"0.4ms"` is 0, `"0.5ms"` is 1ms). Text beyond a `time.Duration` (about 292 years) is
+  `errs.ErrOutOfRange`; upstream reads up to 2^53-1 milliseconds.
 - The names and symbols are those of the recorded ICU and CLDR, not of the host.
 - Near the ends of the JavaScript date range (±8.64e15 ms) upstream `formatDate` prints `NaN`
   fields, such as the week of `-8640000000000000` or every field of `8640000000000000` in
@@ -112,12 +119,13 @@ text slice.
 - An ICU carry bug is not ported: `formatNumber` of `9999999999999999` with
   `roundingIncrement: 5` and no fraction digits prints `:0,000,000,000,000,000` upstream and
   `10,000,000,000,000,000` here.
-- `ParseDuration` takes time linear in the length of the text. The result is upstream's; the
-  cost is not.
+- `ParseDuration` takes time linear in the length of the text. The rounding is
+  upstream's; the cost is not.
 
 ## What parity and fuzzing did not cover
 
-- 292 recorded calls are outside the Go API (the input types above, and `maxUnits: 0`).
+- 352 recorded calls are outside the Go API (the input types above, `maxUnits: 0`, and
+  durations beyond a `time.Duration`).
 - Recordings sample the option space; they do not hold every combination of options, currency,
   unit and locale.
 - Zone names come from Node's tz 2026e data, sampled every 15 days from 1840 to 2128; a later

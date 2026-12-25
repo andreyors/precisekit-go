@@ -84,25 +84,25 @@ func TestDurationCost(t *testing.T) {
 		runtime.ReadMemStats(&before)
 		got, err := ParseDuration(text)
 		runtime.ReadMemStats(&after)
-		want(t, got, err, 2000)
+		want(t, got, err, 2*time.Second)
 		if used := after.TotalAlloc - before.TotalAlloc; used > 1500*uint64(len(text)) {
 			t.Fatalf("allocated %d bytes for %d bytes of text", used, len(text))
 		}
 	})
 	t.Run("Given more digits than a Decimal holds, When read, Then the value is kept exactly", func(t *testing.T) {
 		got, err := ParseDuration(strings.Repeat("0", 600200) + "1ms")
-		want(t, got, err, 1)
+		want(t, got, err, time.Millisecond)
 		got, err = ParseDuration("0." + strings.Repeat("0", 600200) + "1ms")
 		want(t, got, err, 0)
 		got, err = ParseDuration("0.4" + strings.Repeat("9", 600200) + "ms")
 		want(t, got, err, 0)
 		got, err = ParseDuration("0.4" + strings.Repeat("9", 200000) + "ms 0." + strings.Repeat("0", 200000) + "1ms")
-		want(t, got, err, 1)
+		want(t, got, err, time.Millisecond)
 		// Upstream reads a part below 1e-300000 as zero.
 		got, err = ParseDuration("0.4" + strings.Repeat("9", 600200) + "ms 0." + strings.Repeat("0", 600200) + "1ms")
 		want(t, got, err, 0)
 		_, err = ParseDuration("1" + strings.Repeat("0", 600200) + "ms")
-		wantErr(t, err, errs.ErrOverflow)
+		wantErr(t, err, errs.ErrOutOfRange)
 	})
 }
 
