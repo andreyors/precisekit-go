@@ -84,24 +84,51 @@ func nextYear(t *testing.T) func([]json.RawMessage, string) bool {
 	}
 }
 
+// carriedGap reports a recorded start of a period that upstream put after the midnight of its
+// date, keeping the first time of the given day, which began after a gap.
+func carriedGap(t *testing.T) func([]json.RawMessage, string) bool {
+	return func(a []json.RawMessage, ok string) bool {
+		var want struct {
+			Date time.Time `json:"$date"`
+		}
+		if json.Unmarshal([]byte(ok), &want) != nil {
+			return false
+		}
+		loc := zone(t, text(t, a[0]))
+		got, day := want.Date.In(loc), StartOfDay(millis(t, a[1], loc))
+		first := StartOfDay(got)
+		return got.After(first) && got.Hour() == day.Hour() && got.Minute() == day.Minute()
+	}
+}
+
 func TestBoundaryParity(t *testing.T) {
 	for name, fn := range map[string]func(time.Time) time.Time{
-		"startOfDay": StartOfDay, "startOfISOWeek": StartOfISOWeek, "endOfISOWeek": EndOfISOWeek,
-		"startOfMonth": StartOfMonth, "endOfMonth": EndOfMonth, "startOfYear": StartOfYear,
+		"startOfDay": StartOfDay, "endOfISOWeek": EndOfISOWeek, "endOfMonth": EndOfMonth,
 	} {
 		replay(t, name, 424, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
 			return result(fn(millis(t, a[0], loc)), nil)
 		})
 	}
-	for name, fn := range map[string]func(time.Time, time.Weekday) (time.Time, error){"startOfWeek": StartOfWeek, "endOfWeek": EndOfWeek} {
-		replay(t, name, 404, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
-			first := time.Sunday
-			if len(a) > 1 {
-				first = unmarshal[struct{ WeekStartsOn time.Weekday }](t, a[1]).WeekStartsOn
-			}
-			return result(fn(millis(t, a[0], loc), first))
-		})
+	for name, c := range map[string]struct {
+		fn      func(time.Time) time.Time
+		carried int
+	}{"startOfISOWeek": {StartOfISOWeek, 11}, "startOfMonth": {StartOfMonth, 8}, "startOfYear": {StartOfYear, 11}} {
+		paritytest.Run(t, recording, name, 424-c.carried, leftOut(t, "a start after the midnight of its date", name, c.carried, carriedGap(t),
+			func(a []json.RawMessage) (any, error, bool) {
+				return result(c.fn(millis(t, a[1], zone(t, text(t, a[0])))), nil)
+			}))
 	}
+	week := func(fn func(time.Time, time.Weekday) (time.Time, error)) paritytest.Call {
+		return func(a []json.RawMessage) (any, error, bool) {
+			first := time.Sunday
+			if len(a) > 2 {
+				first = unmarshal[struct{ WeekStartsOn time.Weekday }](t, a[2]).WeekStartsOn
+			}
+			return result(fn(millis(t, a[1], zone(t, text(t, a[0]))), first))
+		}
+	}
+	paritytest.Run(t, recording, "startOfWeek", 401, leftOut(t, "a start after the midnight of its date", "startOfWeek", 3, carriedGap(t), week(StartOfWeek)))
+	paritytest.Run(t, recording, "endOfWeek", 404, week(EndOfWeek))
 	paritytest.Run(t, recording, "endOfYear", 414, leftOut(t, "an end in the next year", "endOfYear", 10, nextYear(t),
 		func(a []json.RawMessage) (any, error, bool) {
 			return result(EndOfYear(millis(t, a[1], zone(t, text(t, a[0])))), nil)

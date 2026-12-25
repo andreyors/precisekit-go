@@ -144,39 +144,63 @@ func SubYears(t time.Time, amount int) (time.Time, error) {
 	return AddYears(t, -amount)
 }
 
-// StartOfDay returns 00:00:00.000 of the day of t.
-func StartOfDay(t time.Time) time.Time {
-	return atClock(t, 0, 0, 0, 0)
+// startOfDate returns the first instant of a calendar date in loc. A day past the end of a month
+// overflows into the next.
+func startOfDate(year int, month time.Month, day int, loc *time.Location) time.Time {
+	return resolve(time.Date(year, month, day, 0, 0, 0, 0, time.UTC), loc)
 }
 
-// EndOfDay returns 23:59:59.999 of the day of t, the second time where clocks show it twice.
-// Where clocks skip it, the day ends just before they jump.
-func EndOfDay(t time.Time) time.Time {
-	year, month, day := t.Date()
-	end := resolveLast(time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC), t.Location())
-	if end.Day() != day { // the gap reaches past midnight
+// endOfDate returns the last millisecond of a calendar date in loc, or of the day before it when
+// clocks skip the whole date.
+func endOfDate(year int, month time.Month, day int, loc *time.Location) time.Time {
+	wall := time.Date(year, month, day, 23, 59, 59, 999_000_000, time.UTC)
+	end := resolveLast(wall, loc)
+	if end.Day() != wall.Day() { // the gap reaches past midnight
 		jump, _ := end.ZoneBounds()
 		return jump.Add(-time.Millisecond)
 	}
 	return end
 }
 
+// StartOfDay returns 00:00:00.000 of the day of t.
+func StartOfDay(t time.Time) time.Time {
+	year, month, day := t.Date()
+	return startOfDate(year, month, day, t.Location())
+}
+
+// EndOfDay returns 23:59:59.999 of the day of t, the second time where clocks show it twice.
+// Where clocks skip it, the day ends just before they jump.
+func EndOfDay(t time.Time) time.Time {
+	year, month, day := t.Date()
+	return endOfDate(year, month, day, t.Location())
+}
+
+// daysIntoWeek counts the days from the latest first up to the day of t.
+func daysIntoWeek(t time.Time, first time.Weekday) (int, error) {
+	if first < time.Sunday || first > time.Saturday {
+		return 0, fmt.Errorf("date: first day of week %d is not from 0 through 6: %w", int(first), errs.ErrInvalidArgValue)
+	}
+	return (int(t.Weekday()-first) + 7) % 7, nil
+}
+
 // StartOfWeek returns the start of the week of t that begins on first.
 func StartOfWeek(t time.Time, first time.Weekday) (time.Time, error) {
-	if first < time.Sunday || first > time.Saturday {
-		return time.Time{}, fmt.Errorf("date: first day of week %d is not from 0 through 6: %w", int(first), errs.ErrInvalidArgValue)
+	into, err := daysIntoWeek(t, first)
+	if err != nil {
+		return time.Time{}, err
 	}
-	start := StartOfDay(t)
-	return shiftDays(start, -(int(start.Weekday()-first)+7)%7), nil
+	year, month, day := t.Date()
+	return startOfDate(year, month, day-into, t.Location()), nil
 }
 
 // EndOfWeek returns the end of the week of t that begins on first.
 func EndOfWeek(t time.Time, first time.Weekday) (time.Time, error) {
-	start, err := StartOfWeek(t, first)
+	into, err := daysIntoWeek(t, first)
 	if err != nil {
 		return time.Time{}, err
 	}
-	return EndOfDay(shiftDays(start, 6)), nil
+	year, month, day := t.Date()
+	return endOfDate(year, month, day-into+6, t.Location()), nil
 }
 
 // StartOfISOWeek returns the start of the week of t, Monday to Sunday.
@@ -193,28 +217,24 @@ func EndOfISOWeek(t time.Time) time.Time {
 
 // StartOfMonth returns the start of the first day of the month of t.
 func StartOfMonth(t time.Time) time.Time {
-	start := StartOfDay(t)
-	year, month, _ := start.Date()
-	return onDate(start, year, month, 1)
+	year, month, _ := t.Date()
+	return startOfDate(year, month, 1, t.Location())
 }
 
 // EndOfMonth returns the end of the last day of the month of t.
 func EndOfMonth(t time.Time) time.Time {
-	start := StartOfMonth(t)
-	year, month, _ := start.Date()
-	return EndOfDay(onDate(start, year, month+1, 0))
+	year, month, _ := t.Date()
+	return endOfDate(year, month+1, 0, t.Location())
 }
 
 // StartOfYear returns the start of 1 January of the year of t.
 func StartOfYear(t time.Time) time.Time {
-	start := StartOfDay(t)
-	return onDate(start, start.Year(), time.January, 1)
+	return startOfDate(t.Year(), time.January, 1, t.Location())
 }
 
 // EndOfYear returns the last millisecond of the year of t.
 func EndOfYear(t time.Time) time.Time {
-	start := StartOfYear(t)
-	return EndOfDay(onDate(start, start.Year(), time.December, 31))
+	return endOfDate(t.Year(), time.December, 31, t.Location())
 }
 
 // DaysInMonth returns the number of days in the month of t.

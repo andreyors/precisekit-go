@@ -126,3 +126,28 @@ func TestEndOfAPeriodBeforeAGapOverMidnight(t *testing.T) {
 	check("EndOfDay in Madrid", EndOfDay(time.Date(1975, 4, 12, 12, 0, 0, 0, zone(t, "Europe/Madrid"))), "1975-04-12T21:59:59.999Z")
 	check("EndOfYear", EndOfYear(time.Date(1985, 6, 1, 0, 0, 0, 0, zone(t, "Asia/Kathmandu"))), "1985-12-31T18:29:59.999Z")
 }
+
+// Havana skips 00:00 to 01:00 of 8 March 2026.
+func TestStartOfAPeriodFromADayThatStartsAfterAGap(t *testing.T) {
+	at := time.Date(2026, 3, 8, 12, 0, 0, 0, zone(t, "America/Havana"))
+	expect(t, StartOfMonth(at), "2026-03-01T05:00:00Z")
+	expect(t, StartOfYear(at), "2026-01-01T05:00:00Z")
+	week, err := StartOfWeek(at, time.Monday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, week, "2026-03-02T05:00:00Z")
+}
+
+// Kiritimati went from the end of 30 December 1994 to the start of 1 January 1995.
+func TestEndOfAPeriodWhoseLastDayWasSkipped(t *testing.T) {
+	at := time.Date(1994, 12, 30, 12, 0, 0, 0, zone(t, "Pacific/Kiritimati"))
+	const last = "1994-12-31T09:59:59.999Z"
+	expect(t, EndOfMonth(at), last)
+	expect(t, EndOfYear(at), last)
+	week, err := EndOfWeek(at, time.Sunday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, week, last)
+}
