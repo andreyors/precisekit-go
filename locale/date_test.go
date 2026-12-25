@@ -40,7 +40,7 @@ func TestFormatDate(t *testing.T) {
 			_, err := FormatDate(sample, pattern, DateOptions{})
 			wantErr(t, err, errs.ErrInvalidArgValue)
 		}
-		for _, options := range []DateOptions{{Locale: "de-DE"}, {TimeZone: "Mars/Base"}} {
+		for _, options := range []DateOptions{{Locale: "xx-XX"}, {TimeZone: "Mars/Base"}} {
 			_, err := FormatDate(sample, "yyyy", options)
 			wantErr(t, err, errs.ErrInvalidArgValue)
 		}
@@ -63,7 +63,7 @@ func TestFormatRelativeTime(t *testing.T) {
 		want(t, got, err, "0 seconds ago")
 	})
 	t.Run("Given a bad locale or style, When formatting, Then it is rejected", func(t *testing.T) {
-		for _, options := range []RelativeOptions{{Locale: "de-DE"}, {Numeric: "x"}} {
+		for _, options := range []RelativeOptions{{Locale: "xx-XX"}, {Numeric: "x"}} {
 			_, err := FormatRelativeTime(sample, sample, options)
 			wantErr(t, err, errs.ErrInvalidArgValue)
 		}
@@ -99,7 +99,7 @@ func TestZoneText(t *testing.T) {
 	t.Run("Given a bad zone, locale or style, When formatting, Then it is rejected", func(t *testing.T) {
 		_, err := TimeZoneName(sample, "Mars/Base", "en-US", "short")
 		wantErr(t, err, errs.ErrInvalidArgValue)
-		_, err = TimeZoneName(sample, "UTC", "de-DE", "short")
+		_, err = TimeZoneName(sample, "UTC", "xx-XX", "short")
 		wantErr(t, err, errs.ErrInvalidArgValue)
 		_, err = TimeZoneName(sample, "UTC", "en-US", "x")
 		wantErr(t, err, errs.ErrInvalidArgValue)
