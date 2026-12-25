@@ -158,8 +158,8 @@ func TestCompareParity(t *testing.T) {
 		"differenceInYears": DifferenceInYears,
 	} {
 		replay(t, name, 650, func(loc *time.Location, a []json.RawMessage) (any, error, bool) {
-			x, y := two(loc, a)
-			return fn(x, y), nil, true
+			later, earlier := two(loc, a)
+			return fn(earlier, later), nil, true // arguments swapped: upstream takes (later, earlier)
 		})
 	}
 	for name, fn := range map[string]func(a, b time.Time) bool{"isSameDay": IsSameDay, "isSameMonth": IsSameMonth, "isSameYear": IsSameYear} {

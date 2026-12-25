@@ -37,7 +37,7 @@ func FuzzCalendarDates(f *testing.F) {
 		} else {
 			reached("inside")
 			back, err := SubCalendarDays(to, int(days))
-			diff, err2 := DifferenceInCalendarDateDays(to, from)
+			diff, err2 := DifferenceInCalendarDateDays(from, to)
 			if err != nil || err2 != nil || back != from || diff != int(days) {
 				t.Fatalf("%s + %d = %s, back %s, difference %d", from, days, to, back, diff)
 			}
@@ -184,7 +184,7 @@ func FuzzLocal(f *testing.F) {
 		switch {
 		case shown.Equal(wall):
 			reached("same clock")
-			if got := DifferenceInCalendarDays(moved, at); got != int(amount) {
+			if got := DifferenceInCalendarDays(at, moved); got != int(amount) {
 				t.Fatalf("%v + %d = %v: %d calendar days apart", at, amount, moved, got)
 			}
 		case shown.After(wall):

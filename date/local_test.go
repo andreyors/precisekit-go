@@ -139,7 +139,7 @@ func TestCompare(t *testing.T) {
 		if !IsSameMonth(late, noon) || !IsSameYear(late, noon) {
 			t.Error("IsSameMonth or IsSameYear")
 		}
-		if DifferenceInCalendarDays(late, noon) != 1 || DifferenceInCalendarDays(noon, late) != 0 {
+		if DifferenceInCalendarDays(late, noon) != -1 || DifferenceInCalendarDays(noon, late) != 0 {
 			t.Error("DifferenceInCalendarDays")
 		}
 	})
@@ -157,10 +157,10 @@ func TestCompare(t *testing.T) {
 			name      string
 			got, want int
 		}{
-			{"days", DifferenceInDays(b, a), 729}, {"days back", DifferenceInDays(a, b), -729}, {"same", DifferenceInDays(a, a), 0},
-			{"calendar months", DifferenceInCalendarMonths(b, a), 24}, {"months", DifferenceInMonths(b, a), 23},
-			{"months back", DifferenceInMonths(a, b), -23}, {"same month", DifferenceInMonths(a, a), 0},
-			{"years", DifferenceInYears(b, a), 1}, {"years back", DifferenceInYears(a, b), -1}, {"same year", DifferenceInYears(a, a), 0},
+			{"days", DifferenceInDays(a, b), 729}, {"days back", DifferenceInDays(b, a), -729}, {"same", DifferenceInDays(a, a), 0},
+			{"calendar months", DifferenceInCalendarMonths(a, b), 24}, {"months", DifferenceInMonths(a, b), 23},
+			{"months back", DifferenceInMonths(b, a), -23}, {"same month", DifferenceInMonths(a, a), 0},
+			{"years", DifferenceInYears(a, b), 1}, {"years back", DifferenceInYears(b, a), -1}, {"same year", DifferenceInYears(a, a), 0},
 		} {
 			if c.got != c.want {
 				t.Errorf("%s = %d, want %d", c.name, c.got, c.want)
@@ -258,6 +258,73 @@ func TestParseISO(t *testing.T) {
 		for _, s := range []string{"", "10:30", "2026-13-01", "2026-02-29", "2026-366", "2026-W54-1", "2026-01-01T24:01", "2026-01-01T10:30+07:60", "2026-01-01 10 00", "2026-10-03T10:30+7", "2026-01-01T10:30Zjunk", "+999999-01-01", "+275760-09-14T00:00Z"} {
 			if got, err := ParseISO(s, time.UTC); !errors.Is(err, errs.ErrInvalidFormat) {
 				t.Errorf("ParseISO(%q) = %v, %v", s, got, err)
+			}
+		}
+	})
+}
+
+func TestDifferenceEdges(t *testing.T) {
+	zoned := func(t *testing.T, name, text string) time.Time { return read(t, zone(t, name), text) }
+	utc := func(t *testing.T, text string) time.Time { return read(t, time.UTC, text) }
+	differences := func(start, end time.Time) [5]int {
+		return [5]int{
+			DifferenceInCalendarDays(start, end), DifferenceInDays(start, end),
+			DifferenceInCalendarMonths(start, end), DifferenceInMonths(start, end), DifferenceInYears(start, end),
+		}
+	}
+	check := func(t *testing.T, start, end time.Time, want [5]int) {
+		t.Helper()
+		if got := differences(start, end); got != want {
+			t.Errorf("calendar days, days, calendar months, months, years from %v to %v = %v, want %v", start, end, got, want)
+		}
+	}
+	t.Run("given a day that clocks shorten, when it passes, then it counts as one day either way", func(t *testing.T) {
+		before := zoned(t, "America/New_York", "2026-03-07T12:00:00-05:00")
+		after := zoned(t, "America/New_York", "2026-03-08T12:00:00-04:00")
+		check(t, before, after, [5]int{1, 1, 0, 0, 0})
+		check(t, after, before, [5]int{-1, -1, 0, 0, 0})
+	})
+	t.Run("given both passes of a repeated hour, when subtracted, then no whole day lies between", func(t *testing.T) {
+		first := zoned(t, "America/New_York", "2026-11-01T01:30:00-04:00")
+		second := zoned(t, "America/New_York", "2026-11-01T01:30:00-05:00")
+		check(t, first, second, [5]int{})
+		check(t, second, first, [5]int{})
+	})
+	t.Run("given two zones, when months are counted, then the zone of start decides", func(t *testing.T) {
+		london := utc(t, "2026-01-31T12:00:00Z")
+		bangkok := zoned(t, "Asia/Bangkok", "2026-02-01T01:00:00+07:00") // 31 January 18:00 in UTC
+		check(t, london, bangkok, [5]int{0, 0, 0, 0, 0})
+		check(t, bangkok, london, [5]int{-1, 0, -1, 0, 0})
+	})
+	t.Run("given a month end, when the next is shorter, then whole months are counted from start", func(t *testing.T) {
+		january := utc(t, "2026-01-31T12:00:00Z")
+		february := utc(t, "2026-02-28T12:00:00Z")
+		check(t, january, february, [5]int{28, 28, 1, 1, 0})
+		check(t, february, january, [5]int{-28, -28, -1, 0, 0})
+	})
+	t.Run("given the zero time, when subtracted from a date, then the count is from year 1", func(t *testing.T) {
+		check(t, time.Time{}, utc(t, "2026-01-01T00:00:00Z"), [5]int{739616, 739616, 24300, 24300, 2025})
+		check(t, utc(t, "2026-01-01T00:00:00Z"), time.Time{}, [5]int{-739616, -739616, -24300, -24300, -2025})
+		check(t, time.Time{}, time.Time{}, [5]int{})
+	})
+	t.Run("given the first and the last calendar date, when subtracted, then the whole range comes out", func(t *testing.T) {
+		for _, c := range []struct {
+			start, end string
+			want       int
+		}{
+			{"0000-01-01", "9999-12-31", 3_652_424},
+			{"9999-12-31", "0000-01-01", -3_652_424},
+			{"2026-01-01", "2026-01-01", 0},
+		} {
+			if got, err := DifferenceInCalendarDateDays(c.start, c.end); got != c.want || err != nil {
+				t.Errorf("%s to %s = %d, %v; want %d", c.start, c.end, got, err, c.want)
+			}
+		}
+	})
+	t.Run("given an empty or malformed date on either side, when subtracted, then it is refused", func(t *testing.T) {
+		for _, c := range [][2]string{{"", "2026-01-01"}, {"2026-01-01", ""}, {"2026-02-30", "2026-01-01"}, {"2026-01-01", "junk"}} {
+			if got, err := DifferenceInCalendarDateDays(c[0], c[1]); got != 0 || !errors.Is(err, errs.ErrInvalidArgValue) {
+				t.Errorf("%q to %q = %d, %v", c[0], c[1], got, err)
 			}
 		}
 	})

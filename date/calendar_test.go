@@ -28,7 +28,7 @@ func TestCalendarDates(t *testing.T) {
 		if err != nil || c != -1 {
 			t.Errorf("Compare = %d, %v", c, err)
 		}
-		d, err := DifferenceInCalendarDateDays("2026-03-01", "2026-02-28")
+		d, err := DifferenceInCalendarDateDays("2026-02-28", "2026-03-01")
 		if err != nil || d != 1 {
 			t.Errorf("Difference = %d, %v", d, err)
 		}

@@ -45,7 +45,8 @@ func TestCalendarParity(t *testing.T) {
 		return got, err, true
 	})
 	paritytest.Run(t, recording, "differenceInCalendarDateDays", 700, func(a []json.RawMessage) (any, error, bool) {
-		got, err := DifferenceInCalendarDateDays(text(t, a[0]), text(t, a[1]))
+		// Arguments swapped: upstream takes (later, earlier).
+		got, err := DifferenceInCalendarDateDays(text(t, a[1]), text(t, a[0]))
 		return got, err, true
 	})
 	for name, fn := range map[string]func(string, int) (string, error){
