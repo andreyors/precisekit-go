@@ -33,8 +33,7 @@ func FuzzDebouncer(f *testing.F) {
 		synctest.Test(t, func(t *testing.T) {
 			script := tracetest.Script(data)
 			wait := time.Duration(1+script.Int(10)) * time.Millisecond
-			edges := script.Int(4)
-			options := timing.DebounceOptions{Leading: edges&1 != 0, Trailing: edges&2 == 0}
+			options := []timing.DebounceOptions{{Trailing: true}, {Leading: true}, {Leading: true, Trailing: true}}[script.Int(3)]
 			// A timer goroutine appends to got after the test has read it, and the race
 			// detector sees no order between the two without a lock.
 			var mu sync.Mutex
