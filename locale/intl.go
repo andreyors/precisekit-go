@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/locale/internal/data"
@@ -23,6 +24,9 @@ type RelativeOptions struct {
 // relativeUnits are the lengths in milliseconds of year, month, week, day, hour, minute and
 // second, in the order data holds them.
 var relativeUnits = [7]float64{31_557_600_000, 2_629_800_000, 604_800_000, 86_400_000, 3_600_000, 60_000, 1000}
+
+// pluralCategories are those of CLDR, in the order data holds patterns for them.
+var pluralCategories = [6]string{"zero", "one", "two", "few", "many", "other"}
 
 // FormatRelativeTime writes how far t is from now, such as "3 hours ago" or "tomorrow", in
 // whole units of the largest one that fits.
@@ -60,55 +64,27 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	if !math.Signbit(count) {
 		direction = 1
 	}
-	n := int(math.Abs(count))
-	pattern := d.Relative[unit][direction][pluralOf(d, n)]
-	return strings.Replace(pattern, "#", relativeCount(d, n), 1), nil
+	// The count reads as a number of the locale does, in its digits, grouping and plural form.
+	f := numberFormat{data: &locale.Numbers, Options: Options{UseGrouping: "auto"}}
+	n := int64(math.Abs(count))
+	category := slices.Index(pluralCategories[:], f.plural(operands{i: n}))
+	pattern := d.Relative[unit][direction][category]
+	return strings.Replace(pattern, "#", f.write(rounded{whole: strconv.FormatInt(n, 10)}), 1), nil
 }
 
-// pluralOf is the plural category of a count, as Intl.PluralRules selects it.
-func pluralOf(d *data.DateData, n int) int {
-	if n >= 200 {
-		if category, ok := d.PluralRare[n]; ok {
-			return category
-		}
-		n = 100 + n%100
-	}
-	return int(d.Plural[n] - '0')
-}
-
-// relativeCount writes a count with the grouping and digits of the locale.
-func relativeCount(d *data.DateData, n int) string {
-	text := strconv.Itoa(n)
-	least, last, others := d.Grouping[0], d.Grouping[1], d.Grouping[2]
-	if least == 0 || len(text) < least {
-		return nativeDigits(text, d.RelativeDigits)
-	}
-	head := text[:len(text)-last]
-	grouped := nativeDigits(text[len(text)-last:], d.RelativeDigits)
-	for len(head) > others {
-		grouped = nativeDigits(head[len(head)-others:], d.RelativeDigits) + d.Group + grouped
-		head = head[:len(head)-others]
-	}
-	return nativeDigits(head, d.RelativeDigits) + d.Group + grouped
-}
-
-// nativeDigits replaces ASCII digits by those of digits, a string of ten digits of one length
-// each, or returns text as it is when digits is empty.
+// nativeDigits replaces ASCII digits by those of a numbering system, given as its zero or as
+// its ten digits, which are consecutive characters; empty leaves text as it is.
 func nativeDigits(text, digits string) string {
 	if digits == "" {
 		return text
 	}
-	width := len(digits) / 10
-	var b strings.Builder
-	for i := range len(text) {
-		if c := text[i]; c >= '0' && c <= '9' {
-			at := int(c-'0') * width
-			b.WriteString(digits[at : at+width])
-		} else {
-			b.WriteByte(c)
+	zero, _ := utf8.DecodeRuneInString(digits)
+	return strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r - '0' + zero
 		}
-	}
-	return b.String()
+		return r
+	}, text)
 }
 
 // The columns of data.ZoneData.Names, followed by the offset styles, which are patterns.

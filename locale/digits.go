@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
@@ -306,13 +305,7 @@ func (f *numberFormat) grouped(s data.Symbols) int {
 }
 
 // native writes ASCII digits with those of the locale.
-func (f *numberFormat) native(digits string) string {
-	zero, _ := utf8.DecodeRuneInString(f.data.Zero)
-	if f.data.Zero == "" {
-		return digits
-	}
-	return strings.Map(func(r rune) rune { return r - '0' + zero }, digits)
-}
+func (f *numberFormat) native(digits string) string { return nativeDigits(digits, f.data.Zero) }
 
 // write joins the digits with the separators of the locale.
 func (f *numberFormat) write(r rounded) string {

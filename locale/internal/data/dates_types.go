@@ -1,6 +1,6 @@
 package data
 
-// DateData holds the date names, patterns, calendar and relative time data of a locale.
+// DateData holds the date names, patterns, calendar and relative time patterns of a locale.
 type DateData struct {
 	Eras         [2][3]string     // before and after year 1; short, long, narrow
 	Months       [2][3][12]string // formatting and standalone; short, long, narrow
@@ -21,17 +21,10 @@ type DateData struct {
 	StyleEras     [][2]string
 	StylePeriods  [][24]string // by hour
 
-	// Plural holds the plural category, a digit, of 0 to 199. Above, a number has that of
-	// 100 + its last two digits, except the numbers of PluralRare.
-	Plural     string
-	PluralRare map[int]int
 	// Relative holds, for year to second, the past and future patterns of each plural
-	// category, "#" standing for the count.
+	// category, "#" standing for the count, which reads as a number of NumberData.
 	Relative [7][2][6]string
 	// RelativePhrases holds the phrases that replace a pattern when numeric is auto.
 	// Negative zero reads like zero.
 	RelativePhrases [7]map[string]string
-	RelativeDigits  string // the ten digits of the count; empty for ASCII
-	Group           string // the grouping separator of the count
-	Grouping        [3]int // least digits that group, size of the last group and of the others
 }

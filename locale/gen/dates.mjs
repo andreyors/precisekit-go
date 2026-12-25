@@ -2,6 +2,7 @@
 // `node dates.mjs check [tag...]` compares what that data renders with Intl at random
 // instants, for every language tag and differing region when no tag is given.
 import { pathToFileURL } from "node:url";
+import { operands, pluralRule, RULES } from "./plurals.mjs";
 
 const STYLES = ["", "full", "long", "medium", "short"];
 const WIDTHS = ["short", "long", "narrow"];
@@ -30,6 +31,8 @@ const partOf = (locale, options, date, type) => dtf(locale, options).formatToPar
 export const digitsOf = (numberingSystem) => {
   const format = new Intl.NumberFormat(`en-US-u-nu-${numberingSystem}`);
   const digits = range(10).map((i) => format.format(i));
+  // package locale maps them by their distance from the zero.
+  if (digits.some((d, i) => d.codePointAt(0) !== digits[0].codePointAt(0) + i)) throw new Error(`digits of ${numberingSystem}`);
   return digits.join("") === "0123456789" ? "" : digits.join("");
 };
 const asciiDigits = (text, digits) => (digits ? Array.from(digits).reduce((t, d, i) => t.replaceAll(d, String(i)), text) : text);
@@ -139,19 +142,20 @@ const styles = (tag) => {
   return { Calendar: calendar, Digits, Minus, Patterns, StyleWeekdays: lists.W, StyleMonths: lists.N, StyleEras: lists.G, StylePeriods: lists.P };
 };
 
-// plurals holds the category of the integers below 200, after which they repeat every 100, and
-// the integers up to MOST that do not.
-const pluralCache = new Map();
-const plurals = (tag) => {
+// samples holds a count of each category that relative time can show, undefined for the others.
+const sampleCache = new Map();
+const samples = (tag) => {
   const rules = new Intl.PluralRules(tag);
-  const key = rules.resolvedOptions().locale;
-  let found = pluralCache.get(key);
+  const { locale, pluralCategories } = rules.resolvedOptions();
+  let found = sampleCache.get(locale);
   if (!found) {
-    const category = (n) => CATEGORIES.indexOf(rules.select(n));
-    const table = range(200).map(category);
-    const rare = {};
-    for (let n = 200; n <= MOST; n++) if (category(n) !== table[100 + (n % 100)]) rare[n] = category(n);
-    pluralCache.set(key, (found = { Plural: table.join(""), PluralRare: rare }));
+    const first = (category, from, to) => {
+      for (let n = from; n <= to; n++) if (rules.select(n) === category) return n;
+    };
+    found = CATEGORIES.map((category) =>
+      pluralCategories.includes(category) ? (first(category, 1, 199) ?? first(category, 0, 0) ?? first(category, 200, MOST)) : undefined,
+    );
+    sampleCache.set(locale, found);
   }
   return found;
 };
@@ -159,39 +163,16 @@ const plurals = (tag) => {
 const relative = (tag) => {
   const always = new Intl.RelativeTimeFormat(tag);
   const auto = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
-  const { Plural, PluralRare } = plurals(tag);
-  const digits = digitsOf(always.resolvedOptions().numberingSystem);
-  // How the count is grouped: {least digits that group, size of the last group, size of the others}.
-  const integer = (n) => always.formatToParts(n, "year").filter((p) => p.type === "integer" || p.type === "group");
-  const long = integer(123_456_789);
-  const sizes = long.filter((p) => p.type === "integer").map((p) => [...p.value].length);
-  const separator = long.find((p) => p.type === "group")?.value ?? "";
-  const least = separator ? [2, 3, 4, 5, 6].find((d) => integer(10 ** (d - 1)).length > 1) : 0;
-  if (separator && !least) throw new Error(`grouping of ${tag}`);
-  const Grouping = separator ? [least, sizes.at(-1), sizes.length > 2 ? sizes.at(-2) : sizes.at(-1)] : [0, 0, 0];
   const render = (n, unit) => {
     const parts = always.formatToParts(n, unit);
     return parts.map((p) => (p.unit ? "#" : p.value)).join("").replace(/#+/g, "#");
   };
-  // A count of each category that each unit can show.
-  const counts = CATEGORIES.map((_, category) => {
-    const at = range(200).filter((n) => Number(Plural[n]) === category);
-    const rare = Object.keys(PluralRare).find((n) => PluralRare[n] === category);
-    return at.length ? at : rare ? [Number(rare)] : [];
-  });
-  const Relative = RELATIVE_UNITS.map((unit) =>
-    [-1, 1].map((sign) =>
-      CATEGORIES.map((_, category) => {
-        const n = counts[category].find((n) => n > 0) ?? counts[category][0];
-        if (n === undefined) return "";
-        return render(sign * n, unit);
-      }),
-    ),
-  );
+  const counts = samples(tag);
+  const Relative = RELATIVE_UNITS.map((unit) => [-1, 1].map((sign) => counts.map((n) => (n === undefined ? "" : render(sign * n, unit)))));
   const RelativePhrases = RELATIVE_UNITS.map((unit) =>
     Object.fromEntries(range(7).map((i) => i - 3).flatMap((n) => (auto.format(n, unit) === always.format(n, unit) ? [] : [[n, auto.format(n, unit)]]))),
   );
-  return { Plural, PluralRare, Relative, RelativePhrases, RelativeDigits: digits, Group: separator, Grouping };
+  return { Relative, RelativePhrases };
 };
 
 export const dates = (tag) => ({ ...names(tag), ...styles(tag), ...relative(tag) });
@@ -293,25 +274,15 @@ export const check = (tag, random, count) => {
     if (got !== want) failures.push({ tag, time: new Date(time).toISOString(), options, want, got });
   }
   const always = new Intl.RelativeTimeFormat(tag);
-  const digits = Array.from(data.RelativeDigits || "0123456789");
+  // package locale takes the category and the writing of the count from NumberData.
+  const rule = RULES[pluralRule(tag)];
+  const number = new Intl.NumberFormat(tag);
   for (let i = 0; i < count; i++) {
     const unit = Math.floor(random() * 7);
     const n = unit ? Math.floor(random() * 60) : Math.floor(random() * pickSize(random));
     const sign = random() < 0.5 ? -1 : 1;
-    const category = n < 200 ? Number(data.Plural[n]) : (data.PluralRare[n] ?? Number(data.Plural[100 + (n % 100)]));
-    let text = String(n);
-    const [least, last, others] = data.Grouping;
-    if (least && text.length >= least) {
-      let head = text.slice(0, -last);
-      const groups = [text.slice(-last)];
-      while (head.length > others) {
-        groups.unshift(head.slice(-others));
-        head = head.slice(0, -others);
-      }
-      text = [head, ...groups].join("\0");
-    }
-    text = text.replace(/\d/g, (d) => digits[d]).replaceAll("\0", data.Group);
-    const got = data.Relative[unit][sign < 0 ? 0 : 1][category].replace("#", text);
+    const category = CATEGORIES.indexOf(rule(operands(String(n))));
+    const got = data.Relative[unit][sign < 0 ? 0 : 1][category].replace("#", number.format(n));
     const want = always.format(sign * n, RELATIVE_UNITS[unit]);
     if (got !== want) failures.push({ tag, n: sign * n, unit, want, got });
   }
