@@ -323,7 +323,7 @@ func TestDifferenceEdges(t *testing.T) {
 	})
 	t.Run("given an empty or malformed date on either side, when subtracted, then it is refused", func(t *testing.T) {
 		for _, c := range [][2]string{{"", "2026-01-01"}, {"2026-01-01", ""}, {"2026-02-30", "2026-01-01"}, {"2026-01-01", "junk"}} {
-			if got, err := DifferenceInCalendarDateDays(c[0], c[1]); got != 0 || !errors.Is(err, errs.ErrInvalidArgValue) {
+			if got, err := DifferenceInCalendarDateDays(c[0], c[1]); got != 0 || !errors.Is(err, errs.ErrInvalidFormat) {
 				t.Errorf("%q to %q = %d, %v", c[0], c[1], got, err)
 			}
 		}

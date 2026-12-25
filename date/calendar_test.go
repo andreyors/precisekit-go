@@ -32,7 +32,7 @@ func TestCalendarDates(t *testing.T) {
 		if err != nil || d != 1 {
 			t.Errorf("Difference = %d, %v", d, err)
 		}
-		if _, err := CompareCalendarDates("2026-01-01", "junk"); !errors.Is(err, errs.ErrInvalidArgValue) {
+		if _, err := CompareCalendarDates("2026-01-01", "junk"); !errors.Is(err, errs.ErrInvalidFormat) {
 			t.Errorf("Compare error = %v", err)
 		}
 	})
@@ -107,9 +107,40 @@ func TestBusinessDays(t *testing.T) {
 	})
 	t.Run("given an impossible calendar, when used, then it is refused", func(t *testing.T) {
 		week := []time.Weekday{0, 1, 2, 3, 4, 5, 6}
-		for _, c := range []Calendar{{Weekend: week}, {Weekend: []time.Weekday{7}}, {Weekend: []time.Weekday{-1}}, {Holidays: []string{"junk"}}} {
+		for _, c := range []Calendar{{Weekend: week}, {Weekend: []time.Weekday{7}}, {Weekend: []time.Weekday{-1}}} {
 			if _, err := c.IsBusinessDay("2026-01-01"); !errors.Is(err, errs.ErrInvalidArgValue) {
 				t.Errorf("%v: error = %v", c, err)
+			}
+		}
+	})
+}
+
+func TestUnreadableDates(t *testing.T) {
+	t.Run("given text that names no date, when any function reads it, then it is an invalid format", func(t *testing.T) {
+		const good = "2026-01-01"
+		var c Calendar
+		for name, read := range map[string]func(bad string) error{
+			"compare":        func(s string) error { _, err := CompareCalendarDates(s, good); return err },
+			"difference":     func(s string) error { _, err := DifferenceInCalendarDateDays(good, s); return err },
+			"add days":       func(s string) error { _, err := AddCalendarDays(s, 1); return err },
+			"sub days":       func(s string) error { _, err := SubCalendarDays(s, 1); return err },
+			"add months":     func(s string) error { _, err := AddCalendarMonths(s, 1); return err },
+			"sub months":     func(s string) error { _, err := SubCalendarMonths(s, 1); return err },
+			"add years":      func(s string) error { _, err := AddCalendarYears(s, 1); return err },
+			"sub years":      func(s string) error { _, err := SubCalendarYears(s, 1); return err },
+			"is business":    func(s string) error { _, err := c.IsBusinessDay(s); return err },
+			"add business":   func(s string) error { _, err := c.AddBusinessDays(s, 1); return err },
+			"next business":  func(s string) error { _, err := c.NextBusinessDay(s); return err },
+			"prior business": func(s string) error { _, err := c.PreviousBusinessDay(s); return err },
+			"business from":  func(s string) error { _, err := c.DifferenceInBusinessDays(s, good); return err },
+			"business to":    func(s string) error { _, err := c.DifferenceInBusinessDays(good, s); return err },
+			"list":           func(s string) error { _, err := c.ListBusinessDays(good, s); return err },
+			"holiday":        func(s string) error { _, err := Calendar{Holidays: []string{s}}.IsBusinessDay(good); return err },
+		} {
+			for _, bad := range []string{"", "junk", "2026-1-01", "2026-02-30", "2026-13-01", "-026-01-01", "2026-01-01 "} {
+				if err := read(bad); !errors.Is(err, errs.ErrInvalidFormat) {
+					t.Errorf("%s of %q: error = %v", name, bad, err)
+				}
 			}
 		}
 	})
