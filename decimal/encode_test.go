@@ -179,7 +179,7 @@ func TestScan(t *testing.T) {
 		}{
 			{nil, errs.ErrInvalidArgType}, {true, errs.ErrInvalidArgType}, {int32(1), errs.ErrInvalidArgType},
 			{"", invalid}, {[]byte(nil), invalid}, {"x", invalid},
-			{math.NaN(), invalid}, {math.Inf(1), invalid}, {math.Inf(-1), invalid},
+			{math.NaN(), errs.ErrInvalidNumber}, {math.Inf(1), errs.ErrInvalidNumber}, {math.Inf(-1), errs.ErrInvalidNumber},
 			{"1e300001", errs.ErrOverflow},
 		} {
 			got := parsed(t, "7")
