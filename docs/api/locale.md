@@ -16,7 +16,7 @@ case. Every other tag is `errs.ErrInvalidArgValue`. Numbers go in and come out a
 | `formatNumber` | `FormatNumber` | |
 | `formatCompactNumber`, `CompactNumberOptions` | `FormatCompactNumber`, `Options` | |
 | `formatPercent`, `PercentFormatOptions` | `FormatPercent`, `Options` | |
-| `formatCurrency`, `CurrencyFormatOptions` | `FormatCurrency`, `Options` | |
+| `formatCurrency`, `CurrencyFormatOptions` | `FormatCurrency`, `Options` | contradictory options are refused, see below |
 | `formatUnit`, `UnitFormatOptions` | `FormatUnit`, `Options` | |
 | `formatBytes`, `BytesFormatOptions` | `FormatBytes`, `BytesOptions` | |
 | `parseBytes`, `ParseBytesOptions` | `ParseBytes`, `ParseBytesBig` | the `bigint` option is the second function |
@@ -78,6 +78,9 @@ text slice.
 - `FormatDate` with `th-TH` writes the Christian era beside the Gregorian year: `yyyy G` gives
   `2026 ค.ศ.`, where upstream prints `2026 พ.ศ.`.
 - `FormatDate` keeps line breaks of the pattern that are not inside quotes.
+- `FormatCurrency` returns `errs.ErrInvalidArgValue` for a `Style` other than `"currency"`, a
+  `Currency` other than the argument (letter case aside) or any `Unit`; upstream's types leave
+  these out. An empty value, or one that repeats the arguments, is accepted.
 - Numbers beyond a float64 are written in full; upstream prints `∞`, and `∞ QB` for bytes.
 
 ## Upstream behaviour ported as is

@@ -186,11 +186,21 @@ func FormatPercent(value decimal.Decimal, locale string, options Options) (strin
 }
 
 // FormatCurrency formats an amount of a three-letter currency code, keeping every digit the
-// currency shows.
+// currency shows. Options that ask for another style, currency or a unit are refused.
 func FormatCurrency(value decimal.Decimal, currency, locale string, options Options) (string, error) {
 	currency, err := NormalizeCurrency(currency)
 	if err != nil {
 		return "", err
+	}
+	if options.Style != "" && options.Style != "currency" {
+		return "", badOption("style", options.Style)
+	}
+	// The letters check keeps out what only Unicode folds to ASCII.
+	if code := options.Currency; code != "" && (!letters(code, 3) || !strings.EqualFold(code, currency)) {
+		return "", badOption("currency", code)
+	}
+	if options.Unit != "" {
+		return "", badOption("unit", options.Unit)
 	}
 	options.Style, options.Currency = "currency", currency
 	return FormatNumber(value, locale, options)
