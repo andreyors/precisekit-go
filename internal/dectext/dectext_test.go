@@ -13,16 +13,32 @@ func TestSplit(t *testing.T) {
 			whole, fraction string
 			exponent        int
 		}{
-			"0":                        {false, "0", "", 0},
-			"9":                        {false, "9", "", 0},
-			"-12.50":                   {true, "12", "50", 0},
-			"+.5e+19":                  {false, "", "5", 19},
-			"3.E-90":                   {false, "3", "", -90},
-			"1e9999999999999999999999": {false, "1", "", 1 << 40},
+			"0":       {false, "0", "", 0},
+			"9":       {false, "9", "", 0},
+			"-12.50":  {true, "12", "50", 0},
+			"+.5e+19": {false, "", "5", 19},
+			"3.E-90":  {false, "3", "", -90},
+			"-0.0e-0": {true, "0", "0", 0},
 		} {
 			neg, whole, fraction, exponent, ok := Split(in)
 			if !ok || neg != want.neg || whole != want.whole || fraction != want.fraction || exponent != want.exponent {
 				t.Errorf("Split(%q) = %v %q %q %d %v; want %+v", in, neg, whole, fraction, exponent, ok, want)
+			}
+		}
+	})
+	// The cap keeps the exponent, and ten times it, inside a 32-bit int.
+	t.Run("given an exponent around the cap, when split, then it stops at 100000000", func(t *testing.T) {
+		for in, want := range map[string]int{
+			"1e99999999":                 99_999_999,
+			"1e100000000":                100_000_000,
+			"1e100000001":                100_000_000,
+			"1e-100000001":               -100_000_000,
+			"1e2147483648":               100_000_000,
+			"1e9999999999999999999999":   100_000_000,
+			"-1e-9999999999999999999999": -100_000_000,
+		} {
+			if _, _, _, exponent, ok := Split(in); !ok || exponent != want {
+				t.Errorf("Split(%q) exponent = %d %v; want %d", in, exponent, ok, want)
 			}
 		}
 	})
@@ -50,7 +66,7 @@ func TestFloat(t *testing.T) {
 			{"1", 308, 1e308},
 			{"1" + strings.Repeat("0", 20_000) + "1", -20_001, 1},
 			{strings.Repeat("1", 1500), -1800, 1.1111111111111112e-301},
-			{"1", -1 << 40, 0},
+			{"1", -100_000_000, 0},
 		} {
 			if got, err := Float(c.digits, c.exp); err != nil || got != c.want {
 				t.Errorf("Float(%.20s, %d) = %v, %v; want %v", c.digits, c.exp, got, err, c.want)
@@ -58,7 +74,7 @@ func TestFloat(t *testing.T) {
 		}
 	})
 	t.Run("given a value beyond the range, when converted, then it is an error", func(t *testing.T) {
-		for _, exp := range []int{309, 1 << 40} {
+		for _, exp := range []int{309, 100_000_000} {
 			if got, err := Float("1", exp); err == nil || !math.IsInf(got, 1) {
 				t.Errorf("Float(1, %d) = %v, %v", exp, got, err)
 			}
