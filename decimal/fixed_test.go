@@ -1,10 +1,13 @@
 package decimal_test
 
 import (
+	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/errs"
 )
 
 func parsed(t *testing.T, s string) decimal.Decimal {
@@ -46,4 +49,36 @@ func TestDecimalIsNotComparable(t *testing.T) {
 	if reflect.TypeFor[decimal.Decimal]().Comparable() {
 		t.Error("Decimal is comparable with ==")
 	}
+}
+
+// Rounding may carry the largest value past the magnitude limit; printing it must still work.
+func TestStringFixedAtTheMagnitudeLimit(t *testing.T) {
+	nines := strings.Repeat("9", decimal.MaxExponent+1)
+	carried := "1" + strings.Repeat("0", decimal.MaxExponent+1)
+	for _, c := range []struct {
+		name, in string
+		places   int
+		want     string
+	}{
+		{"given the largest integer part and a half, when written without places, then it carries past the limit", nines + ".5", 0, carried},
+		{"given the largest negative value and a tie at the third place, when written with two, then it carries past the limit", "-" + nines + ".995", 2, "-" + carried + ".00"},
+		{"given the largest integer part and less than a half, when written without places, then it stays", nines + ".4", 0, nines},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := parsed(t, c.in)
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("StringFixed(%d) panicked: %v", c.places, r)
+				}
+			}()
+			if got := d.StringFixed(c.places); got != c.want {
+				t.Errorf("StringFixed(%d) = %.20q... of %d bytes, want %d bytes", c.places, got, len(got), len(c.want))
+			}
+		})
+	}
+	t.Run("given such a value, when rounded, then it is still an overflow", func(t *testing.T) {
+		if _, err := parsed(t, nines+".5").Round(0, decimal.HalfEven); !errors.Is(err, errs.ErrOverflow) {
+			t.Errorf("Round error = %v", err)
+		}
+	})
 }
