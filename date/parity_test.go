@@ -101,7 +101,7 @@ func durationArg(t *testing.T, raw json.RawMessage) Duration {
 
 func TestDurationParity(t *testing.T) {
 	paritytest.Run(t, recording, "parseIsoDuration", 2044, func(a []json.RawMessage) (any, error, bool) {
-		d, err := ParseDuration(text(t, a[0]))
+		d, err := ParseISODuration(text(t, a[0]))
 		return map[string]any{
 			"sign": d.Sign, "years": d.Years, "months": d.Months, "weeks": d.Weeks,
 			"days": d.Days, "hours": d.Hours, "minutes": d.Minutes, "seconds": d.Seconds,

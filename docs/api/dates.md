@@ -34,7 +34,7 @@ time is always an argument.
 | `isValidCalendarDate`, `compareCalendarDates` | `IsValidCalendarDate`, `CompareCalendarDates` | |
 | `addCalendarDays`, `subCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `differenceInCalendarDateDays` | same names | `differenceInCalendarDateDays` takes `(start, end)`; upstream `(later, earlier)` |
 | `IsoDurationParts` | `Duration` | |
-| `parseIsoDuration`, `formatIsoDuration` | `ParseDuration`, `Duration.Format` | |
+| `parseIsoDuration`, `formatIsoDuration` | `ParseISODuration`, `Duration.Format` | |
 | `isValidDate`, `formatDate`, `formatRelativeTime` and their types (`DateInput`, `FormatLocale`, `DateFnsLikeLocale`, `FormatDateOptions`, `RelativeTimeOptions`) | deferred to the locale slice | `formatter/date*.ts` |
 | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced: `errors.Is` with the sentinels of `errs` | |
 

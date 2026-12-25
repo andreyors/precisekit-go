@@ -256,7 +256,7 @@ func FuzzDuration(f *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := ParseDuration(text)
+		got, err := ParseISODuration(text)
 		if err != nil {
 			t.Fatal(text, err)
 		}
