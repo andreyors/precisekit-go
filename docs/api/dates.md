@@ -84,6 +84,8 @@ time is always an argument.
 - The `DifferenceIn…` functions take `(start, end)` and return `end - start`, like
   `Calendar.DifferenceInBusinessDays`; upstream takes `(later, earlier)`. The `time.Time` ones
   read both in the Location of `start`.
+- Text that names no `YYYY-MM-DD` date is `errs.ErrInvalidFormat`, as for every other text that
+  cannot be parsed; upstream reports `ERR_INVALID_ARG_VALUE`.
 - Inputs are `time.Time`, not `Date | string | number`: the fallback to `new Date(string)` for
   text that `parseISO` rejects is gone, and an invalid date cannot be passed.
 - No defaults from the host: `now`, the date and the zone name are arguments.

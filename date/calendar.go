@@ -57,7 +57,7 @@ func fields(s string) (year, month, day int, ok bool) {
 func parseDate(s string) (int, error) {
 	year, month, day, ok := fields(s)
 	if !ok {
-		return 0, fmt.Errorf("date: %.40q is not a YYYY-MM-DD date: %w", s, errs.ErrInvalidArgValue)
+		return 0, fmt.Errorf("date: %.40q is not a YYYY-MM-DD date: %w", s, errs.ErrInvalidFormat)
 	}
 	return dayOf(year, month, day), nil
 }
