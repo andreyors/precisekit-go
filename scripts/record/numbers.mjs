@@ -34,6 +34,16 @@ compact("1500000", { style: "currency", currency: "EUR", compactDisplay: "long" 
 compact("2000000", { style: "currency", currency: "USD", currencyDisplay: "name", compactDisplay: "long" });
 compact("123.45", { style: "percent" });
 compact("2000000", { style: "unit", unit: "meter", unitDisplay: "long", compactDisplay: "long" });
+// Fractions before a compact unit take plural forms that whole numbers never do.
+for (const v of ["1500", "15500", "-15500", "1250000", "12500000", "-2500000000"]) compact(v, { compactDisplay: "long", maximumFractionDigits: 1 });
+for (const v of ["15500", "-15500", "1250000000"]) compact(v, { style: "currency", currency: "USD", maximumFractionDigits: 1 });
+// Short and narrow percent units are grouped as percentages; compact ones keep a denominator.
+for (const unitDisplay of ["short", "narrow", "long"]) {
+  format("-1234567.8", { style: "unit", unit: "percent", unitDisplay });
+  format("1234567", { style: "unit", unit: "percent-per-hour", unitDisplay });
+  compact("5", { style: "unit", unit: "percent-per-hour", unitDisplay });
+  compact("-1234567", { style: "unit", unit: "percent-per-meter", unitDisplay });
+}
 for (const v of ["123456", "-0.000123", "1"]) format(v, { notation: "scientific" });
 format("1234567", { notation: "engineering" });
 for (const v of ["0", "1", "2", "3", "5", "11", "21", "101", "1.5", "1000000"]) format(v, { style: "unit", unit: "day", unitDisplay: "long" });

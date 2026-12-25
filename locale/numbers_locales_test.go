@@ -22,7 +22,18 @@ var localeNumbers = []struct {
 	{"grouping from five digits", "es-ES", "1234", Options{}, "1234"},
 	{"singular compact word", "fr-FR", "1000", Options{Notation: "compact", CompactDisplay: "long"}, "mille"},
 	{"plural compact word", "fr-FR", "2000000", Options{Notation: "compact", CompactDisplay: "long"}, "2 millions"},
+	{"fraction of a Russian unit", "ru", "15500", compactLong, "15,5 тысячи"},
+	{"fraction of a Polish unit", "pl", "15500", compactLong, "15,5 tysiąca"},
+	{"fraction of a Ukrainian unit", "uk", "15500", compactLong, "15,5 тисячі"},
+	{"fraction of a Slovenian unit", "sl", "12500000", compactLong, "12,5 milijona"},
+	{"negative Arabic fraction of money", "ar", "-15500", Options{Style: "currency", Currency: "USD", Notation: "compact", MaximumFractionDigits: new(1)}, "\u200e-\u200f15.5\u00a0ألف\u00a0US$"},
+	{"short percent unit", "te", "1234567", Options{Style: "unit", Unit: "percent"}, "1,234,567%"},
+	{"narrow percent unit", "blo", "1234567", Options{Style: "unit", Unit: "percent", UnitDisplay: "narrow"}, "%\u00a01\u00a023\u00a045\u00a067"},
+	{"short percent per unit", "te", "1234567", Options{Style: "unit", Unit: "percent-per-hour"}, "1,234,567%"},
+	{"compact percent per unit", "en-US", "5", Options{Style: "unit", Unit: "percent-per-hour", Notation: "compact"}, "5%/h"},
 }
+
+var compactLong = Options{Notation: "compact", CompactDisplay: "long", MaximumFractionDigits: new(1)}
 
 func TestNumbersOfOtherLocales(t *testing.T) {
 	for _, c := range localeNumbers {
