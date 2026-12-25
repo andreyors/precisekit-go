@@ -35,11 +35,13 @@ const (
 	MaxPowWork = 500_000
 )
 
-// Decimal is an immutable exact decimal number. The zero value is 0.
+// Decimal is an immutable exact decimal number. The zero value is 0. Compare values with
+// [Decimal.Equal] or [Decimal.Cmp]; == does not compile.
 type Decimal struct {
-	coef *big.Int // magnitude, never changed once set; nil means 0
-	exp  int      // power of ten applied to coef
-	neg  bool     // sign, also of a zero
+	_    [0]func() // equal values may hold different pointers, so forbid ==
+	coef *big.Int  // magnitude, never changed once set; nil means 0
+	exp  int       // power of ten applied to coef
+	neg  bool      // sign, also of a zero
 }
 
 var zeroInt = new(big.Int)
@@ -211,6 +213,9 @@ func (d Decimal) Cmp(o Decimal) int {
 	x, y, _ := align(d, o)
 	return sign * x.Cmp(y)
 }
+
+// Equal reports whether d and o are the same number. The sign of a zero is ignored.
+func (d Decimal) Equal(o Decimal) bool { return d.Cmp(o) == 0 }
 
 // BigInt returns d with its fraction dropped, toward zero.
 func (d Decimal) BigInt() *big.Int {

@@ -69,6 +69,21 @@ func (d Decimal) String() string {
 	return sign + "0." + strings.Repeat("0", -point) + digits
 }
 
+// StringFixed writes d with exactly places digits after the point, rounding half to even, as
+// money amounts are written: 19.9 is "19.90". places is held between 0 and [MaxExponent].
+func (d Decimal) StringFixed(places int) string {
+	places = min(max(places, 0), MaxExponent)
+	rounded, err := d.Round(places, HalfEven)
+	if err != nil {
+		panic(err) // unreachable: places and mode are valid, and dropping digits cannot overflow
+	}
+	whole, fraction, _ := strings.Cut(rounded.String(), ".")
+	if places == 0 {
+		return whole
+	}
+	return whole + "." + fraction + strings.Repeat("0", places-len(fraction))
+}
+
 // Float64 returns the nearest float64; both zeros give +0. It returns errs.ErrOverflow
 // instead of an infinity and errs.ErrUnderflow instead of rounding a non-zero value to 0.
 func (d Decimal) Float64() (float64, error) {
@@ -86,9 +101,3 @@ func (d Decimal) Float64() (float64, error) {
 	}
 	return f, nil
 }
-
-// StringFixed is not written yet.
-func (d Decimal) StringFixed(places int) string { return "" }
-
-// Equal is not written yet.
-func (d Decimal) Equal(o Decimal) bool { return false }
