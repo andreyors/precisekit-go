@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check runs the static, dependency and race-test gates for the whole module.
+# check runs the static, dependency, 32-bit compile and race-test gates for the whole module.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,6 +10,10 @@ if [[ -n $unformatted ]]; then
 fi
 
 go vet ./...
+
+# int is 32 bits on 386: everything, tests included, must still compile there.
+GOOS=linux GOARCH=386 go build ./...
+GOOS=linux GOARCH=386 go test -exec true ./...
 
 module=$(go list -m)
 modules=$(go list -m all)

@@ -27,7 +27,7 @@ func Split(s string) (neg bool, whole, fraction string, exponent int, ok bool) {
 		}
 		for _, c := range []byte(digits) {
 			// Past this the number is out of range anyway.
-			exponent = min(exponent*10+int(c-'0'), 1<<40)
+			exponent = min(exponent*10+int(c-'0'), 100_000_000)
 		}
 		if down {
 			exponent = -exponent

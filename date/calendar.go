@@ -72,7 +72,7 @@ func formatDay(day int) (string, error) {
 }
 
 func checkAmount(amount int) error {
-	if amount > maxSafe || amount < -maxSafe {
+	if int64(amount) > maxSafe || int64(amount) < -maxSafe {
 		return fmt.Errorf("date: amount %d is not a safe integer: %w", amount, errs.ErrInvalidArgValue)
 	}
 	return nil

@@ -2,6 +2,7 @@ package date
 
 import (
 	"errors"
+	"math"
 	"testing"
 	"time"
 	_ "time/tzdata"
@@ -79,7 +80,7 @@ func TestShift(t *testing.T) {
 	})
 	t.Run("given an amount past the calendar of the original, when shifted, then it is out of range", func(t *testing.T) {
 		for _, fn := range []func(time.Time, int) (time.Time, error){AddDays, SubDays, AddWeeks, SubWeeks, AddMonths, SubMonths, AddYears, SubYears} {
-			for _, amount := range []int{1e9, -1e9, 1<<63 - 1, -1 << 63} {
+			for _, amount := range []int{1e9, -1e9, math.MaxInt, math.MinInt} {
 				if _, err := fn(time.Unix(0, 0).UTC(), amount); !errors.Is(err, errs.ErrOutOfRange) {
 					t.Errorf("amount %d: error = %v", amount, err)
 				}
