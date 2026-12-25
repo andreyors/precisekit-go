@@ -443,10 +443,10 @@ are not machine-checked.
 | `timezone/timezone.go:288:38` | `2` → `3` | no zone has two transitions inside the widened window |
 | `timing/debounce.go:107:14` | `++` → `--` | the generation only needs to change |
 | `timing/wait.go:49:28` | `1` → `2` | capacity or size hint |
-| `validate/validate.go:108:10` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:114:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:118:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:122:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:126:12` | `0` → `1` | value returned beside ok=false |
-| `validate/validate.go:143:14` | `>` → `>=` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
-| `validate/validate.go:147:50` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
+| `validate/validate.go:114:10` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:120:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:124:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:128:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:132:12` | `0` → `1` | value returned beside ok=false |
+| `validate/validate.go:149:14` | `>` → `>=` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
+| `validate/validate.go:153:50` | `+` → `-` | a doubled digit is never 9; subtracting keeps the same remainder mod 10 |
