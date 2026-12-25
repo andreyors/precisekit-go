@@ -99,6 +99,8 @@ in `errs`, tested with `errors.Is`.
    the input.
 7. `object.Diff` reports a change in a pair of maps under every path that reaches it;
    upstream reports the first path only.
+8. The predicate of `collection.Partition` takes the item only, as that of `FindIndexes`
+   does; upstream also passes the index.
 
 ## Differences that need your approval
 

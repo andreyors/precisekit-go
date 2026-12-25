@@ -24,7 +24,7 @@ func FuzzSets(f *testing.F) {
 		if !slices.Equal(Union(a, b), Unique(append(slices.Clone(a), b...))) {
 			t.Fatal("Union differs from Unique of both")
 		}
-		pass, fail := Partition(a, func(v byte, _ int) bool { return slices.Contains(b, v) })
+		pass, fail := Partition(a, func(v byte) bool { return slices.Contains(b, v) })
 		if len(pass)+len(fail) != len(a) {
 			t.Fatal("Partition lost items")
 		}

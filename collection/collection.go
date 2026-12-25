@@ -173,10 +173,10 @@ func Union[T comparable](lists ...[]T) []T {
 }
 
 // Partition splits items into those that pass and those that fail.
-func Partition[T any](items []T, predicate func(T, int) bool) (pass, fail []T) {
+func Partition[T any](items []T, predicate func(T) bool) (pass, fail []T) {
 	pass, fail = []T{}, []T{}
-	for i, v := range items {
-		if predicate(v, i) {
+	for _, v := range items {
+		if predicate(v) {
 			pass = append(pass, v)
 		} else {
 			fail = append(fail, v)
