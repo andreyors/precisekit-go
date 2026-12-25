@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -284,9 +285,10 @@ func epochDayOf(t time.Time) int {
 	return dayOf(year, int(month), day)
 }
 
-// DifferenceInCalendarDays counts the midnights between earlier and later.
-func DifferenceInCalendarDays(later, earlier time.Time) int {
-	return epochDayOf(later) - epochDayOf(earlier.In(later.Location()))
+// DifferenceInCalendarDays counts the midnights from start to end, negative when end is before
+// start. The other differences count in the same direction.
+func DifferenceInCalendarDays(start, end time.Time) int {
+	return epochDayOf(end.In(start.Location())) - epochDayOf(start)
 }
 
 // whole drops the last of count periods when shifting start by all of them passes end. The
@@ -300,34 +302,34 @@ func whole(end, start time.Time, count, sign int, shift func(time.Time, int) tim
 
 func signOf(n int) int { return min(max(n, -1), 1) }
 
-// DifferenceInDays counts the whole days from earlier to later.
-func DifferenceInDays(later, earlier time.Time) int {
-	earlier = earlier.In(later.Location())
-	sign := later.Compare(earlier)
+// DifferenceInDays counts the whole days from start to end.
+func DifferenceInDays(start, end time.Time) int {
+	end = end.In(start.Location())
+	sign := end.Compare(start)
 	if sign == 0 {
 		return 0
 	}
-	days := DifferenceInCalendarDays(later, earlier)
-	return whole(later, earlier, sign*max(days, -days), sign, shiftDays)
+	days := DifferenceInCalendarDays(start, end)
+	return whole(end, start, sign*max(days, -days), sign, shiftDays)
 }
 
-// DifferenceInCalendarMonths counts the month boundaries between earlier and later.
-func DifferenceInCalendarMonths(later, earlier time.Time) int {
-	earlier = earlier.In(later.Location())
-	return (later.Year()-earlier.Year())*12 + int(later.Month()-earlier.Month())
+// DifferenceInCalendarMonths counts the month boundaries from start to end.
+func DifferenceInCalendarMonths(start, end time.Time) int {
+	end = end.In(start.Location())
+	return (end.Year()-start.Year())*12 + int(end.Month()-start.Month())
 }
 
-// DifferenceInMonths counts the whole months from earlier to later.
-func DifferenceInMonths(later, earlier time.Time) int {
-	count := DifferenceInCalendarMonths(later, earlier)
-	return whole(later, earlier.In(later.Location()), count, signOf(count), months)
+// DifferenceInMonths counts the whole months from start to end.
+func DifferenceInMonths(start, end time.Time) int {
+	count := DifferenceInCalendarMonths(start, end)
+	return whole(end.In(start.Location()), start, count, signOf(count), months)
 }
 
-// DifferenceInYears counts the whole years from earlier to later.
-func DifferenceInYears(later, earlier time.Time) int {
-	earlier = earlier.In(later.Location())
-	years := later.Year() - earlier.Year()
-	return whole(later, earlier, years, signOf(years), func(t time.Time, n int) time.Time { return months(t, 12*n) })
+// DifferenceInYears counts the whole years from start to end.
+func DifferenceInYears(start, end time.Time) int {
+	end = end.In(start.Location())
+	years := end.Year() - start.Year()
+	return whole(end, start, years, signOf(years), func(t time.Time, n int) time.Time { return months(t, 12*n) })
 }
 
 // Interval is a span of time that includes both ends.
@@ -390,7 +392,7 @@ func (i Interval) Days(step int) ([]time.Time, error) {
 	}
 	start := StartOfDay(i.Start)
 	count := DifferenceInCalendarDays(start, StartOfDay(i.End.In(start.Location())))
-	count = -count/step + 1
+	count = count/step + 1
 	if count > MaxDays {
 		return nil, fmt.Errorf("date: interval has %d steps, more than %d: %w", count, MaxDays, errs.ErrOutOfRange)
 	}
@@ -401,14 +403,19 @@ func (i Interval) Days(step int) ([]time.Time, error) {
 	return days, nil
 }
 
+// lazyRegexp compiles pattern on first use, so that importing the package costs nothing.
+func lazyRegexp(pattern string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })
+}
+
 var (
-	isoBreak  = regexp.MustCompile(`[T ]`)
-	isoUTC    = regexp.MustCompile(`(?i)[Z ]`)
-	isoTail   = regexp.MustCompile(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
-	isoYear   = regexp.MustCompile(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
-	isoDay    = regexp.MustCompile(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
-	isoClock  = regexp.MustCompile(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
-	isoOffset = regexp.MustCompile(`^([+-])(\d{2})(?::?(\d{2}))?$`)
+	isoBreak  = lazyRegexp(`[T ]`)
+	isoUTC    = lazyRegexp(`(?i)[Z ]`)
+	isoTail   = lazyRegexp(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
+	isoYear   = lazyRegexp(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
+	isoDay    = lazyRegexp(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
+	isoClock  = lazyRegexp(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
+	isoOffset = lazyRegexp(`^([+-])(\d{2})(?::?(\d{2}))?$`)
 )
 
 // number reads an optional field of a date, which counts as 1 when absent.
@@ -422,7 +429,7 @@ func number(s string) int {
 
 // parseDay returns the day since 1970 that text names within year.
 func parseDay(text string, year int) (int, bool) {
-	m := isoDay.FindStringSubmatch(text)
+	m := isoDay().FindStringSubmatch(text)
 	if m == nil || text == "-" {
 		return 0, false
 	}
@@ -464,7 +471,7 @@ const (
 // millisecond, and whether anything was cut off. It counts in integers: a float loses the
 // millisecond of 08.024.
 func parseClock(text string) (ms int64, more, ok bool) {
-	m := isoClock.FindStringSubmatch(text)
+	m := isoClock().FindStringSubmatch(text)
 	if m == nil {
 		return 0, false, false
 	}
@@ -506,7 +513,7 @@ func parseOffset(text string) (int64, bool) {
 	if text == "Z" {
 		return 0, true
 	}
-	m := isoOffset.FindStringSubmatch(text)
+	m := isoOffset().FindStringSubmatch(text)
 	if m == nil {
 		return 0, false
 	}
@@ -521,7 +528,7 @@ func parseOffset(text string) (int64, bool) {
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.
 func parseISO(s string) (wall int64, offset *int64, ok bool) {
-	pieces := isoBreak.Split(s, -1)
+	pieces := isoBreak().Split(s, -1)
 	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
 		return 0, nil, false
 	}
@@ -529,16 +536,16 @@ func parseISO(s string) (wall int64, offset *int64, ok bool) {
 	if len(pieces) == 2 {
 		timeText = pieces[1]
 	}
-	if at := isoUTC.FindStringIndex(dateText); at != nil {
+	if at := isoUTC().FindStringIndex(dateText); at != nil {
 		dateText = dateText[:at[0]]
 		timeText = s[len(dateText):]
 	}
 	zoneText := ""
-	if m := isoTail.FindStringSubmatch(timeText); m != nil {
+	if m := isoTail().FindStringSubmatch(timeText); m != nil {
 		zoneText = m[1]
 		timeText = strings.Replace(timeText, zoneText, "", 1)
 	}
-	m := isoYear.FindStringSubmatch(dateText)
+	m := isoYear().FindStringSubmatch(dateText)
 	if m == nil {
 		return 0, nil, false
 	}

@@ -7,9 +7,9 @@ import (
 	"github.com/andreyors/precisekit-go/errs"
 )
 
-func TestParseDuration(t *testing.T) {
+func TestParseISODuration(t *testing.T) {
 	t.Run("given a full duration, when parsed, then every component comes out", func(t *testing.T) {
-		got, err := ParseDuration("-P1Y2M3W4DT5H6M7,5S")
+		got, err := ParseISODuration("-P1Y2M3W4DT5H6M7,5S")
 		want := Duration{Sign: -1, Years: 1, Months: 2, Weeks: 3, Days: 4, Hours: 5, Minutes: 6, Seconds: 7.5}
 		if err != nil || got != want {
 			t.Errorf("= %+v, %v", got, err)
@@ -17,8 +17,8 @@ func TestParseDuration(t *testing.T) {
 	})
 	t.Run("given malformed text, when parsed, then the format is refused", func(t *testing.T) {
 		for _, s := range []string{"", "P", "PT", "-P", "1H", "P1D2Y", "P1.5Y2M", "P1YT", "P1", "P1H", "PT1D", "PT1H1H", "P1.D", "P.5D", "pt1h", "PT1.5H30M", "P1DTT1S"} {
-			if _, err := ParseDuration(s); !errors.Is(err, errs.ErrInvalidFormat) {
-				t.Errorf("ParseDuration(%q) error = %v", s, err)
+			if _, err := ParseISODuration(s); !errors.Is(err, errs.ErrInvalidFormat) {
+				t.Errorf("ParseISODuration(%q) error = %v", s, err)
 			}
 		}
 	})

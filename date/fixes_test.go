@@ -66,7 +66,7 @@ func TestDurationFormatReadsBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := ParseDuration(text); err != nil || got != d {
+		if got, err := ParseISODuration(text); err != nil || got != d {
 			t.Errorf("%q reads as %+v, %v; want %+v", text, got, err, d)
 		}
 	}

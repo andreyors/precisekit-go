@@ -394,7 +394,7 @@ takes its place), **35** skipped.
 | `nextBusinessDay` | ported | `date.Calendar.NextBusinessDay` |
 | `previousBusinessDay` | ported | `date.Calendar.PreviousBusinessDay` |
 | `listBusinessDays` | ported | `date.Calendar.ListBusinessDays` |
-| `parseIsoDuration` | ported | `date.ParseDuration` |
+| `parseIsoDuration` | ported | `date.ParseISODuration` |
 | `formatIsoDuration` | ported | `date.Duration.Format` |
 | `IsoDurationParts` | ported | `date.Duration` |
 

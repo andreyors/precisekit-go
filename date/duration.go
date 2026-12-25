@@ -22,9 +22,9 @@ type Duration struct {
 	Seconds float64
 }
 
-// ParseDuration reads an ISO 8601 duration such as "-P1Y2M3DT4H5M6.5S". Only the last
+// ParseISODuration reads an ISO 8601 duration such as "-P1Y2M3DT4H5M6.5S". Only the last
 // component may have a fraction, written with "." or ",".
-func ParseDuration(s string) (Duration, error) {
+func ParseISODuration(s string) (Duration, error) {
 	bad := func() (Duration, error) {
 		return Duration{}, fmt.Errorf("date: invalid ISO 8601 duration %.40q: %w", s, errs.ErrInvalidFormat)
 	}

@@ -19,7 +19,7 @@ time is always an argument.
 | `startOfDay`, `endOfDay`, `startOfMonth`, `endOfMonth`, `startOfYear`, `endOfYear` | `StartOfDay` … `EndOfYear` | |
 | `startOfWeek`, `endOfWeek` | `StartOfWeek`, `EndOfWeek` | |
 | `startOfISOWeek`, `endOfISOWeek` | `StartOfISOWeek`, `EndOfISOWeek` | |
-| `differenceInCalendarDays`, `differenceInDays`, `differenceInCalendarMonths`, `differenceInMonths`, `differenceInYears` | same names | |
+| `differenceInCalendarDays`, `differenceInDays`, `differenceInCalendarMonths`, `differenceInMonths`, `differenceInYears` | same names | `(start, end)`, result `end - start`; upstream takes `(later, earlier)` |
 | `isBefore`, `isAfter`, `isEqualDate` | replaced: `Time.Before`, `Time.After`, `Time.Equal` | |
 | `isSameDay`, `isSameMonth`, `isSameYear` | `IsSameDay`, `IsSameMonth`, `IsSameYear` | |
 | `isToday`, `isYesterday`, `isTomorrow` | `IsToday`, `IsYesterday`, `IsTomorrow` | |
@@ -32,9 +32,9 @@ time is always an argument.
 | `BusinessCalendarOptions` | `Calendar` | |
 | `isBusinessDay`, `addBusinessDays`, `differenceInBusinessDays`, `nextBusinessDay`, `previousBusinessDay`, `listBusinessDays` | methods of `Calendar` | |
 | `isValidCalendarDate`, `compareCalendarDates` | `IsValidCalendarDate`, `CompareCalendarDates` | |
-| `addCalendarDays`, `subCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `differenceInCalendarDateDays` | same names | |
+| `addCalendarDays`, `subCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `differenceInCalendarDateDays` | same names | `differenceInCalendarDateDays` takes `(start, end)`; upstream `(later, earlier)` |
 | `IsoDurationParts` | `Duration` | |
-| `parseIsoDuration`, `formatIsoDuration` | `ParseDuration`, `Duration.Format` | |
+| `parseIsoDuration`, `formatIsoDuration` | `ParseISODuration`, `Duration.Format` | |
 | `isValidDate`, `formatDate`, `formatRelativeTime` and their types (`DateInput`, `FormatLocale`, `DateFnsLikeLocale`, `FormatDateOptions`, `RelativeTimeOptions`) | deferred to the locale slice | `formatter/date*.ts` |
 | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced: `errors.Is` with the sentinels of `errs` | |
 
@@ -81,6 +81,11 @@ time is always an argument.
 
 ## Accepted differences (need approval)
 
+- The `DifferenceIn…` functions take `(start, end)` and return `end - start`, like
+  `Calendar.DifferenceInBusinessDays`; upstream takes `(later, earlier)`. The `time.Time` ones
+  read both in the Location of `start`.
+- Text that names no `YYYY-MM-DD` date is `errs.ErrInvalidFormat`, as for every other text that
+  cannot be parsed; upstream reports `ERR_INVALID_ARG_VALUE`.
 - Inputs are `time.Time`, not `Date | string | number`: the fallback to `new Date(string)` for
   text that `parseISO` rejects is gone, and an invalid date cannot be passed.
 - No defaults from the host: `now`, the date and the zone name are arguments.

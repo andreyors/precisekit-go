@@ -12,7 +12,7 @@ import (
 // the code changes.
 func TestEdges(t *testing.T) {
 	t.Run("given dates around 1970, when subtracted, then each is one day", func(t *testing.T) {
-		if got, err := DifferenceInCalendarDateDays("1970-01-01", "1969-12-31"); got != 1 || err != nil {
+		if got, err := DifferenceInCalendarDateDays("1969-12-31", "1970-01-01"); got != 1 || err != nil {
 			t.Error(got, err)
 		}
 	})
