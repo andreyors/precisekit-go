@@ -73,7 +73,8 @@ shares, err := usd.Split(tax.Total, 3) // [25.91 25.91 25.9]
 _, err = usd.Split(tax.Total, 0) // errors.Is(err, errs.ErrOutOfRange)
 ```
 
-Locales:
+Locales (`vi-VN` is not built in: its data is downloaded on first use, see
+[Locales and time zones](#locales-and-time-zones)):
 
 ```go
 amount, err := locale.ParseNumber("1.234.567,5", "vi-VN")

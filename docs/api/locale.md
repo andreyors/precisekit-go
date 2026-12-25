@@ -4,8 +4,8 @@ Source: precisekit 1.3.3, `modules/locale`, `modules/formatter/{number,currency,
 `utils/{intl,intl-cache,date-format}.ts`, and the date and zone formatting of `modules/date` and `modules/timezone`.
 Go package `locale`.
 
-The text is what `Intl` of Node 26.15.1 produces (ICU 78.3, CLDR 48.0), generated into
-`locale/internal/data` by `locale/gen`. Locales are every language, script, region and variant
+The text is what `Intl` of Node 26.15.1 produces (ICU 78.3, CLDR 48.0), written by
+`locale/gen` as one data file per distinct locale. Locales are every language, script, region and variant
 tag that Node has data for (`Supported` lists them), in any letter case. Every other tag is
 `errs.ErrInvalidArgValue`. Numbers go in and come out as `decimal.Decimal`; the locale is an
 argument or an option field.
@@ -198,9 +198,8 @@ Outside those samples random cross-checks found differences:
   15 days, or a generic name around a clock change that a zone and the reference zone of the
   region make days apart, where the city or country suffix is lost or added.
 - Every language tag, and every region that writes dates differently, has a few recorded dates,
-  relative times and zone names (`testdata/parity/dates.jsonl.gz`), taken between 1975 and 2037
-  for zones, years 1 to 3500 for calendars and counts up to 100,000. Only the locales whose data
-  is in the checkout are compared.
+  relative times and zone names (`locale/testdata/parity/dates.jsonl.gz`), taken between 1975 and 2037
+  for zones, years 1 to 3500 for calendars and counts up to 100,000.
 - Where Intl threw an error without a precisekit code, the test expects a sentinel chosen from
   the message: a `TypeError` is `ErrInvalidArgType`, a number out of range `ErrOutOfRange`, a
   value not in a list `ErrInvalidArgValue`. A call with several wrong arguments is only
