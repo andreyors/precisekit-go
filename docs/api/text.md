@@ -60,7 +60,7 @@ The upstream option defaults are arguments in Go: `"..."` and `false` for `Trunc
 | `NormalizeError` | ported | `normalize.Issue`, without the message, which only repeats the code |
 | `NormalizeResult`, `NormalizeArrayResult` | ported | a value and a `*normalize.Error`; `Error.Entries` holds the good entries |
 | `ComposableNormalizer`, `InferNormalized` | skipped | compile-time TypeScript types |
-| `toString`, `toNumber`, `toBoolean`, `toArray`, `safeTo*` (re-exported by `entries/normalization.ts`) | skipped here | they come from `modules/helper/conversion`, which belongs to the numeric slice |
+| `toString`, `toNumber`, `toBoolean`, `toArray`, `safeTo*` (re-exported by `entries/normalization.ts`) | skipped here | they come from `modules/helper/conversion`, mapped in [decimal](decimal.md) |
 
 ## Internal packages
 
@@ -68,9 +68,9 @@ The upstream option defaults are arguments in Go: `"..."` and `false` for `Trunc
 and the properties URL parsing needs, with tables generated from Unicode 17 by
 `internal/uni/gen`. `internal/whatwg` parses URLs as Node's `new URL` does.
 
-## Upstream behaviour ported as is
+## Upstream behaviour kept
 
-For you to decide; each is what the original does.
+Each is what the original does.
 
 1. `IsEmail` accepts a last label such as `c1` or two emoji.
 2. `IsURL` matches protocols in lower case only, so `"HTTP:"` never matches.
@@ -78,7 +78,7 @@ For you to decide; each is what the original does.
    field it was.
 4. `CountWords` follows ICU, where two joined underscores `__` count as a word and one does not.
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 1. `IsEmail` refuses a domain label that starts or ends with a hyphen (`a@b.-co`, `a@b-.co`,
    `a@b.co-`).
@@ -96,7 +96,7 @@ For you to decide; each is what the original does.
    matches nothing without the colon. Parity leaves out the six recorded addresses where
    that shows.
 
-## Accepted differences (need your approval)
+## Differences from upstream
 
 1. `CountWords` returns an error for Thai, Lao, Khmer, Burmese, Chinese and Japanese text,
    which Node splits with a dictionary.
@@ -109,8 +109,11 @@ For you to decide; each is what the original does.
    there is no `MISSING_ENTRY` code.
 5. A `normalize.Func` that panics is not caught: the panic reaches the caller of `Record` or
    `Array`. The original catches what a normalizer throws and reports it as an issue.
-6. `IsURL` refuses a host with an `xn--` label that is longer than `validate.MaxPunycodeHost`
-   (65536 bytes), because checking the label takes quadratic time. A DNS name has at most 253.
+
+## Size limits
+
+- `IsURL` refuses a host with an `xn--` label that is longer than `validate.MaxPunycodeHost`
+  (65536 bytes), because checking the label takes quadratic time. A DNS name has at most 253.
 
 ## Not covered
 

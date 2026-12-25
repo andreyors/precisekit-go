@@ -4,7 +4,7 @@
 // are passed through unchanged.
 //
 // The tables in tables.go are generated from the Unicode Character Database, under the
-// Unicode licence kept in testdata/LICENSE-unicode.txt.
+// Unicode licence kept in LICENSE-unicode.txt.
 package uni
 
 // To regenerate tables.go, download these files into two flat directories and run

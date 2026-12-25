@@ -1,16 +1,24 @@
 # API map: precisekit 1.3.3 to Go
 
-Source: precisekit 1.3.3, commit `6867b6a`. This page has two parts: what needs a decision from
-the owner of this port, and where every public upstream export went. The per-slice pages
+Source: precisekit 1.3.3, commit `6867b6a`. This page has two parts: how the Go API differs
+from upstream, and where every public upstream export went. The per-package pages
 ([decimal](decimal.md), [money](money.md), [text](text.md), [locale](locale.md),
 [dates](dates.md), [data](data.md), [async](async.md)) hold the details.
 
 ## Differences from upstream
 
-Size limits and fixes for security and wrong-result bugs are approved. Other upstream behaviour
-is kept. The linked pages have the full wording.
+The same input gives the same result as upstream, except for the fixed upstream bugs, the
+differences and the size limits below. The linked pages have the full wording.
 
-### Size limits added
+### Fixed upstream bugs
+
+Security and wrong-result bugs are fixed. Each page lists its own:
+[decimal](decimal.md#fixed-upstream-bugs), [money](money.md#fixed-upstream-bugs),
+[text](text.md#fixed-upstream-bugs), [locale](locale.md#fixed-upstream-bugs),
+[dates](dates.md#fixed-upstream-bugs), [data](data.md#fixed-upstream-bugs),
+[async](async.md#fixed-upstream-bugs).
+
+### Size limits
 
 Input past a limit is refused with a typed error.
 
@@ -20,6 +28,7 @@ Input past a limit is refused with a typed error.
 | `AmortizeLoan` ([money](money.md)) | `money.MaxAmountDigits`, `money.MaxRateDigits` |
 | `Sum`, `Min`, `Max` | `money.MaxAmounts`, `money.MaxAmountDigits` |
 | `Allocate` | `money.MaxRatios`, `money.MaxRatioDigits` |
+| `Split` | `money.MaxParts` |
 | `csv.ParseRecords` ([data](data.md)) | `csv.DefaultMaxCells` |
 | `object.Equal`, `Diff`, `Flatten`, `Unflatten` | `object.MaxWork`, `MaxNesting`, `MaxCopied` |
 | `IsURL` with `xn--` hosts ([text](text.md)) | `validate.MaxPunycodeHost` |
@@ -49,7 +58,7 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
 
 - Loan payments longer than 60 digits keep an error past the 60th digit.
 
-### Accepted differences
+### Other differences
 
 - **All packages**: thrown codes are `errs` sentinels and messages differ; inputs are typed,
   so upstream's type errors, non-integer counts, `NaN` and `Infinity` cannot be passed; a Go
@@ -107,8 +116,8 @@ then `numeric.Sum`).
 - Zone names are sampled every 15 days, and a few `longGeneric` names around clock changes
   lack their suffix ([locale](locale.md)).
 - Word segmentation and URL parsing have no full proof of agreement with ICU and Node.
-- Some mutants survive every test. [survivors](survivors.md) lists all of them, each with the
-  reason no test can tell it from the original. The reasons come from reading the code.
+- Some mutants survive every test; [the list](../../internal/tools/mutate/survivors.md) gives
+  each with the reason, from reading the code, that no test can tell it from the original.
 
 ## Every upstream export
 

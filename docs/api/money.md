@@ -51,14 +51,14 @@ Tax takes a ratio and discounts take percent: the `ratio` of `CalculateTax` is `
 | `NumericTypeError`, `NumericRangeError`, `hasErrorCode`, `getErrorCode`, `getErrorArgument` | replaced | `errs` sentinels with `errors.Is` |
 | `NumericErrorCode`, `PreciseKitErrorCode` | replaced | `errs` sentinels |
 
-## Upstream behaviour ported as is (for you to decide)
+## Upstream behaviour kept
 
 - `compoundInterest` and `amortizeLoan` refuse a rate by its yearly size times the number of
   periods, before dividing it into a periodic rate. A result that would fit is reported as
   `ERR_OVERFLOW`: principal 1, rate `1e31`, 100 compounds a year, 100 years gives about
   `1e290000`, inside the limit.
 
-## Approved differences: fixes
+## Fixed upstream bugs
 
 - A currency code takes ASCII letters only. The original upper-cases by the full Unicode
   rules, so it accepts `"ßp"` as `SSP` and `"uſd"` as `USD`; here such a code is unsupported.
@@ -70,8 +70,9 @@ Tax takes a ratio and discounts take percent: the `ratio` of `CalculateTax` is `
   half-even. `AmortizeLoan` rounds such a payment from the exact fraction, or takes more
   digits until the error cannot change the result. A payment longer than 60 digits keeps
   the error of 60.
+- `formatMoney` printed `∞` for an amount beyond a float64. `Format` writes it in full.
 
-## Approved differences: size limits
+## Size limits
 
 The original is bounded only by what a decimal holds. Here a larger input is
 `errs.ErrOutOfRange`.
@@ -88,7 +89,7 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
 0.71 s and 87 MB for `Allocate` (10,000 ratios), 0.39 s and 97 MB for `Sum`, `Min` and `Max`
 (10,000 amounts).
 
-## Accepted differences (need your approval)
+## Differences from upstream
 
 - A `Helper` takes no per-call overrides. Change the result of `Helper.Defaults` and call
   the package function; this also covers `round(amount, mode)` and the `toFractionDigits`
@@ -100,8 +101,8 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
   `""`.
 - An empty `CurrencyDisplay`, `CurrencySign` or `UseGrouping` means the default.
   `useGrouping: true` is `"always"`, `false` is `"false"`.
-- `Split` takes an `int` and `AmortizeLoan` an `int`; `CompoundsPerYear` and
-  `FractionDigits` are `*int`. Non-integers cannot be passed.
+- `Split` and `AmortizeLoan` take an `int`; `CompoundsPerYear` and `FractionDigits` are
+  `*int`. Non-integers cannot be passed.
 - `FromMinorUnits(nil, …)` is `errs.ErrInvalidArgType`.
 
 ## Parity
@@ -109,10 +110,11 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
 Amounts are compared as the original's exact text, written with `StringFixed`.
 
 `scripts/record/money.mjs` records the original into `money/testdata/parity/money.jsonl`:
-22164 calls in 48 groups are compared and 111 are skipped: 58 because Go's types cannot
+22160 calls in 48 groups are compared and 115 are skipped: 58 because Go's types cannot
 express them (non-integer `parts`, `months` or `compoundsPerYear`, minor units that are not
-integer text, options of the wrong type, the locales `""` and unknown ones) and 53 for the
-approved differences above (21 currency codes, 23 loan payments, 9 size limits).
+integer text, options of the wrong type, the locales `""` and unknown ones) and 57 for the
+differences and fixes above (21 currency codes, 23 loan payments, 9 size limits, 4 amounts
+written as `∞` upstream).
 
 ## Not covered
 

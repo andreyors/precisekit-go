@@ -1,0 +1,25 @@
+precisekit-go includes Unicode data under the Unicode License V3. The full text is in
+internal/uni/LICENSE-unicode.txt, with a copy in locale/internal/data/LICENSE-unicode.txt.
+
+Unicode Character Database, UTS #46 and conformance data
+
+Copyright © 1991-2026 Unicode, Inc.
+
+Covers:
+- internal/uni/tables.go (generated from the Unicode Character Database)
+- internal/uni/testdata/GraphemeBreakTest.txt.gz, NormalizationTest.txt.gz and
+  WordBreakTest.txt.gz (Unicode conformance tests)
+
+Unicode CLDR
+
+Copyright © 2015-2024 Unicode, Inc.
+
+Covers:
+- locale/internal/data/dates.go, numbers.go and zones.go (names, symbols and number formats
+  of ICU and CLDR, recorded from Intl)
+
+Country/currency data is derived from Unicode CLDR 48.2.0:
+https://raw.githubusercontent.com/unicode-org/cldr-json/48.2.0/cldr-json/cldr-core/supplemental/currencyData.json
+
+Modified to retain legal-tender currencies active on 2026-10-03. This is a bundled snapshot,
+not a live service.

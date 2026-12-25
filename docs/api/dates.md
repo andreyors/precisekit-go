@@ -1,4 +1,4 @@
-# API map: dates (slice 5, without locale formatting)
+# API map: dates and time zones
 
 Source: precisekit 1.3.3, `modules/date/{index,business,iso-duration}.ts`, `modules/timezone`,
 `entries/date.ts`. Go packages `date` and `timezone`.
@@ -35,7 +35,7 @@ time is always an argument.
 | `addCalendarDays`, `subCalendarDays`, `addCalendarMonths`, `subCalendarMonths`, `addCalendarYears`, `subCalendarYears`, `differenceInCalendarDateDays` | same names | `differenceInCalendarDateDays` takes `(start, end)`; upstream `(later, earlier)` |
 | `IsoDurationParts` | `Duration` | |
 | `parseIsoDuration`, `formatIsoDuration` | `ParseISODuration`, `Duration.Format` | |
-| `isValidDate`, `formatDate`, `formatRelativeTime` and their types (`DateInput`, `FormatLocale`, `DateFnsLikeLocale`, `FormatDateOptions`, `RelativeTimeOptions`) | deferred to the locale slice | `formatter/date*.ts` |
+| `isValidDate`, `formatDate`, `formatRelativeTime` and their types (`DateInput`, `FormatLocale`, `DateFnsLikeLocale`, `FormatDateOptions`, `RelativeTimeOptions`) | in package [`locale`](locale.md) | `formatter/date*.ts` |
 | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced: `errors.Is` with the sentinels of `errs` | |
 
 ## timezone
@@ -49,10 +49,10 @@ time is always an argument.
 | `isTimeZone` | `IsTimeZone`, `Location` | |
 | `getTimeZoneOffset`, `TimeZoneOffsetOptions`, `TimeZoneOffsetUnit`, `TimeZoneOffsetDirection` | `Offset` returns a `time.Duration` east of UTC | divide for a unit, negate for `native` |
 | `startOfDayInTimeZone`, `endOfDayInTimeZone`, `toCalendarDateInTimeZone` | `StartOfDay`, `EndOfDay`, `CalendarDate` | |
-| `getTimeZoneName`, `TimeZoneNameStyle`, `formatInTimeZone` | deferred to the locale slice | they format through `Intl` |
+| `getTimeZoneName`, `TimeZoneNameStyle`, `formatInTimeZone` | in package [`locale`](locale.md) | they format through `Intl` |
 | `hasErrorCode`, `getErrorCode`, `getErrorArgument`, `PreciseKitErrorCode` | replaced: `errors.Is` | |
 
-## Fixed, differs from upstream
+## Fixed upstream bugs
 
 - `ParseISO` reads the fraction of a time exactly; upstream can lose a millisecond
   (`1970-01-01T00:00:08.024+00:00` reads as `…08.023`).
@@ -73,13 +73,13 @@ time is always an argument.
 - `Duration.Format` writes numbers in full. Upstream writes `1e+21` and `1e-7`, which
   `parseIsoDuration` rejects.
 
-## Upstream behaviour ported as is
+## Upstream behaviour kept
 
 1. Local shifts take the first pass of a repeated hour, even for a shift of zero from the
    second pass.
 2. `endOfDayInTimeZone` on the last day JavaScript can hold reports a wrong argument type.
 
-## Accepted differences (need approval)
+## Differences from upstream
 
 - The `DifferenceIn…` functions take `(start, end)` and return `end - start`, like
   `Calendar.DifferenceInBusinessDays`; upstream takes `(later, earlier)`. The `time.Time` ones
