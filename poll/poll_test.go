@@ -52,7 +52,7 @@ func TestUntil(t *testing.T) {
 	run("given no interval, when polled, then attempts follow at once",
 		with(func(o *poll.Options) { o.Interval = 0 }), after(5), 5, nil, 0)
 	run("given two attempts, when neither succeeds, then they run out",
-		with(func(o *poll.Options) { o.MaxAttempts = 2 }), after(5), 0, errs.ErrOutOfRange, 100*ms)
+		with(func(o *poll.Options) { o.MaxAttempts = 2 }), after(5), 0, errs.ErrAttemptsExhausted, 100*ms)
 	run("given a pause that would pass the timeout, when polled, then it times out at the deadline",
 		with(func(o *poll.Options) { o.Timeout = 150 * ms }), after(5), 0, errs.ErrTimeout, 150*ms)
 	run("given an attempt that outlives the timeout, when polled, then it is left behind",
@@ -143,10 +143,11 @@ func TestUntilParity(t *testing.T) {
 			}
 			tr.Log("ok %s", v)
 		}()
-	})
+	}, &tracetest.Recode{From: "ERR_ATTEMPTS_EXHAUSTED", To: "ERR_OUT_OF_RANGE", Want: 66})
 }
 
 func TestInvalidParity(t *testing.T) {
+	exhausted := 0 // the original reports used-up attempts as out of range
 	tracetest.Invalid(t, recording, 25, func(kind string, a, b json.RawMessage) (error, bool) {
 		o := poll.Defaults()
 		d, ok := tracetest.Millis(a)
@@ -171,8 +172,14 @@ func TestInvalidParity(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			_, err = poll.Until(t.Context(), o, func(context.Context, int) (int, bool, error) { return 0, done, nil })
 		})
+		if errors.Is(err, errs.ErrAttemptsExhausted) {
+			exhausted, err = exhausted+1, fmt.Errorf("%w: %v", errs.ErrOutOfRange, err)
+		}
 		return err, true
 	})
+	if exhausted != 4 {
+		t.Errorf("converted %d calls from ErrAttemptsExhausted, want 4", exhausted)
+	}
 }
 
 // The original reads a clock in whole milliseconds, so time within one does not count.

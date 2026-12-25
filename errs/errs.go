@@ -34,6 +34,12 @@ func (timeout) Is(target error) bool { return target == context.DeadlineExceeded
 // returning, as runtime.Goexit and t.FailNow do. precisekit has no code for it.
 var ErrNoResult = errors.New("precisekit: ended without returning")
 
+// The limits of a running operation, which precisekit reports as ERR_OUT_OF_RANGE.
+var (
+	ErrQueueFull         = errors.New("precisekit: queue full")
+	ErrAttemptsExhausted = errors.New("precisekit: attempts exhausted")
+)
+
 var byCode = map[string]error{
 	"ERR_INVALID_NUMBER":    ErrInvalidNumber,
 	"ERR_NOT_INTEGER":       ErrNotInteger,

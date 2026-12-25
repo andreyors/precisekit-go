@@ -218,11 +218,11 @@ func TestRate(t *testing.T) {
 			}
 		})
 	})
-	t.Run("given a full queue, when called, then it is out of range", func(t *testing.T) {
+	t.Run("given a full queue, when called, then it says so", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			l := make1(t, 1, 0)
 			l.Do(t.Context(), func() error { return nil })
-			if err := l.Do(t.Context(), func() error { return nil }); !errors.Is(err, errs.ErrOutOfRange) {
+			if err := l.Do(t.Context(), func() error { return nil }); !errors.Is(err, errs.ErrQueueFull) {
 				t.Errorf("Do = %v", err)
 			}
 		})
@@ -302,10 +302,10 @@ func TestBucket(t *testing.T) {
 			}
 		})
 	})
-	t.Run("given a full queue, when called, then it is out of range", func(t *testing.T) {
+	t.Run("given a full queue, when called, then it says so", func(t *testing.T) {
 		options := limit.DefaultBucketOptions(1, 1, time.Second)
 		options.MaxQueue, options.InitialTokens = 0, 0
-		if err := bucket(t, options).Do(t.Context(), 1, func() error { return nil }); !errors.Is(err, errs.ErrOutOfRange) {
+		if err := bucket(t, options).Do(t.Context(), 1, func() error { return nil }); !errors.Is(err, errs.ErrQueueFull) {
 			t.Errorf("Do = %v", err)
 		}
 	})
@@ -393,6 +393,11 @@ func play(tr *tracetest.Trace, s spec, do func(task, context.Context, func() err
 	}
 }
 
+// queueFull names a full queue, which the original reports as out of range.
+func queueFull(want int) *tracetest.Recode {
+	return &tracetest.Recode{From: "ERR_QUEUE_FULL", To: "ERR_OUT_OF_RANGE", Want: want}
+}
+
 func queueBound(recorded int) int {
 	if recorded < 0 {
 		return limit.Unbounded
@@ -413,7 +418,7 @@ func TestRateParity(t *testing.T) {
 		l, _ := limit.NewRate(limit.RateOptions{Limit: s.Limit, Window: time.Duration(s.Window) * time.Millisecond, MaxQueue: queueBound(s.Queue)})
 		play(tr, s, func(_ task, ctx context.Context, fn func() error) error { return l.Do(ctx, fn) },
 			func() string { return fmt.Sprintf("%d %d", l.Pending(), l.Remaining()) }, l.Clear)
-	})
+	}, queueFull(106))
 }
 
 func TestBucketParity(t *testing.T) {
@@ -430,7 +435,7 @@ func TestBucketParity(t *testing.T) {
 			}
 			return b.Do(ctx, float64(t.Cost), fn)
 		}, func() string { return fmt.Sprintf("%d %.6f", b.Pending(), b.Available()) }, b.Clear)
-	})
+	}, queueFull(119))
 }
 
 func TestInvalidParity(t *testing.T) {

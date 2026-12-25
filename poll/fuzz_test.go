@@ -62,7 +62,7 @@ func FuzzUntil(f *testing.F) {
 					break
 				}
 				if attempts >= options.MaxAttempts {
-					want = errs.ErrOutOfRange
+					want = errs.ErrAttemptsExhausted
 					reached("attempts")
 					break
 				}
