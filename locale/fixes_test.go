@@ -98,7 +98,7 @@ func TestParseTimeDuration(t *testing.T) {
 			"15250w":               15250 * 7 * 24 * time.Hour,
 		} {
 			got, err := ParseDuration(text)
-			if err != nil || any(got) != any(expected) {
+			if err != nil || got != expected {
 				t.Errorf("%q: got %v, %v, want %v", text, got, err, expected)
 			}
 		}
@@ -130,10 +130,6 @@ func TestParseTimeDuration(t *testing.T) {
 }
 
 func TestFormatTimeDuration(t *testing.T) {
-	format, ok := any(FormatDuration).(func(time.Duration, int) (string, error))
-	if !ok {
-		t.Fatalf("FormatDuration is %T, want it to take a time.Duration", FormatDuration)
-	}
 	t.Run("Given a time.Duration, When formatted, Then its non-zero units are written", func(t *testing.T) {
 		for _, c := range []struct {
 			d        time.Duration
@@ -152,7 +148,7 @@ func TestFormatTimeDuration(t *testing.T) {
 			{time.Hour + time.Second, math.MaxInt, "1h 1s"},
 			{math.MaxInt64, 0, "106751d 23h 47m 16s"},
 		} {
-			got, err := format(c.d, c.maxUnits)
+			got, err := FormatDuration(c.d, c.maxUnits)
 			if err != nil || got != c.want {
 				t.Errorf("%d, %d: got %q, %v, want %q", c.d, c.maxUnits, got, err, c.want)
 			}
@@ -163,7 +159,7 @@ func TestFormatTimeDuration(t *testing.T) {
 			d        time.Duration
 			maxUnits int
 		}{{-1, 0}, {math.MinInt64, 0}, {0, -1}, {time.Second, math.MinInt}} {
-			got, err := format(c.d, c.maxUnits)
+			got, err := FormatDuration(c.d, c.maxUnits)
 			if got != "" || !errors.Is(err, errs.ErrOutOfRange) {
 				t.Errorf("%d, %d: got %q, %v, want ErrOutOfRange", c.d, c.maxUnits, got, err)
 			}

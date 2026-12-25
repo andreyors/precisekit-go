@@ -82,7 +82,7 @@ func TestLaterYearsRepeat(t *testing.T) {
 // TestSmallestDurationPart: a part below 1e-300000 is zero, the one above it still counts
 // towards the rounding.
 func TestSmallestDurationPart(t *testing.T) {
-	for zeros, expected := range map[int]int64{299_999: 1, 300_000: 0} {
+	for zeros, expected := range map[int]time.Duration{299_999: time.Millisecond, 300_000: 0} {
 		got, err := ParseDuration("0.4" + strings.Repeat("9", zeros) + "ms 0." + strings.Repeat("0", zeros) + "1ms")
 		want(t, got, err, expected)
 	}

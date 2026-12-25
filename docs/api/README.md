@@ -69,7 +69,7 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
   `timeStyle`; no `localeMatcher` or `numberingSystem`; names come from the recorded ICU and
   CLDR; `FormatDate` prints a number or an error where upstream prints `NaN`; `ParseBytes`
   refuses a number above about 600,000 characters; one ICU carry bug is **not** ported;
-  `FormatDuration(ms, 0)` keeps every unit; an empty `DateOptions.TimeZone` means the Location
+  `FormatDuration(d, 0)` keeps every unit; an empty `DateOptions.TimeZone` means the Location
   of the time, where upstream rejects `""`.
 - **Dates**: no `new Date(string)` fallback; about 28 zone abbreviations and names that ICU
   knows are refused; past the last date an error replaces `NaN`; `Duration.Sign` 0 means 1.

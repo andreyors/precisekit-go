@@ -2,39 +2,38 @@ package locale
 
 import (
 	"fmt"
-	"math/big"
+	"math"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
-// FormatDuration writes milliseconds as "1h 2m 3s", or "500ms" below a second. maxUnits
-// keeps only the largest non-zero units; 0 keeps all. Fractions of a millisecond are dropped.
-func FormatDuration(milliseconds decimal.Decimal, maxUnits int) (string, error) {
-	if milliseconds.Sign() < 0 {
-		return "", outOfRange("milliseconds must be non-negative")
+// FormatDuration writes d as "1h 2m 3s", or "500ms" below a second. maxUnits keeps only the
+// largest non-zero units; 0 keeps all. Fractions of a millisecond are dropped.
+func FormatDuration(d time.Duration, maxUnits int) (string, error) {
+	if d < 0 {
+		return "", outOfRange("duration must be non-negative")
 	}
 	if maxUnits < 0 {
 		return "", outOfRange("maxUnits must be a positive integer")
 	}
-	total := milliseconds.BigInt()
-	if total.Cmp(big.NewInt(1000)) < 0 {
-		return total.String() + "ms", nil
+	if d < time.Second {
+		return strconv.FormatInt(d.Milliseconds(), 10) + "ms", nil
 	}
-	seconds := total.Quo(total, big.NewInt(1000))
 	var parts []string
 	for _, unit := range []struct {
 		label string
-		size  int64
-	}{{"d", 86400}, {"h", 3600}, {"m", 60}, {"s", 1}} {
-		amount, rest := new(big.Int).QuoRem(seconds, big.NewInt(unit.size), new(big.Int))
-		seconds = rest
-		if amount.Sign() > 0 {
-			parts = append(parts, amount.String()+unit.label)
+		size  time.Duration
+	}{{"d", 24 * time.Hour}, {"h", time.Hour}, {"m", time.Minute}, {"s", time.Second}} {
+		if amount := d / unit.size; amount > 0 {
+			parts = append(parts, strconv.FormatInt(int64(amount), 10)+unit.label)
 		}
+		d %= unit.size
 	}
 	if maxUnits > 0 && maxUnits < len(parts) {
 		parts = parts[:maxUnits]
@@ -95,7 +94,10 @@ func (s *durationSum) add(amount string, size uint64) {
 	}
 }
 
-// round returns the sum rounded half-up, and false when it exceeds 2^53-1.
+// maxMillis is the most whole milliseconds a time.Duration holds.
+const maxMillis = math.MaxInt64 / int64(time.Millisecond)
+
+// round returns the sum rounded half-up, and false when it exceeds maxMillis.
 func (s *durationSum) round() (int64, bool) {
 	var carry, tenths uint64
 	for i := len(s.fraction) - 1; i >= 0; i-- {
@@ -111,29 +113,29 @@ func (s *durationSum) round() (int64, bool) {
 		digit := column % 10
 		carry = column / 10
 		if digit != 0 {
-			// 10^16 is already above the limit.
-			if i >= 16 {
+			// 10^13 is already above the limit.
+			if i >= 13 {
 				return 0, false
 			}
 			total += digit * scale
 		}
-		if i < 16 {
+		if i < 13 {
 			scale *= 10
 		}
 	}
 	if tenths >= 5 {
 		total++
 	}
-	return int64(total), total <= maxSafeInteger
+	return int64(total), total <= uint64(maxMillis)
 }
 
-// ParseDuration is the inverse of FormatDuration: "1.5h", "2 days, 4 hours" or "500ms" to
-// whole milliseconds, rounded half-up. A bare number is milliseconds.
-func ParseDuration(text string) (int64, error) {
-	invalid := func() (int64, error) {
+// ParseDuration is the inverse of FormatDuration: it reads "1.5h", "2 days, 4 hours" or
+// "500ms". A bare number is milliseconds. The sum is rounded half-up to a whole millisecond,
+// so "0.4ms" is 0; a sum beyond a time.Duration (about 292 years) is errs.ErrOutOfRange.
+func ParseDuration(text string) (time.Duration, error) {
+	invalid := func() (time.Duration, error) {
 		return 0, fmt.Errorf(`locale: cannot read %.60q as a duration such as "1h 2m 3s": %w`, text, errs.ErrInvalidFormat)
 	}
-	overflow := fmt.Errorf("locale: duration exceeds 2^53-1 milliseconds: %w", errs.ErrOverflow)
 	source := strings.TrimFunc(text, uni.IsSpace)
 	if source == "" {
 		return invalid()
@@ -154,7 +156,7 @@ func ParseDuration(text string) (int64, error) {
 	}
 	ms, ok := total.round()
 	if !ok {
-		return 0, overflow
+		return 0, outOfRange("duration %.60q does not fit a time.Duration", text)
 	}
-	return ms, nil
+	return time.Duration(ms) * time.Millisecond, nil
 }

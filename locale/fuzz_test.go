@@ -245,20 +245,16 @@ func FuzzBytes(f *testing.F) {
 }
 
 func FuzzDuration(f *testing.F) {
-	for _, ms := range []uint64{0, 1, 999, 1000, 61_000, 3_723_000, 90_061_001, maxSafeInteger} {
+	for _, ns := range []uint64{0, 1, 999_999, 1e6, 999e6, 1e9, 61e9, 3_723e9, 90_061_001e6, math.MaxInt64} {
 		for units := range uint(4) {
-			f.Add(ms, units)
+			f.Add(ns, units)
 		}
 	}
 	reached := fuzztest.RequireKinds(f, "all units", "limited", "under a second", "several units")
-	f.Fuzz(func(t *testing.T, ms uint64, units uint) {
-		ms %= maxSafeInteger + 1
+	f.Fuzz(func(t *testing.T, ns uint64, units uint) {
+		d := time.Duration(ns & math.MaxInt64)
 		keep := int(units % 6)
-		value, err := decimal.FromBig(new(big.Int).SetUint64(ms))
-		if err != nil {
-			t.Fatal(err)
-		}
-		text, err := FormatDuration(value, keep)
+		text, err := FormatDuration(d, keep)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -266,7 +262,7 @@ func FuzzDuration(f *testing.F) {
 		if err != nil {
 			t.Fatalf("%q: %v", text, err)
 		}
-		if ms < 1000 {
+		if d < time.Second {
 			reached("under a second")
 		}
 		if strings.Contains(text, " ") {
@@ -274,18 +270,18 @@ func FuzzDuration(f *testing.F) {
 		}
 		if keep == 0 {
 			reached("all units")
-			want := ms
-			if ms >= 1000 {
-				want -= ms % 1000
+			want := d.Truncate(time.Millisecond)
+			if d >= time.Second {
+				want = d.Truncate(time.Second)
 			}
-			if uint64(got) != want {
-				t.Fatalf("%d written as %q reads back as %d", ms, text, got)
+			if got != want {
+				t.Fatalf("%d written as %q reads back as %d", d, text, got)
 			}
 			return
 		}
 		reached("limited")
-		if uint64(got) > ms || len(strings.Fields(text)) > keep {
-			t.Fatalf("%d with %d units written as %q", ms, keep, text)
+		if got > d || len(strings.Fields(text)) > keep {
+			t.Fatalf("%d with %d units written as %q", d, keep, text)
 		}
 	})
 }
