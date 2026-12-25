@@ -101,10 +101,16 @@ func settle(neg bool, coef *big.Int, exp int) (Decimal, error) {
 
 // New returns coefficient * 10^exponent.
 func New(coefficient *big.Int, exponent int) (Decimal, error) {
-	// Anything beyond this is out of range whatever the coefficient, and must not wrap around.
-	const far = 100_000_000
-	exponent = max(-far, min(far, exponent))
+	exponent = clampExponent(exponent, coefficient.BitLen())
 	return settle(coefficient.Sign() < 0, new(big.Int).Abs(coefficient), exponent)
+}
+
+// clampExponent keeps the exponent given to New, whose coefficient has bits bits, from
+// wrapping around.
+func clampExponent(exponent, bits int) int {
+	// Anything beyond this is out of range whatever the coefficient.
+	const far = 100_000_000
+	return max(-far, min(far, exponent))
 }
 
 // FromInt returns n.
