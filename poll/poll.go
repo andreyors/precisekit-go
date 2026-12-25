@@ -33,7 +33,7 @@ func Defaults() Options {
 
 // Until calls fn, numbering attempts from zero, until it reports done, and returns its
 // value. It returns errs.ErrTimeout when the timeout passes, or would pass during the next
-// pause; errs.ErrOutOfRange when the attempts run out; the error of fn; or the cause when
+// pause; errs.ErrAttemptsExhausted when the attempts run out; the error of fn; or the cause when
 // ctx is cancelled. With a timeout, fn runs in its own goroutine, which Until leaves behind
 // if the time is up, after cancelling its context.
 func Until[T any](ctx context.Context, options Options, fn func(ctx context.Context, attempt int) (value T, done bool, err error)) (T, error) {
@@ -61,7 +61,7 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 		case done:
 			return value, nil
 		case attempt >= options.MaxAttempts-1:
-			return zero, fmt.Errorf("%w: MaxAttempts (%d) exceeded before the condition was met", errs.ErrOutOfRange, options.MaxAttempts)
+			return zero, fmt.Errorf("%w: MaxAttempts (%d) exceeded before the condition was met", errs.ErrAttemptsExhausted, options.MaxAttempts)
 		}
 		pause := options.Interval
 		if options.NextInterval != nil {

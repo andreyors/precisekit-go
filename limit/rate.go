@@ -41,7 +41,7 @@ func NewRate(options RateOptions) (*Rate, error) {
 
 // Do waits for the window to have room, runs fn and returns its error. If ctx is cancelled
 // while Do waits, it returns the cause without running fn. A full queue is
-// errs.ErrOutOfRange.
+// errs.ErrQueueFull.
 func (r *Rate) Do(ctx context.Context, fn func() error) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
@@ -56,7 +56,7 @@ func (r *Rate) Do(ctx context.Context, fn func() error) error {
 	}
 	if len(r.queue) >= r.options.MaxQueue {
 		r.mu.Unlock()
-		return fmt.Errorf("%w: MaxQueue (%d) exceeded", errs.ErrOutOfRange, r.options.MaxQueue)
+		return fmt.Errorf("%w: MaxQueue (%d) exceeded", errs.ErrQueueFull, r.options.MaxQueue)
 	}
 	w := newWaiter(ctx, 0)
 	r.queue = append(r.queue, w)

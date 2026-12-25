@@ -80,7 +80,7 @@ func (b *Bucket) checkCost(cost float64) error {
 }
 
 // Do waits for cost tokens, runs fn and returns its error. If ctx is cancelled while Do
-// waits, it returns the cause without running fn. A full queue is errs.ErrOutOfRange.
+// waits, it returns the cause without running fn. A full queue is errs.ErrQueueFull.
 func (b *Bucket) Do(ctx context.Context, cost float64, fn func() error) error {
 	if err := b.checkCost(cost); err != nil {
 		return err
@@ -96,7 +96,7 @@ func (b *Bucket) Do(ctx context.Context, cost float64, fn func() error) error {
 	}
 	if len(b.queue) >= b.options.MaxQueue {
 		b.mu.Unlock()
-		return fmt.Errorf("%w: token bucket queue is full (MaxQueue %d)", errs.ErrOutOfRange, b.options.MaxQueue)
+		return fmt.Errorf("%w: token bucket queue is full (MaxQueue %d)", errs.ErrQueueFull, b.options.MaxQueue)
 	}
 	w := newWaiter(ctx, cost)
 	b.queue = append(b.queue, w)

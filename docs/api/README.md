@@ -43,7 +43,7 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
   type.
 - **Async** ([async](async.md)): `AsyncCache` counts lifetime from the start of the call;
   `Cache` and `AsyncCache` evict differently; `poll.Until` skips the last attempt at the
-  deadline and reports exhausted attempts as out of range.
+  deadline.
 
 ### Known edge cases, not fixed
 
