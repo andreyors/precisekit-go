@@ -86,3 +86,9 @@ func (d Decimal) Float64() (float64, error) {
 	}
 	return f, nil
 }
+
+// StringFixed is not written yet.
+func (d Decimal) StringFixed(places int) string { return "" }
+
+// Equal is not written yet.
+func (d Decimal) Equal(o Decimal) bool { return false }
