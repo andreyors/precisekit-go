@@ -69,6 +69,9 @@ for (const locale of allTags()) {
 for (const locale of ["ar", "ar-EG", "cv", "cv-RU", "da-GL", "es-MX", "fo", "fo-FO", "fr-HT", "fr-MQ"])
   for (const zone of ["Europe/Athens", "Europe/Helsinki", "Europe/Lisbon", "America/Halifax", "America/Nuuk", "America/Mexico_City", "America/New_York", "America/Havana"])
     for (const month of [0, 6]) record("getTimeZoneName", zoneName, Date.UTC(2026, month, 17, 5), zone, locale, "longGeneric");
+// Short generic names may change at other times than long ones.
+for (const [locale, zone, year] of [["cv", "Australia/Brisbane", 2026], ["cv", "Australia/Darwin", 2026], ["cv", "America/Hermosillo", 2026], ["pt", "America/Recife", 1995], ["el", "Europe/Helsinki", 1976]])
+  for (const month of [0, 6]) record("getTimeZoneName", zoneName, Date.UTC(year, month, 17, 5), zone, locale, "shortGeneric");
 for (const zone of ["-00:00", "+0000", "-0000", "+00", "-00"])
   for (const style of ["short", "long", "longGeneric"]) record("getTimeZoneName", zoneName, Date.UTC(2026, 0, 17), zone, "en-US", style);
 
