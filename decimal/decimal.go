@@ -108,8 +108,9 @@ func New(coefficient *big.Int, exponent int) (Decimal, error) {
 // clampExponent keeps the exponent given to New, whose coefficient has bits bits, from
 // wrapping around.
 func clampExponent(exponent, bits int) int {
-	// Anything beyond this is out of range whatever the coefficient.
-	const far = 100_000_000
+	// The coefficient has fewer digits than bits, so an exponent beyond this is out of range
+	// whatever they are.
+	far := bits + 1_000_000
 	return max(-far, min(far, exponent))
 }
 
