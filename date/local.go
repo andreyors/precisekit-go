@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -402,14 +403,19 @@ func (i Interval) Days(step int) ([]time.Time, error) {
 	return days, nil
 }
 
+// lazyRegexp compiles pattern on first use, so that importing the package costs nothing.
+func lazyRegexp(pattern string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })
+}
+
 var (
-	isoBreak  = regexp.MustCompile(`[T ]`)
-	isoUTC    = regexp.MustCompile(`(?i)[Z ]`)
-	isoTail   = regexp.MustCompile(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
-	isoYear   = regexp.MustCompile(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
-	isoDay    = regexp.MustCompile(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
-	isoClock  = regexp.MustCompile(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
-	isoOffset = regexp.MustCompile(`^([+-])(\d{2})(?::?(\d{2}))?$`)
+	isoBreak  = lazyRegexp(`[T ]`)
+	isoUTC    = lazyRegexp(`(?i)[Z ]`)
+	isoTail   = lazyRegexp(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
+	isoYear   = lazyRegexp(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
+	isoDay    = lazyRegexp(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
+	isoClock  = lazyRegexp(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
+	isoOffset = lazyRegexp(`^([+-])(\d{2})(?::?(\d{2}))?$`)
 )
 
 // number reads an optional field of a date, which counts as 1 when absent.
@@ -423,7 +429,7 @@ func number(s string) int {
 
 // parseDay returns the day since 1970 that text names within year.
 func parseDay(text string, year int) (int, bool) {
-	m := isoDay.FindStringSubmatch(text)
+	m := isoDay().FindStringSubmatch(text)
 	if m == nil || text == "-" {
 		return 0, false
 	}
@@ -465,7 +471,7 @@ const (
 // millisecond, and whether anything was cut off. It counts in integers: a float loses the
 // millisecond of 08.024.
 func parseClock(text string) (ms int64, more, ok bool) {
-	m := isoClock.FindStringSubmatch(text)
+	m := isoClock().FindStringSubmatch(text)
 	if m == nil {
 		return 0, false, false
 	}
@@ -507,7 +513,7 @@ func parseOffset(text string) (int64, bool) {
 	if text == "Z" {
 		return 0, true
 	}
-	m := isoOffset.FindStringSubmatch(text)
+	m := isoOffset().FindStringSubmatch(text)
 	if m == nil {
 		return 0, false
 	}
@@ -522,7 +528,7 @@ func parseOffset(text string) (int64, bool) {
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.
 func parseISO(s string) (wall int64, offset *int64, ok bool) {
-	pieces := isoBreak.Split(s, -1)
+	pieces := isoBreak().Split(s, -1)
 	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
 		return 0, nil, false
 	}
@@ -530,16 +536,16 @@ func parseISO(s string) (wall int64, offset *int64, ok bool) {
 	if len(pieces) == 2 {
 		timeText = pieces[1]
 	}
-	if at := isoUTC.FindStringIndex(dateText); at != nil {
+	if at := isoUTC().FindStringIndex(dateText); at != nil {
 		dateText = dateText[:at[0]]
 		timeText = s[len(dateText):]
 	}
 	zoneText := ""
-	if m := isoTail.FindStringSubmatch(timeText); m != nil {
+	if m := isoTail().FindStringSubmatch(timeText); m != nil {
 		zoneText = m[1]
 		timeText = strings.Replace(timeText, zoneText, "", 1)
 	}
-	m := isoYear.FindStringSubmatch(dateText)
+	m := isoYear().FindStringSubmatch(dateText)
 	if m == nil {
 		return 0, nil, false
 	}
