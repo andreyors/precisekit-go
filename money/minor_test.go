@@ -52,6 +52,21 @@ func check[T comparable](t *testing.T, got T, err error, want T, wantErr error) 
 	}
 }
 
+// checkAmount compares an amount by value with the wanted text; its decimals are a matter
+// of printing, which the parity tests compare.
+func checkAmount(t *testing.T, got decimal.Decimal, err error, want string, wantErr error) {
+	t.Helper()
+	if wantErr != nil {
+		if !errors.Is(err, wantErr) {
+			t.Errorf("got %v, %v; want error %v", got, err, wantErr)
+		}
+		return
+	}
+	if err != nil || !got.Equal(dec(t, want)) {
+		t.Errorf("got %v, %v; want %s", got, err, want)
+	}
+}
+
 func TestMinorUnits(t *testing.T) {
 	t.Run("Given amounts within the scale When converted Then they are whole minor units", func(t *testing.T) {
 		for _, c := range []struct {
@@ -86,7 +101,7 @@ func TestMinorUnits(t *testing.T) {
 			want  string
 		}{{1234, usd, "12.34"}, {-5, usd, "-0.05"}, {0, usd, "0.00"}, {100, usd, "1.00"}, {-12345, vnd, "-12345"}, {1, gem, "0.000000000000000001"}} {
 			got, err := money.FromMinorUnits(big.NewInt(c.units), c.o)
-			check(t, got, err, c.want, nil)
+			checkAmount(t, got, err, c.want, nil)
 		}
 	})
 	t.Run("Given options that cannot be used When any function runs Then it says why", func(t *testing.T) {
@@ -118,9 +133,9 @@ func TestArithmetic(t *testing.T) {
 	a, b := dec(t, "10.10"), dec(t, "-0.20")
 	t.Run("Given two amounts When combined Then the result is exact", func(t *testing.T) {
 		got, err := money.Add(a, b, usd)
-		check(t, got, err, "9.90", nil)
+		checkAmount(t, got, err, "9.90", nil)
 		got, err = money.Subtract(a, b, usd)
-		check(t, got, err, "10.30", nil)
+		checkAmount(t, got, err, "10.30", nil)
 		for _, c := range []struct {
 			x, y decimal.Decimal
 			want int
@@ -129,35 +144,35 @@ func TestArithmetic(t *testing.T) {
 			check(t, order, err, c.want, nil)
 		}
 		got, err = money.Abs(b, usd)
-		check(t, got, err, "0.20", nil)
+		checkAmount(t, got, err, "0.20", nil)
 		got, err = money.Negate(a, usd)
-		check(t, got, err, "-10.10", nil)
+		checkAmount(t, got, err, "-10.10", nil)
 		got, err = money.Negate(dec(t, "-0"), usd)
-		check(t, got, err, "0.00", nil)
+		checkAmount(t, got, err, "0.00", nil)
 	})
 	t.Run("Given a factor or percentage When applied Then the product rounds half-even", func(t *testing.T) {
 		got, err := money.Multiply(dec(t, "0.05"), dec(t, "0.5"), usd)
-		check(t, got, err, "0.02", nil)
+		checkAmount(t, got, err, "0.02", nil)
 		got, err = money.Multiply(dec(t, "0.05"), dec(t, "-0.5"), in(decimal.HalfUp))
-		check(t, got, err, "-0.03", nil)
+		checkAmount(t, got, err, "-0.03", nil)
 		got, err = money.PercentageOf(dec(t, "200"), dec(t, "15"), usd)
-		check(t, got, err, "30.00", nil)
+		checkAmount(t, got, err, "30.00", nil)
 	})
 	t.Run("Given a list When summed or ranked Then every amount counts", func(t *testing.T) {
 		list := decs(t, "10.00", "2.50", "7.25")
-		for want, f := range map[string]func([]decimal.Decimal, money.Options) (string, error){"19.75": money.Sum, "2.50": money.Min, "10.00": money.Max} {
+		for want, f := range map[string]func([]decimal.Decimal, money.Options) (decimal.Decimal, error){"19.75": money.Sum, "2.50": money.Min, "10.00": money.Max} {
 			got, err := f(list, usd)
-			check(t, got, err, want, nil)
+			checkAmount(t, got, err, want, nil)
 		}
 		got, err := money.Sum(nil, usd)
-		check(t, got, err, "0.00", nil)
-		for _, f := range []func([]decimal.Decimal, money.Options) (string, error){money.Min, money.Max} {
+		checkAmount(t, got, err, "0.00", nil)
+		for _, f := range []func([]decimal.Decimal, money.Options) (decimal.Decimal, error){money.Min, money.Max} {
 			got, err := f(nil, usd)
-			check(t, got, err, "", errs.ErrOutOfRange)
+			checkAmount(t, got, err, "", errs.ErrOutOfRange)
 		}
-		for _, f := range []func([]decimal.Decimal, money.Options) (string, error){money.Sum, money.Min, money.Max} {
+		for _, f := range []func([]decimal.Decimal, money.Options) (decimal.Decimal, error){money.Sum, money.Min, money.Max} {
 			got, err := f(decs(t, "1", "0.001"), usd)
-			check(t, got, err, "", errs.ErrOutOfRange)
+			checkAmount(t, got, err, "", errs.ErrOutOfRange)
 		}
 	})
 	t.Run("Given an amount When asked for its sign Then rounding comes first", func(t *testing.T) {
@@ -175,18 +190,18 @@ func TestArithmetic(t *testing.T) {
 	})
 	t.Run("Given an inexact amount and no rounding mode When used Then every function refuses it", func(t *testing.T) {
 		bad, one := dec(t, "0.001"), dec(t, "1")
-		for _, f := range []func() (string, error){
-			func() (string, error) { return money.Add(bad, one, usd) },
-			func() (string, error) { return money.Add(one, bad, usd) },
-			func() (string, error) { return money.Subtract(bad, one, usd) },
-			func() (string, error) { return money.Subtract(one, bad, usd) },
-			func() (string, error) { return money.Multiply(bad, one, usd) },
-			func() (string, error) { return money.PercentageOf(bad, one, usd) },
-			func() (string, error) { return money.Abs(bad, usd) },
-			func() (string, error) { return money.Negate(bad, usd) },
+		for _, f := range []func() (decimal.Decimal, error){
+			func() (decimal.Decimal, error) { return money.Add(bad, one, usd) },
+			func() (decimal.Decimal, error) { return money.Add(one, bad, usd) },
+			func() (decimal.Decimal, error) { return money.Subtract(bad, one, usd) },
+			func() (decimal.Decimal, error) { return money.Subtract(one, bad, usd) },
+			func() (decimal.Decimal, error) { return money.Multiply(bad, one, usd) },
+			func() (decimal.Decimal, error) { return money.PercentageOf(bad, one, usd) },
+			func() (decimal.Decimal, error) { return money.Abs(bad, usd) },
+			func() (decimal.Decimal, error) { return money.Negate(bad, usd) },
 		} {
 			got, err := f()
-			check(t, got, err, "", errs.ErrOutOfRange)
+			checkAmount(t, got, err, "", errs.ErrOutOfRange)
 		}
 		_, err := money.Compare(bad, one, usd)
 		check(t, 0, err, 0, errs.ErrOutOfRange)

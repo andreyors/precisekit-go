@@ -108,7 +108,7 @@ func (o Options) units(digits int, amounts ...decimal.Decimal) ([]*big.Int, erro
 		if !amount.IsZero() && amount.Exponent()+digits < -1 {
 			num, den = big.NewInt(int64(amount.Sign())), big.NewInt(10)
 		} else {
-			num, den = ratio(amount)
+			num, den = fraction(amount)
 			num.Mul(num, pow10(digits))
 		}
 		var err error
@@ -134,9 +134,9 @@ func (o Options) amount(amount decimal.Decimal) (*big.Int, int, error) {
 
 func pow10(n int) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil) }
 
-// ratio returns d as a fraction with a positive power of ten below the line. Both integers
+// fraction returns d as a fraction with a positive power of ten below the line. Both integers
 // are new and may be changed.
-func ratio(d decimal.Decimal) (num, den *big.Int) {
+func fraction(d decimal.Decimal) (num, den *big.Int) {
 	num, exp := d.Coefficient()
 	if exp >= 0 {
 		return num.Mul(num, pow10(exp)), big.NewInt(1)
@@ -191,30 +191,20 @@ func checked(n *big.Int) (*big.Int, error) {
 	return n, nil
 }
 
-// render prints minor units with exactly digits decimals.
-func render(units *big.Int, digits int) (string, error) {
+// fromUnits returns minor units as an amount of a currency with digits decimals.
+func fromUnits(units *big.Int, digits int) (decimal.Decimal, error) {
 	if _, err := checked(units); err != nil {
-		return "", err
+		return decimal.Decimal{}, err
 	}
-	text, sign := units.String(), ""
-	if units.Sign() < 0 {
-		text, sign = text[1:], "-"
-	}
-	if digits == 0 {
-		return sign + text, nil
-	}
-	if missing := digits + 1 - len(text); missing > 0 {
-		text = strings.Repeat("0", missing) + text
-	}
-	return sign + text[:len(text)-digits] + "." + text[len(text)-digits:], nil
+	return decimal.New(units, -digits)
 }
 
-// renderAll prints several values of one currency.
-func renderAll(digits int, units ...*big.Int) ([]string, error) {
-	out := make([]string, len(units))
+// allFromUnits is fromUnits for several values of one currency.
+func allFromUnits(digits int, units ...*big.Int) ([]decimal.Decimal, error) {
+	out := make([]decimal.Decimal, len(units))
 	for i, u := range units {
 		var err error
-		if out[i], err = render(u, digits); err != nil {
+		if out[i], err = fromUnits(u, digits); err != nil {
 			return nil, err
 		}
 	}

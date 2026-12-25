@@ -29,7 +29,7 @@ type CompoundOptions struct {
 }
 
 // Interest is the result of CompoundInterest: Principal + Interest is Total.
-type Interest struct{ Principal, Interest, Total string }
+type Interest struct{ Principal, Interest, Total decimal.Decimal }
 
 // CompoundInterest returns principal * (1 + annualRate/n)^(n*years) for n periods a year.
 // principal, annualRate and years may not be negative, and n*years has to be a whole number
@@ -60,11 +60,11 @@ func CompoundInterest(principal, annualRate, years decimal.Decimal, o CompoundOp
 			return Interest{}, err
 		}
 	}
-	text, err := renderAll(digits, units, new(big.Int).Sub(total, units), total)
+	parts, err := allFromUnits(digits, units, new(big.Int).Sub(total, units), total)
 	if err != nil {
 		return Interest{}, err
 	}
-	return Interest{text[0], text[1], text[2]}, nil
+	return Interest{parts[0], parts[1], parts[2]}, nil
 }
 
 // loan converts a principal and checks that it and the rate are not negative.
@@ -186,12 +186,12 @@ func minorUnits(d decimal.Decimal, digits int, mode decimal.RoundingMode) (*big.
 // is still owed after it.
 type Installment struct {
 	Period                                int
-	Payment, Principal, Interest, Balance string
+	Payment, Principal, Interest, Balance decimal.Decimal
 }
 
 // Loan is a loan paid off in monthly installments.
 type Loan struct {
-	Principal, MonthlyPayment, TotalPayment, TotalInterest string
+	Principal, MonthlyPayment, TotalPayment, TotalInterest decimal.Decimal
 	Schedule                                               []Installment
 }
 
@@ -270,7 +270,7 @@ func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode de
 		}, err
 	}
 	payment, err := monthlyPayment(units, digits, rate, months, mode)
-	num, den := ratio(rate)
+	num, den := fraction(rate)
 	den.Mul(den, big.NewInt(12))
 	return payment, func(balance *big.Int) (*big.Int, error) {
 		return rounded(new(big.Int).Mul(balance, num), den, &mode)
@@ -290,7 +290,7 @@ func monthlyPayment(units *big.Int, digits int, annualRate decimal.Decimal, mont
 	// units*(a+b)^n / (b*d), with no factor common to (a+b)^n and b*d. It is a whole or
 	// half unit only if b*d divides 2*units, and d is at least (a+b)^(n-1): where that
 	// allows it, the exact fraction is short.
-	num, den := ratio(annualRate)
+	num, den := fraction(annualRate)
 	r := new(big.Rat).SetFrac(num, den.Mul(den, big.NewInt(12)))
 	a, b := r.Num(), r.Denom()
 	sum := new(big.Int).Add(a, b)
@@ -391,15 +391,15 @@ func schedule(units, payment *big.Int, digits, months int, interestOn func(*big.
 		total := new(big.Int).Add(paid, interest)
 		totalPayment.Add(totalPayment, total)
 		totalInterest.Add(totalInterest, interest)
-		text, err := renderAll(digits, total, paid, interest, balance)
+		parts, err := allFromUnits(digits, total, paid, interest, balance)
 		if err != nil {
 			return Loan{}, err
 		}
-		rows[i] = Installment{Period: i + 1, Payment: text[0], Principal: text[1], Interest: text[2], Balance: text[3]}
+		rows[i] = Installment{Period: i + 1, Payment: parts[0], Principal: parts[1], Interest: parts[2], Balance: parts[3]}
 	}
-	text, err := renderAll(digits, units, payment, totalPayment, totalInterest)
+	totals, err := allFromUnits(digits, units, payment, totalPayment, totalInterest)
 	if err != nil {
 		return Loan{}, err
 	}
-	return Loan{text[0], text[1], text[2], text[3], rows}, nil
+	return Loan{totals[0], totals[1], totals[2], totals[3], rows}, nil
 }

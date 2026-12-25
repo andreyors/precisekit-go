@@ -30,23 +30,19 @@ func amountOf(t *testing.T, units *big.Int, digits int) decimal.Decimal {
 	return d
 }
 
-// units reads a rendered amount back as minor units; it has to carry digits decimals.
-func units(t *testing.T, text string, digits int) *big.Int {
-	d := dec(t, text)
+// units returns an amount as minor units; it may not have more than digits decimals.
+func units(t *testing.T, d decimal.Decimal, digits int) *big.Int {
 	n, err := money.ToMinorUnits(d, money.Options{Currency: "XTS", FractionDigits: &digits})
 	if err != nil {
-		t.Fatalf("%q: %v", text, err)
-	}
-	if digits > 0 && (len(text) <= digits || text[len(text)-digits-1] != '.') {
-		t.Fatalf("%q does not carry %d decimals", text, digits)
+		t.Fatalf("%v: %v", d, err)
 	}
 	return n
 }
 
-func total(t *testing.T, digits int, texts ...string) *big.Int {
+func total(t *testing.T, digits int, amounts ...decimal.Decimal) *big.Int {
 	sum := new(big.Int)
-	for _, text := range texts {
-		sum.Add(sum, units(t, text, digits))
+	for _, amount := range amounts {
+		sum.Add(sum, units(t, amount, digits))
 	}
 	return sum
 }
@@ -88,17 +84,17 @@ func FuzzMinorUnits(f *testing.F) {
 			t.Fatal(err)
 		}
 		if got := units(t, text, currency.digits); got.Cmp(x) != 0 {
-			t.Fatalf("%v printed %q reads %v", x, text, got)
+			t.Fatalf("%v became %v, which reads %v", x, text, got)
 		}
-		sum, err := money.Add(dec(t, text), amountOf(t, y, currency.digits), o)
+		sum, err := money.Add(text, amountOf(t, y, currency.digits), o)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if got := units(t, sum, currency.digits); got.Cmp(new(big.Int).Add(x, y)) != 0 {
 			t.Fatalf("%v + %v = %q", x, y, sum)
 		}
-		back, err := money.Subtract(dec(t, sum), amountOf(t, y, currency.digits), o)
-		if err != nil || back != text {
+		back, err := money.Subtract(sum, amountOf(t, y, currency.digits), o)
+		if err != nil || !back.Equal(text) {
 			t.Fatalf("adding then subtracting %v from %q gives %q, %v", y, text, back, err)
 		}
 	})
@@ -345,7 +341,7 @@ func FuzzTaxAndDiscount(f *testing.F) {
 		if total(t, 2, tax.Subtotal, tax.Tax).Cmp(units(t, tax.Total, 2)) != 0 {
 			t.Fatalf("parts do not add up: %+v", tax)
 		}
-		if kept := map[bool]string{true: tax.Total, false: tax.Subtotal}[inclusive]; units(t, kept, 2).Cmp(x) != 0 {
+		if kept := map[bool]decimal.Decimal{true: tax.Total, false: tax.Subtotal}[inclusive]; units(t, kept, 2).Cmp(x) != 0 {
 			t.Fatalf("the amount %v changed: %+v", x, tax)
 		}
 		// An inclusive amount gives the subtotal, an exclusive one the tax.

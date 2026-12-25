@@ -25,7 +25,7 @@ const (
 //
 // There are at most MaxRatios ratios, spread over at most MaxRatioDigits digits, and the
 // amount has at most MaxAmountDigits digits of minor units; more is errs.ErrOutOfRange.
-func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]string, error) {
+func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]st
 			share.Neg(share)
 		}
 	}
-	return renderAll(digits, shares...)
+	return allFromUnits(digits, shares...)
 }
 
 // weigh returns ratios as whole numbers of one shared power of ten, and their total.
@@ -103,7 +103,7 @@ func weigh(ratios []decimal.Decimal) ([]*big.Int, *big.Int, error) {
 
 // Split splits amount into parts shares, 1 to MaxParts, which add up to the amount. Minor
 // units left over go one each to the first shares.
-func Split(amount decimal.Decimal, parts int, o Options) ([]string, error) {
+func Split(amount decimal.Decimal, parts int, o Options) ([]decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
 		return nil, err
@@ -116,17 +116,17 @@ func Split(amount decimal.Decimal, parts int, o Options) ([]string, error) {
 		return nil, err
 	}
 	base, rest := units[0].QuoRem(units[0], big.NewInt(int64(parts)), new(big.Int))
-	texts, err := renderAll(digits, new(big.Int).Add(base, big.NewInt(int64(rest.Sign()))), base)
+	sizes, err := allFromUnits(digits, new(big.Int).Add(base, big.NewInt(int64(rest.Sign()))), base)
 	if err != nil {
 		return nil, err
 	}
 	extra := int(rest.Abs(rest).Int64())
-	out := make([]string, parts)
+	out := make([]decimal.Decimal, parts)
 	for i := range out {
 		if i < extra {
-			out[i] = texts[0]
+			out[i] = sizes[0]
 		} else {
-			out[i] = texts[1]
+			out[i] = sizes[1]
 		}
 	}
 	return out, nil

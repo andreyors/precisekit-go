@@ -71,7 +71,7 @@ func TestAllocateSizeLimits(t *testing.T) {
 }
 
 func TestSumMinMaxSizeLimits(t *testing.T) {
-	functions := []func([]decimal.Decimal, money.Options) (string, error){money.Sum, money.Min, money.Max}
+	functions := []func([]decimal.Decimal, money.Options) (decimal.Decimal, error){money.Sum, money.Min, money.Max}
 	ones := func(n int) []decimal.Decimal { return slices.Repeat(decs(t, "1"), n) }
 	t.Run("Given the most and the longest amounts When combined Then there is a result", func(t *testing.T) {
 		for _, f := range functions {
@@ -81,9 +81,9 @@ func TestSumMinMaxSizeLimits(t *testing.T) {
 			}
 		}
 		got, err := money.Sum(decs(t, "1e-300000", "0.001", "0"), in(decimal.Up))
-		check(t, got, err, "0.02", nil)
+		checkAmount(t, got, err, "0.02", nil)
 		got, err = money.Sum(decs(t, "-1e-300000", "1"), in(decimal.Down))
-		check(t, got, err, "1.00", nil)
+		checkAmount(t, got, err, "1.00", nil)
 		_, err = money.Sum(decs(t, "1e-300000"), usd)
 		check(t, 0, err, 0, errs.ErrOutOfRange)
 	})
@@ -91,7 +91,7 @@ func TestSumMinMaxSizeLimits(t *testing.T) {
 		for _, f := range functions {
 			for _, amounts := range [][]decimal.Decimal{ones(10_001), decs(t, "1", nines(999)), decs(t, "-1e299000")} {
 				got, err := f(amounts, usd)
-				check(t, got, err, "", errs.ErrOutOfRange)
+				checkAmount(t, got, err, "", errs.ErrOutOfRange)
 			}
 		}
 	})

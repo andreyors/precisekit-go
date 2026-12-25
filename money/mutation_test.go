@@ -36,15 +36,15 @@ func TestCompoundInterestBoundaries(t *testing.T) {
 	}
 	t.Run("Given no time When compounded at a high rate Then there is no interest", func(t *testing.T) {
 		got, err := compound("100", "100", "0", 1)
-		check(t, got, err, money.Interest{Principal: "100.00", Interest: "0.00", Total: "100.00"}, nil)
+		check(t, interestTexts(got), err, [3]string{"100.00", "0.00", "100.00"}, nil)
 	})
 	t.Run("Given a rate of 1e-50 When compounded Then it is added to one at 60 digits", func(t *testing.T) {
 		got, err := compound("1e70", "1.23456789012345678901e-50", "1", 1)
-		check(t, got.Interest, err, "123456789000000000000.00", nil)
+		checkAmount(t, got.Interest, err, "123456789000000000000.00", nil)
 	})
 	t.Run("Given a rate at the growth limit When compounded Then it is computed", func(t *testing.T) {
 		got, err := compound("1", "1e30", "100", 100)
-		check(t, strings.Index(got.Total, "."), err, 280001, nil)
+		check(t, strings.Index(got.Total.StringFixed(2), "."), err, 280001, nil)
 	})
 	t.Run("Given a rate above the growth limit When compounded Then it overflows, though the result would fit", func(t *testing.T) {
 		_, err := compound("1", "1e31", "100", 100)
@@ -59,7 +59,7 @@ func TestCompoundInterestBoundaries(t *testing.T) {
 func TestTinyRateInterestOfALargeBalance(t *testing.T) {
 	t.Run("Given a rate below 1e-50 When the balance is large Then a month owes a twelfth of the yearly interest", func(t *testing.T) {
 		got, err := money.AmortizeLoan(dec(t, "1e60"), dec(t, "1.2e-51"), 1, usd)
-		check(t, got.TotalInterest, err, "100000000.00", nil)
+		checkAmount(t, got.TotalInterest, err, "100000000.00", nil)
 	})
 }
 
@@ -76,7 +76,7 @@ func TestTinyRatePaymentKeepsWhatTheFirstOrderLeavesOut(t *testing.T) {
 			{"100.00", "1e-200000", 1, decimal.Up},
 		} {
 			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, in(c.mode))
-			check(t, got.MonthlyPayment, err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
+			check(t, got.MonthlyPayment.StringFixed(2), err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
 		}
 	})
 }
@@ -95,11 +95,11 @@ func TestAmortizeLoanPaymentJustOffABoundary(t *testing.T) {
 			{"110449.50", "1", 6, decimal.HalfUp},
 		} {
 			got, err := money.AmortizeLoan(dec(t, c.principal), dec(t, c.rate), c.months, in(c.mode))
-			check(t, got.MonthlyPayment, err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
+			check(t, got.MonthlyPayment.StringFixed(2), err, exactPayment(t, c.principal, dec(t, c.rate), c.months, 2, c.mode), nil)
 		}
 	})
 	t.Run("Given a rate of 1e-50 with more than 60 digits When a month owes just over half a cent Then it owes a cent", func(t *testing.T) {
 		got, err := money.AmortizeLoan(dec(t, "1e48"), dec(t, "6."+strings.Repeat("0", 70)+"1e-50"), 1, usd)
-		check(t, got.TotalInterest, err, "0.01", nil)
+		checkAmount(t, got.TotalInterest, err, "0.01", nil)
 	})
 }

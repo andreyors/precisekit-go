@@ -3,8 +3,18 @@
 Upstream precisekit 1.3.3 (`6867b6a`), `modules/money`. Errors are sentinels in `errs`, one
 per upstream code; match them with `errors.Is`. Messages differ.
 
-Amounts are `decimal.Decimal`; the caller parses text with `decimal.Parse`. Results are
-fixed-scale strings, as in the original.
+Amounts are `decimal.Decimal` in and out, so a result feeds the next call; the caller parses
+only external text, with `decimal.Parse`. `FromMinorUnits`, the arithmetic functions and the
+fields of `TaxResult`, `DiscountResult`, `Interest`, `Loan` and `Installment` return
+`decimal.Decimal`; `Split` and `Allocate` return `[]decimal.Decimal`; `Format` returns text.
+
+The original returns fixed-scale strings. A `Decimal` holds the value, not the trailing
+zeros: `String` prints `25.9`. `StringFixed` with the currency's decimals prints the original's
+text, `25.90`. The decimals are `Helper.FractionDigits`, `locale.CurrencyDigits` for a
+supported currency, or your own `Options.FractionDigits`.
+
+Tax takes a ratio and discounts take percent: the `ratio` of `CalculateTax` is `0.08` for
+8 percent, while `PercentageOf` and a percentage `Discount` take `8`.
 
 ## Package `money`
 
@@ -95,6 +105,8 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
 - `FromMinorUnits(nil, …)` is `errs.ErrInvalidArgType`.
 
 ## Parity
+
+Amounts are compared as the original's exact text, written with `StringFixed`.
 
 `scripts/record/money.mjs` records the original into `money/testdata/parity/money.jsonl`:
 22164 calls in 48 groups are compared and 111 are skipped: 58 because Go's types cannot
