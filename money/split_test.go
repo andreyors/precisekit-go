@@ -194,7 +194,7 @@ func TestFormat(t *testing.T) {
 		}
 	})
 	t.Run("Given another locale or an inexact amount When formatted Then it is an error", func(t *testing.T) {
-		got, err := money.Format(dec(t, "1"), money.FormatOptions{Options: usd, Locale: "fr-FR"})
+		got, err := money.Format(dec(t, "1"), money.FormatOptions{Options: usd, Locale: "xx-XX"})
 		check(t, got, err, "", errs.ErrInvalidArgValue)
 		got, err = money.Format(dec(t, "1.005"), money.FormatOptions{Options: usd})
 		check(t, got, err, "", errs.ErrOutOfRange)

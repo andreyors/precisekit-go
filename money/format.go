@@ -11,7 +11,7 @@ import (
 // same options of locale.Options.
 type FormatOptions struct {
 	Options
-	Locale          string // "en-US" (default), "vi-VN" or "th-TH"
+	Locale          string // a tag of locale.Supported, default "en-US"
 	CurrencyDisplay string
 	CurrencySign    string
 	UseGrouping     string

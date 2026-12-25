@@ -3,60 +3,205 @@ package store
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io"
+	"slices"
 	"sync"
 
+	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
 
 //go:embed embedded
 var embedded embed.FS
 
+// entry is one locale of the index.
+type entry struct{ tag, file string }
+
 // Source returns the bytes of a data file, such as "fr-FR.json.gz".
 type Source func(ctx context.Context, name string) ([]byte, error)
 
-var (
-	mu     sync.Mutex
+// flight is the reading of one file, shared by everyone who asks for it meanwhile.
+type flight struct {
+	done      chan struct{} // closed when data or err is set
+	data      *data.Locale
+	err       error
+	abandoned bool // the context of the reading caller ended it
+}
+
+// state is what has been read from one source.
+type state struct {
 	source Source
-	loaded = map[string]*data.Locale{}
+	files  map[string]*flight // being read, or read; failures are removed
+	tags   map[string]*data.Locale
+}
+
+var (
+	mu      sync.Mutex // guards current and the maps of every state
+	current = newState(nil)
 )
 
-// SetSource sets where data that is not built in comes from.
+func newState(s Source) *state {
+	return &state{source: s, files: map[string]*flight{}, tags: map[string]*data.Locale{}}
+}
+
+// SetSource sets where data that is not built in comes from, nil meaning the download from
+// this module's repository, and forgets the data read so far.
 func SetSource(s Source) {
 	mu.Lock()
 	defer mu.Unlock()
-	source = s
+	current = newState(s)
 }
 
-// Get returns the data of a canonical tag, reading it on first use.
+// compareFold compares tags ignoring the case of ASCII letters only: Unicode folding would
+// also take U+017F for "s".
+func compareFold(a, b string) int {
+	lower := func(c byte) byte {
+		if c >= 'A' && c <= 'Z' {
+			return c + 'a' - 'A'
+		}
+		return c
+	}
+	for i := range min(len(a), len(b)) {
+		if c := cmp.Compare(lower(a[i]), lower(b[i])); c != 0 {
+			return c
+		}
+	}
+	return cmp.Compare(len(a), len(b))
+}
+
+func find(tag string) (entry, bool) {
+	i, ok := slices.BinarySearchFunc(index, tag, func(e entry, t string) int { return compareFold(e.tag, t) })
+	if !ok {
+		return entry{}, false
+	}
+	return index[i], true
+}
+
+// Resolve returns the canonical spelling of a tag, in any letter case.
+func Resolve(tag string) (string, bool) {
+	e, ok := find(tag)
+	return e.tag, ok
+}
+
+// Tags lists every locale.
+func Tags() []string {
+	tags := make([]string, len(index))
+	for i, e := range index {
+		tags[i] = e.tag
+	}
+	return tags
+}
+
+// Get returns the data of a tag, reading it on first use. The data is shared: do not change it.
 func Get(ctx context.Context, tag string) (*data.Locale, error) {
+	e, ok := find(tag)
+	if !ok {
+		return nil, fmt.Errorf("locale: unsupported locale %.40q: %w", tag, errs.ErrInvalidArgValue)
+	}
+	mu.Lock()
+	s := current
+	for {
+		if l := s.tags[e.tag]; l != nil {
+			mu.Unlock()
+			return l, nil
+		}
+		f := s.files[e.file]
+		if f == nil {
+			break
+		}
+		mu.Unlock()
+		select {
+		case <-f.done:
+		case <-ctx.Done():
+			return nil, failed(e.tag, ctx.Err())
+		}
+		mu.Lock()
+		if f.err == nil {
+			defer mu.Unlock()
+			return s.keep(e.tag, f.data), nil
+		}
+		if !f.abandoned {
+			mu.Unlock()
+			return nil, failed(e.tag, f.err)
+		}
+	}
+	// The error stands if the source panics or ends its goroutine.
+	f := &flight{done: make(chan struct{}), err: errs.ErrNoResult}
+	s.files[e.file] = f
+	mu.Unlock()
+	defer func() {
+		if f.err != nil {
+			mu.Lock()
+			delete(s.files, e.file)
+			mu.Unlock()
+		}
+		close(f.done)
+	}()
+	f.data, f.err = read(ctx, s.source, e.file)
+	if f.err != nil {
+		f.abandoned = ctx.Err() != nil
+		return nil, failed(e.tag, f.err)
+	}
 	mu.Lock()
 	defer mu.Unlock()
-	if l, ok := loaded[tag]; ok {
-		return l, nil
+	return s.keep(e.tag, f.data), nil
+}
+
+// keep stores the data of a file under one of its tags. The caller holds mu.
+func (s *state) keep(tag string, file *data.Locale) *data.Locale {
+	if l := s.tags[tag]; l != nil {
+		return l
 	}
-	name := tag + ".json.gz"
+	l := *file
+	l.Tag = tag
+	s.tags[tag] = &l
+	return &l
+}
+
+func failed(tag string, cause error) error {
+	return fmt.Errorf("locale: data of %q: %w: %w", tag, ErrUnavailable, cause)
+}
+
+// read returns the decoded data of a file, built in or from the source.
+func read(ctx context.Context, source Source, name string) (*data.Locale, error) {
 	raw, err := embedded.ReadFile("embedded/" + name)
 	if err != nil {
 		if source == nil {
-			return nil, fmt.Errorf("locale: no data source for %q", tag)
+			source = download
 		}
 		if raw, err = source(ctx, name); err != nil {
 			return nil, err
 		}
 	}
+	if len(raw) > maxFile {
+		return nil, fmt.Errorf("%s: larger than %d bytes", name, maxFile)
+	}
 	r, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {
-		return nil, fmt.Errorf("locale: data of %q: %w", tag, err)
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	text, err := readAtMost(r, maxData)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	l := &data.Locale{}
-	if err := json.NewDecoder(r).Decode(l); err != nil {
-		return nil, fmt.Errorf("locale: data of %q: %w", tag, err)
+	if err := json.Unmarshal(text, l); err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	loaded[tag] = l
 	return l, nil
+}
+
+// readAtMost reads all of r, refusing more than limit bytes.
+func readAtMost(r io.Reader, limit int) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, int64(limit)+1))
+	if err == nil && len(b) > limit {
+		err = fmt.Errorf("larger than %d bytes", limit)
+	}
+	return b, err
 }

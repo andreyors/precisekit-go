@@ -127,7 +127,10 @@ func zoneName(locale, zone string, unix int64, offset, style int) string {
 			if offsets[j] != offset {
 				continue
 			}
-			column := slices.Index(Supported(), locale)
+			column := slices.Index([]string{"en-US", "vi-VN", "th-TH"}, locale)
+			if column < 0 {
+				break
+			}
 			if name := data.ZoneNames[offsets[j+1]][column][style]; name != "" {
 				return name
 			}

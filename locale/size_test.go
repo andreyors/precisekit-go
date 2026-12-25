@@ -44,7 +44,7 @@ func TestBytes(t *testing.T) {
 		wantErr(t, err, errs.ErrOutOfRange)
 		_, err = FormatBytes(dec(t, "1"), BytesOptions{Decimals: new(21)})
 		wantErr(t, err, errs.ErrOutOfRange)
-		_, err = FormatBytes(dec(t, "1"), BytesOptions{Locale: "de-DE"})
+		_, err = FormatBytes(dec(t, "1"), BytesOptions{Locale: "xx-XX"})
 		wantErr(t, err, errs.ErrInvalidArgValue)
 	})
 }
