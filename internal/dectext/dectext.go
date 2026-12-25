@@ -5,6 +5,9 @@ import "strconv"
 
 // Split checks the syntax of a number and returns its parts.
 func Split(s string) (neg bool, whole, fraction string, exponent int, ok bool) {
+	// An exponent this far out stays out of range whatever the digits before it cancel, and
+	// sums of it and their counts fit a 32-bit int. The digits are summed in 64 bits.
+	limit := int64(len(s)) + 1_000_000
 	if s != "" && (s[0] == '+' || s[0] == '-') {
 		neg, s = s[0] == '-', s[1:]
 	}
@@ -25,10 +28,11 @@ func Split(s string) (neg bool, whole, fraction string, exponent int, ok bool) {
 		if digits, s = leadingDigits(s); digits == "" {
 			return
 		}
+		var e int64
 		for _, c := range []byte(digits) {
-			// Past this the number is out of range anyway.
-			exponent = min(exponent*10+int(c-'0'), 100_000_000)
+			e = min(e*10+int64(c-'0'), limit)
 		}
+		exponent = int(e)
 		if down {
 			exponent = -exponent
 		}
