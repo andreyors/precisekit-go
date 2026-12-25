@@ -3,11 +3,13 @@ package locale
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 var sample = time.Date(2026, time.May, 3, 12, 30, 5, 7e6, time.UTC)
@@ -129,6 +131,60 @@ func instant(t *testing.T, raw json.RawMessage) time.Time {
 	return time.UnixMilli(int64(unmarshal[float64](t, raw)))
 }
 
+// mergedZones are the recorded zones that the tz database has made links to zones that agree
+// with them since 1970. The recordings come from ICU, which shares the history before that
+// too; Go's database keeps the history of each zone.
+var mergedZones = strings.Fields("Africa/Accra Africa/Addis_Ababa Africa/Bamako Africa/Bangui Africa/Banjul Africa/Conakry " +
+	"Africa/Dakar Africa/Dar_es_Salaam Africa/Freetown Africa/Kampala Africa/Kigali " +
+	"Africa/Libreville Africa/Luanda Africa/Lubumbashi Africa/Malabo Africa/Mogadishu " +
+	"Africa/Monrovia Africa/Niamey Africa/Ouagadougou Africa/Porto-Novo America/Antigua " +
+	"America/Bahia_Banderas America/Cambridge_Bay America/Cayman America/Creston " +
+	"America/Curacao America/Dominica America/Grenada America/Hermosillo " +
+	"America/Indiana/Petersburg America/Indiana/Tell_City America/Montserrat America/Nassau " +
+	"America/New_York America/Sao_Paulo America/St_Lucia America/St_Vincent America/Tortola " +
+	"Antarctica/DumontDUrville Antarctica/Syowa Antarctica/Vostok Arctic/Longyearbyen Asia/Aden " +
+	"Asia/Atyrau Asia/Bahrain Asia/Bangkok Asia/Dushanbe Asia/Ho_Chi_Minh Asia/Hong_Kong " +
+	"Asia/Jayapura Asia/Kathmandu Asia/Kolkata Asia/Kuala_Lumpur Asia/Kuwait Asia/Muscat " +
+	"Asia/Vientiane Atlantic/Reykjavik Atlantic/St_Helena Australia/Lord_Howe Australia/Sydney " +
+	"Etc/GMT+7 Europe/Amsterdam Europe/Andorra Europe/Bratislava Europe/Copenhagen " +
+	"Europe/Dublin Europe/Jersey Europe/London Europe/Malta Europe/Oslo Europe/Prague " +
+	"Europe/Skopje Indian/Cocos Indian/Kerguelen Mars/Base Pacific/Apia Pacific/Chatham " +
+	"Pacific/Fiji Pacific/Majuro Pacific/Midway Pacific/Port_Moresby Pacific/Truk " +
+	"Pacific/Wallis asia/bangkok")
+
+// sharedHistory reports whether the database in use has those links.
+func sharedHistory(t *testing.T) bool {
+	t.Helper()
+	offset := func(name string) int {
+		zone, err := time.LoadLocation(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, seconds := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC).In(zone).Zone()
+		return seconds
+	}
+	return offset("Africa/Kampala") == offset("Africa/Nairobi")
+}
+
+// ownHistory leaves out, where the database keeps each zone's history, the calls of fn for a
+// merged zone before 1970. want counts the calls compared otherwise, out those left out, and
+// at is the argument that names the zone.
+func ownHistory(t *testing.T, fn string, want, out, at int, call paritytest.Call) parityCall {
+	t.Helper()
+	if sharedHistory(t) {
+		return parityCall{fn, want, call}
+	}
+	return parityCall{fn, want - out, func(a []json.RawMessage) (any, error, bool) {
+		got, err, applies := call(a)
+		if applies && len(a) > at && slices.ContainsFunc(mergedZones, func(zone string) bool {
+			return strings.Contains(string(a[at]), `"`+zone+`"`)
+		}) && instant(t, a[0]).Before(time.Unix(0, 0)) {
+			return nil, nil, false
+		}
+		return got, err, applies
+	}}
+}
+
 var fractionalOffset = regexp.MustCompile(`[+-](\d{1,2}:\d*\d|\d{3,})\.\d`)
 
 // buddhistEra reports a result that names the Buddhist era beside a Gregorian year.
@@ -155,9 +211,9 @@ func lostLineBreak(a []json.RawMessage, ok string) bool {
 
 func TestDateParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"formatDate", 4512, leftOut(t, "a dropped line break", "formatDate", 189, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 23,
+		ownHistory(t, "formatDate", 4512, 265, 2, leftOut(t, "a dropped line break", "formatDate", 189, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDate", 41, buddhistEra, leftOut(t, "a fraction of a minute in an offset", "formatDate", 23,
 			func(a []json.RawMessage, ok string) bool { return fractionalOffset.MatchString(ok) },
-			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })))},
+			func(a []json.RawMessage) (any, error, bool) { return dateArgs(t, a, time.UTC) })))),
 		{"formatDateLocal", 1387, leftOut(t, "a dropped line break", "formatDateLocal", 99, lostLineBreak, leftOut(t, "the Buddhist era beside a Gregorian year", "formatDateLocal", 14, buddhistEra, func(a []json.RawMessage) (any, error, bool) {
 			zone, err := time.LoadLocation(unmarshal[string](t, a[3]))
 			if err != nil {
@@ -174,16 +230,16 @@ func TestDateParity(t *testing.T) {
 				RelativeOptions{o.Locale, o.Numeric})
 			return got, err, true
 		}},
-		{"getTimeZoneName", 5004, func(a []json.RawMessage) (any, error, bool) {
+		ownHistory(t, "getTimeZoneName", 5004, 944, 1, func(a []json.RawMessage) (any, error, bool) {
 			got, err := TimeZoneName(instant(t, a[0]), unmarshal[string](t, a[1]), unmarshal[string](t, a[2]),
 				unmarshal[string](t, a[3]))
 			return got, err, true
-		}},
-		{"formatInTimeZone", 3170, func(a []json.RawMessage) (any, error, bool) {
+		}),
+		ownHistory(t, "formatInTimeZone", 3170, 324, 1, func(a []json.RawMessage) (any, error, bool) {
 			got, err := FormatInTimeZone(instant(t, a[0]), unmarshal[string](t, a[1]), unmarshal[string](t, a[2]),
 				options[InZoneOptions](t, a, 3))
 			return got, err, true
-		}},
+		}),
 		{"isValidDate", 4, func(a []json.RawMessage) (any, error, bool) {
 			return IsValidDate(instant(t, a[0])), nil, true
 		}},
