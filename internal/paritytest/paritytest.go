@@ -77,6 +77,26 @@ func Run(t *testing.T, file, fn string, want int, call Call) {
 	}
 }
 
+// Unreadable names an intended difference: the port reports text it cannot read as
+// errs.ErrInvalidFormat where the original threw code. want pins how many calls of call are
+// converted.
+func Unreadable(t *testing.T, code string, want int, call Call) Call {
+	converted := 0
+	t.Cleanup(func() {
+		if converted != want {
+			t.Errorf("converted %d calls from ErrInvalidFormat to %s, want %d", converted, code, want)
+		}
+	})
+	return func(args []json.RawMessage) (any, error, bool) {
+		got, err, applies := call(args)
+		if applies && errors.Is(err, errs.ErrInvalidFormat) {
+			converted++
+			err = fmt.Errorf("%w: %v", errs.ByCode(code), err)
+		}
+		return got, err, applies
+	}
+}
+
 func mismatch(r record, got any, err error) string {
 	if r.ErrorType != "" || r.Code != "" {
 		switch sentinel := errs.ByCode(r.Code); {

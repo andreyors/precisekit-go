@@ -23,7 +23,7 @@ func TestToNumber(t *testing.T) {
 	})
 	t.Run("given text it cannot convert, when converted, then each has its error", func(t *testing.T) {
 		for in, want := range map[string]error{
-			" 1": errs.ErrInvalidArgType, "1 ": errs.ErrInvalidArgType, "": errs.ErrInvalidArgType, "0x1": errs.ErrInvalidArgType,
+			" 1": errs.ErrInvalidFormat, "1 ": errs.ErrInvalidFormat, "": errs.ErrInvalidFormat, "0x1": errs.ErrInvalidFormat,
 			"1e400": errs.ErrInvalidArgValue, "-1e999999999": errs.ErrInvalidArgValue, "9007199254740992": errs.ErrOutOfRange, "-1e21": errs.ErrOutOfRange,
 			"1e-400": errs.ErrUnderflow, "-1e-999999999": errs.ErrUnderflow, "0.001e-321": errs.ErrUnderflow,
 		} {

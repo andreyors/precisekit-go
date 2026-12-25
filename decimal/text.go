@@ -2,6 +2,7 @@ package decimal
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -14,13 +15,13 @@ import (
 const maxStringLength = 2*MaxExponent + 100
 
 // Parse reads plain or exponent decimal notation: "12.5", "-.5", "1e-30". No spaces, digit
-// separators or other bases. It returns errs.ErrInvalidNumber for other text,
+// separators or other bases. It returns errs.ErrInvalidFormat for other text,
 // errs.ErrOverflow for a magnitude of 10^300001 or more, or for text of more than 600100
 // bytes, and errs.ErrUnderflow for a non-zero magnitude below 1e-300000.
 func Parse(s string) (Decimal, error) {
 	neg, whole, fraction, exponent, ok := dectext.Split(s)
 	if !ok {
-		return Decimal{}, fmt.Errorf("%w: %.40q", errs.ErrInvalidNumber, s)
+		return Decimal{}, fmt.Errorf("%w: %.40q", errs.ErrInvalidFormat, s)
 	}
 	if len(s) > maxStringLength {
 		return Decimal{}, fmt.Errorf("%w: number of %d characters", errs.ErrOverflow, len(s))
@@ -45,6 +46,9 @@ func Parse(s string) (Decimal, error) {
 // FromFloat returns the shortest decimal that reads back as f, so FromFloat(0.1) is 0.1.
 // NaN and infinities are errs.ErrInvalidNumber.
 func FromFloat(f float64) (Decimal, error) {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return Decimal{}, fmt.Errorf("%w: %v", errs.ErrInvalidNumber, f)
+	}
 	return Parse(strconv.FormatFloat(f, 'e', -1, 64))
 }
 

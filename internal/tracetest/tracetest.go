@@ -97,7 +97,7 @@ func Play(t *testing.T, script func(*Trace)) []string {
 }
 
 // Run replays every scenario of fn in file: script builds it from the recorded spec.
-func Run[S any](t *testing.T, file, fn string, want int, script func(*Trace, S)) {
+func Run[S any](t *testing.T, file, fn string, want int, script func(*Trace, S), recodes ...*Recode) {
 	t.Helper()
 	paritytest.Run(t, file, fn, want, func(args []json.RawMessage) (any, error, bool) {
 		var spec S
@@ -108,8 +108,30 @@ func Run[S any](t *testing.T, file, fn string, want int, script func(*Trace, S))
 		if events == nil {
 			events = []string{}
 		}
+		for _, r := range recodes {
+			for i, event := range events {
+				if head, found := strings.CutSuffix(event, r.From); found {
+					events[i] = head + r.To
+					r.converted++
+				}
+			}
+		}
+		slices.Sort(events) // a renamed event may belong elsewhere
 		return events, nil, true
 	})
+	for _, r := range recodes {
+		if r.converted != r.Want {
+			t.Errorf("converted %d events from %s to %s, want %d", r.converted, r.From, r.To, r.Want)
+		}
+	}
+}
+
+// Recode names an intended difference: the port names an error From where the original named
+// it To. Want pins how many events are converted.
+type Recode struct {
+	From, To  string
+	Want      int
+	converted int
 }
 
 // Code is the name an event gives to an error: the code of the original, or "AbortError" for
@@ -122,6 +144,10 @@ func Code(err error) string {
 		return "ERR_TIMEOUT"
 	case errors.Is(err, errs.ErrCircuitOpen):
 		return "ERR_CIRCUIT_OPEN"
+	case errors.Is(err, errs.ErrQueueFull):
+		return "ERR_QUEUE_FULL"
+	case errors.Is(err, errs.ErrAttemptsExhausted):
+		return "ERR_ATTEMPTS_EXHAUSTED"
 	case errors.Is(err, errs.ErrOutOfRange):
 		return "ERR_OUT_OF_RANGE"
 	case errors.Is(err, context.Canceled):

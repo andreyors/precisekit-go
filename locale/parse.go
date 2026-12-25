@@ -86,7 +86,7 @@ func (f *numberFormat) affixes() ([2]affix, error) {
 }
 
 func malformed(what string) (decimal.Decimal, error) {
-	return decimal.Decimal{}, outOfRange("%s", what)
+	return decimal.Decimal{}, fmt.Errorf("locale: %s: %w", what, errs.ErrInvalidFormat)
 }
 
 // checkText rejects a missing locale and text too long to read.

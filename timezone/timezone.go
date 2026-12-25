@@ -83,7 +83,7 @@ func IsTimeZone(name string) bool {
 func ParseWall(s string) (Wall, error) {
 	m := wallText.FindStringSubmatch(s)
 	if m == nil {
-		return Wall{}, fmt.Errorf("timezone: %.40q is not YYYY-MM-DD[THH:mm[:ss[.sss]]]: %w", s, errs.ErrInvalidArgValue)
+		return Wall{}, fmt.Errorf("timezone: %.40q is not YYYY-MM-DD[THH:mm[:ss[.sss]]]: %w", s, errs.ErrInvalidFormat)
 	}
 	var v [7]int
 	if m[7] != "" {

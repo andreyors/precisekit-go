@@ -77,7 +77,9 @@ Throughout, `AbortSignal` is replaced by `context.Context`, and `getAbortError(s
    longest ago.
 4. `poll.Until` with a timeout does not make a last attempt when the next pause reaches the
    deadline: it waits out the time and fails.
-5. Running out of `MaxAttempts` in `poll.Until` is `errs.ErrOutOfRange`, not a timeout.
+5. Running out of `MaxAttempts` in `poll.Until` is `errs.ErrAttemptsExhausted` and a full
+   `limit.Rate` or `limit.Bucket` queue is `errs.ErrQueueFull`; upstream reports both as out of
+   range. An `errs.ErrTimeout` is also a `context.DeadlineExceeded`.
 
 ## Fixed, differs from upstream
 

@@ -135,7 +135,7 @@ func FuzzParseAcceptsOnlyWhatIsWritten(f *testing.F) {
 		value, err := ParseNumber(text, tag)
 		if err != nil {
 			reached("rejected")
-			if !errors.Is(err, errs.ErrOutOfRange) && !errors.Is(err, errs.ErrOverflow) && !errors.Is(err, errs.ErrUnderflow) {
+			if !errors.Is(err, errs.ErrInvalidFormat) && !errors.Is(err, errs.ErrOutOfRange) && !errors.Is(err, errs.ErrOverflow) && !errors.Is(err, errs.ErrUnderflow) {
 				t.Fatalf("%q: %v", text, err)
 			}
 			return

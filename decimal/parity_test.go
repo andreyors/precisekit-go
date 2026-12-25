@@ -59,8 +59,24 @@ func TestParity(t *testing.T) {
 		"pow":             {503, powCall},
 		"float64":         {418, unary(func(v numarg.Value) (any, error) { f, err := v.D.Float64(); return f, err })},
 	}
+	// How many calls of each function read text that is no number.
+	unreadable := map[string]int{
+		"abs":             26,
+		"compareNumbers":  157,
+		"gcd":             8,
+		"lcm":             8,
+		"modulo":          157,
+		"round":           196,
+		"sign":            23,
+		"sqrt":            125,
+		"subtract":        155,
+		"summary":         176,
+		"toDecimalString": 25,
+	}
 	for fn, c := range calls {
-		t.Run(fn, func(t *testing.T) { paritytest.Run(t, recording, fn, c.want, c.call) })
+		t.Run(fn, func(t *testing.T) {
+			paritytest.Run(t, recording, fn, c.want, paritytest.Unreadable(t, "ERR_INVALID_NUMBER", unreadable[fn], c.call))
+		})
 	}
 }
 

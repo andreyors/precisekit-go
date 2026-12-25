@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/paritytest"
 )
 
 func TestParse(t *testing.T) {
@@ -22,12 +23,12 @@ func TestParse(t *testing.T) {
 	t.Run("Given text that is not exactly the locale's form, When parsed, Then it is rejected", func(t *testing.T) {
 		for _, text := range []string{"", "1,2345", "12,34", "1.000.000,25", "1e5", "+5", "5."} {
 			_, err := ParseNumber(text, "en-US")
-			wantErr(t, err, errs.ErrOutOfRange)
+			wantErr(t, err, errs.ErrInvalidFormat)
 		}
 		_, err := ParsePercent("12", "en-US")
-		wantErr(t, err, errs.ErrOutOfRange)
+		wantErr(t, err, errs.ErrInvalidFormat)
 		_, err = ParseCurrency("1", "en-US", CurrencyInput{Currency: "USD"})
-		wantErr(t, err, errs.ErrOutOfRange)
+		wantErr(t, err, errs.ErrInvalidFormat)
 	})
 	t.Run("Given bad arguments, When parsed, Then the matching error is returned", func(t *testing.T) {
 		_, err := ParseNumber("1", "")
@@ -49,19 +50,19 @@ func TestParse(t *testing.T) {
 
 func TestParseParity(t *testing.T) {
 	replay(t, []parityCall{
-		{"parseLocalizedNumber", 1608, func(a []json.RawMessage) (any, error, bool) {
+		{"parseLocalizedNumber", 1608, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 476, func(a []json.RawMessage) (any, error, bool) {
 			return parsed(ParseNumber(unmarshal[string](t, a[0]), options[struct{ Locale string }](t, a, 1).Locale))
-		}},
-		{"parseLocalizedPercent", 1605, func(a []json.RawMessage) (any, error, bool) {
+		})},
+		{"parseLocalizedPercent", 1605, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 538, func(a []json.RawMessage) (any, error, bool) {
 			return parsed(ParsePercent(unmarshal[string](t, a[0]), options[struct{ Locale string }](t, a, 1).Locale))
-		}},
-		{"parseLocalizedCurrency", 4710, func(a []json.RawMessage) (any, error, bool) {
+		})},
+		{"parseLocalizedCurrency", 4710, paritytest.Unreadable(t, "ERR_OUT_OF_RANGE", 1095, func(a []json.RawMessage) (any, error, bool) {
 			o := options[struct {
 				Locale, Currency, CurrencyDisplay, CurrencySign string
 				AllowCustomCurrency                             bool
 			}](t, a, 1)
 			return parsed(ParseCurrency(unmarshal[string](t, a[0]), o.Locale,
 				CurrencyInput{o.Currency, o.CurrencyDisplay, o.CurrencySign, o.AllowCustomCurrency}))
-		}},
+		})},
 	})
 }

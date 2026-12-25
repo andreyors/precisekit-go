@@ -2,29 +2,43 @@
 // error code of precisekit; test for them with errors.Is.
 package errs
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 var (
-	ErrInvalidNumber   = errors.New("precisekit: invalid number")
-	ErrNotInteger      = errors.New("precisekit: not an integer")
-	ErrDivisionByZero  = errors.New("precisekit: division by zero")
-	ErrOverflow        = errors.New("precisekit: overflow")
-	ErrUnderflow       = errors.New("precisekit: underflow")
-	ErrOutOfRange      = errors.New("precisekit: out of range")
-	ErrPrecisionLoss   = errors.New("precisekit: precision loss")
-	ErrInvalidFormat   = errors.New("precisekit: invalid format")
-	ErrAmbiguousTime   = errors.New("precisekit: ambiguous time")
-	ErrNonexistentTime = errors.New("precisekit: nonexistent time")
-	ErrInvalidArgType  = errors.New("precisekit: invalid argument type")
-	ErrInvalidArgValue = errors.New("precisekit: invalid argument value")
-	ErrUnsafeKey       = errors.New("precisekit: unsafe key")
-	ErrTimeout         = errors.New("precisekit: timeout")
-	ErrCircuitOpen     = errors.New("precisekit: circuit open")
+	ErrInvalidNumber         = errors.New("precisekit: invalid number")
+	ErrNotInteger            = errors.New("precisekit: not an integer")
+	ErrDivisionByZero        = errors.New("precisekit: division by zero")
+	ErrOverflow              = errors.New("precisekit: overflow")
+	ErrUnderflow             = errors.New("precisekit: underflow")
+	ErrOutOfRange            = errors.New("precisekit: out of range")
+	ErrPrecisionLoss         = errors.New("precisekit: precision loss")
+	ErrInvalidFormat         = errors.New("precisekit: invalid format")
+	ErrAmbiguousTime         = errors.New("precisekit: ambiguous time")
+	ErrNonexistentTime       = errors.New("precisekit: nonexistent time")
+	ErrInvalidArgType        = errors.New("precisekit: invalid argument type")
+	ErrInvalidArgValue       = errors.New("precisekit: invalid argument value")
+	ErrUnsafeKey             = errors.New("precisekit: unsafe key")
+	ErrTimeout         error = timeout{} // also a context.DeadlineExceeded
+	ErrCircuitOpen           = errors.New("precisekit: circuit open")
 )
+
+type timeout struct{}
+
+func (timeout) Error() string        { return "precisekit: timeout" }
+func (timeout) Is(target error) bool { return target == context.DeadlineExceeded }
 
 // ErrNoResult is the failure of a callback or source that ended its goroutine instead of
 // returning, as runtime.Goexit and t.FailNow do. precisekit has no code for it.
 var ErrNoResult = errors.New("precisekit: ended without returning")
+
+// The limits of a running operation, which precisekit reports as ERR_OUT_OF_RANGE.
+var (
+	ErrQueueFull         = errors.New("precisekit: queue full")
+	ErrAttemptsExhausted = errors.New("precisekit: attempts exhausted")
+)
 
 var byCode = map[string]error{
 	"ERR_INVALID_NUMBER":    ErrInvalidNumber,
