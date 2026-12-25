@@ -36,22 +36,22 @@ are not machine-checked.
 | `date/calendar.go:47:18` | `0` → `1` | value returned beside ok=false |
 | `date/calendar.go:60:10` | `0` → `1` | value returned beside an error |
 | `date/calendar.go:71:37` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
-| `date/calendar.go:97:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:101:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:169:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:169:13` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:169:16` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:181:12` | `7` → `8` | spare array element |
-| `date/calendar.go:271:12` | `<` → `<=` | an amount of 0 runs no step |
-| `date/calendar.go:271:14` | `0` → `1` | an amount of 0 runs no step |
-| `date/calendar.go:276:11` | `>` → `>=` | step is never 0 here |
-| `date/calendar.go:306:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:306:13` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:309:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:309:13` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:320:10` | `0` → `1` | value returned beside an error |
-| `date/calendar.go:322:7` | `<=` → `<` | equal days count 0 either way |
-| `date/calendar.go:337:52` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
+| `date/calendar.go:170:10` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:170:13` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:170:16` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:182:12` | `7` → `8` | spare array element |
+| `date/calendar.go:272:12` | `<` → `<=` | an amount of 0 runs no step |
+| `date/calendar.go:272:14` | `0` → `1` | an amount of 0 runs no step |
+| `date/calendar.go:277:11` | `>` → `>=` | step is never 0 here |
+| `date/calendar.go:283:12` | `<` → `<=` | the amount is never 0 here, so both comparisons agree |
+| `date/calendar.go:283:14` | `0` → `1` | the amount is never 0 here, so both comparisons agree |
+| `date/calendar.go:308:10` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:308:13` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:311:10` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:311:13` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:322:10` | `0` → `1` | value returned beside an error |
+| `date/calendar.go:324:7` | `<=` → `<` | equal days count 0 either way |
+| `date/calendar.go:339:52` | `0` → `1` | changes a time-of-day field that the day number or month length ignores |
 | `date/duration.go:62:10` | `++` → `--` | the counter or index is only compared with its start value |
 | `date/duration.go:64:11` | `++` → `--` | the counter or index is only compared with its start value |
 | `date/duration.go:74:72` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
@@ -59,69 +59,69 @@ are not machine-checked.
 | `date/duration.go:87:13` | `++` → `--` | the counter or index is only compared with its start value |
 | `date/duration.go:103:11` | `1` → `2` | the counter or index is only compared with its start value |
 | `date/duration.go:134:50` | `1` → `2` | bit size 65 acts as 64; any negative precision means shortest form |
-| `date/local.go:32:38` | `48` → `49` | no zone has two transitions inside the widened window |
-| `date/local.go:32:77` | `48` → `49` | no zone has two transitions inside the widened window |
-| `date/local.go:43:29` | `48` → `49` | no zone has two transitions inside the widened window |
-| `date/local.go:76:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:76:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:76:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:76:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:76:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
-| `date/local.go:91:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:91:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:103:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:104:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:119:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:119:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:139:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:139:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
-| `date/local.go:275:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:275:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:275:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
-| `date/local.go:407:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:414:50` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:414:53` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:414:56` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:414:59` | `0` → `1` | the time of day does not change the week number |
-| `date/local.go:416:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:430:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:449:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:451:13` | `3` → `4` | spare array element |
-| `date/local.go:455:73` | `1` → `2` | the pattern allows one separator in a field |
-| `date/local.go:465:20` | `>` → `>=` | at 18 digits what follows is empty |
-| `date/local.go:477:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
-| `date/local.go:491:10` | `0` -> `1` | value returned beside ok=false |
-| `date/local.go:504:31` | `1` → `2` | any negative count means all pieces |
-| `date/local.go:506:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:519:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
-| `date/local.go:523:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:534:10` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:541:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:548:11` | `0` → `1` | value returned beside ok=false |
-| `date/local.go:575:35` | `0` → `1` | only the date fields of the base instant are replaced |
+| `date/local.go:33:38` | `48` → `49` | no zone has two transitions inside the widened window |
+| `date/local.go:33:77` | `48` → `49` | no zone has two transitions inside the widened window |
+| `date/local.go:44:29` | `48` → `49` | no zone has two transitions inside the widened window |
+| `date/local.go:77:43` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:77:46` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:77:49` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:77:52` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:77:55` | `0` → `1` | only used for a range check whose limit is not at a month end |
+| `date/local.go:92:12` | `>` → `>=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:92:30` | `<` → `<=` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:104:14` | `300_000_000` → `300000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:105:14` | `10_000_000` → `10000001` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:120:35` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:120:36` | `7` → `8` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:140:37` | `/` → `*` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:140:38` | `12` → `13` | the guard only rejects amounts whose result is out of range anyway |
+| `date/local.go:182:10` | `0` → `1` | value returned beside an error |
+| `date/local.go:297:44` | `>` → `>=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:297:80` | `<` → `<=` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:297:82` | `0` → `1` | sign is only -1 or 1; an exact hit keeps the count |
+| `date/local.go:434:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:441:50` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:441:53` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:441:56` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:441:59` | `0` → `1` | the time of day does not change the week number |
+| `date/local.go:443:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:457:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:476:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:478:13` | `3` → `4` | spare array element |
+| `date/local.go:482:73` | `1` → `2` | the pattern allows one separator in a field |
+| `date/local.go:492:20` | `>` → `>=` | at 18 digits what follows is empty |
+| `date/local.go:504:16` | `0` → `1` | every remainder is a multiple of 1000, as every unit is |
+| `date/local.go:518:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:531:33` | `1` → `2` | any negative count means all pieces |
+| `date/local.go:533:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:546:54` | `1` → `2` | the zone text is the whole suffix, so it occurs once |
+| `date/local.go:550:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:561:10` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:568:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:575:11` | `0` → `1` | value returned beside ok=false |
+| `date/local.go:602:35` | `0` → `1` | only the date fields of the base instant are replaced |
 | `decimal/arithmetic.go:34:9` | `0` → `1` | value returned beside an error |
 | `decimal/arithmetic.go:76:20` | `<` → `<=` | a zero sum has already returned |
 | `decimal/arithmetic.go:76:22` | `0` → `1` | a zero sum has already returned |
-| `decimal/arithmetic.go:118:24` | `<=` → `<` | shortcut boundary: both paths give the same digits |
-| `decimal/arithmetic.go:122:18` | `1` → `2` | shortcut boundary: both paths give the same digits |
-| `decimal/arithmetic.go:124:10` | `<=` → `<` | shortcut boundary: both paths give the same digits |
-| `decimal/arithmetic.go:124:32` | `1` → `2` | shortcut boundary: both paths give the same digits |
-| `decimal/decimal.go:72:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:86:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:86:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:86:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:86:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:101:14` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:101:19` | `40` → `41` | fast-path estimate or sentinel: the exact path gives the same result |
-| `decimal/decimal.go:156:16` | `\|\|` → `&&` | a shift by zero is the identity |
-| `decimal/decimal.go:156:25` | `>=` → `>` | a shift by zero is the identity |
-| `decimal/decimal.go:156:28` | `0` → `1` | a shift by zero is the identity |
-| `decimal/decimal.go:183:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:185:13` | `>` → `>=` | a shift by zero is the identity |
-| `decimal/decimal.go:195:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:204:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:219:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
-| `decimal/decimal.go:219:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
+| `decimal/arithmetic.go:129:24` | `<=` → `<` | shortcut boundary: both paths give the same digits |
+| `decimal/arithmetic.go:133:18` | `1` → `2` | shortcut boundary: both paths give the same digits |
+| `decimal/arithmetic.go:135:10` | `<=` → `<` | shortcut boundary: both paths give the same digits |
+| `decimal/arithmetic.go:135:32` | `1` → `2` | shortcut boundary: both paths give the same digits |
+| `decimal/decimal.go:41:8` | `0` → `1` | a one-element array of funcs forbids == just as well; only the struct size changes |
+| `decimal/decimal.go:76:34` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:90:9` | `>=` → `>` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:90:45` | `/` → `*` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:90:48` | `1` → `2` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:90:50` | `<=` → `<` | fast-path estimate or sentinel: the exact path gives the same result |
+| `decimal/decimal.go:167:16` | `\|\|` → `&&` | a shift by zero is the identity |
+| `decimal/decimal.go:167:25` | `>=` → `>` | a shift by zero is the identity |
+| `decimal/decimal.go:167:28` | `0` → `1` | a shift by zero is the identity |
+| `decimal/decimal.go:194:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:196:13` | `>` → `>=` | a shift by zero is the identity |
+| `decimal/decimal.go:206:11` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:215:8` | `<` → `<=` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:233:13` | `>=` → `>` | the equal case is handled earlier or gives the same value |
+| `decimal/decimal.go:233:16` | `0` → `1` | the equal case is handled earlier or gives the same value |
 | `decimal/divide.go:42:23` | `1` → `2` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:42:46` | `-` → `+` | extra guard digits; the sticky remainder keeps rounding exact |
 | `decimal/divide.go:44:11` | `>` → `>=` | extra guard digits; the sticky remainder keeps rounding exact |
@@ -149,14 +149,15 @@ are not machine-checked.
 | `decimal/divide.go:306:34` | `1` → `2` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
 | `decimal/divide.go:306:38` | `Add` → `Sub` | the padded coefficient makes the spread at least 4n+4 units, so 4n+2 still exceed the error of the cuts, under 2n |
 | `decimal/divide.go:306:61` | `2` → `3` | a wider interval or another working width: the result is rounded only once both bounds agree, so it is the same |
+| `decimal/encode.go:33:32` | `2` → `3` | capacity or size hint |
 | `decimal/gcd.go:43:20` | `0` → `1` | value returned beside an error |
 | `decimal/gcd.go:48:21` | `0` → `1` | value returned beside an error |
-| `decimal/text.go:48:44` | `1` → `2` | any negative precision means shortest form |
-| `decimal/text.go:81:10` | `0` → `1` | value returned beside an error |
-| `decimal/text.go:83:10` | `0` → `1` | value returned beside an error |
-| `internal/dectext/dectext.go:60:13` | `2000` → `2001` | a float64 is 0 or out of range long before exponent 2000 |
-| `internal/dectext/dectext.go:60:23` | `2000` → `2001` | a float64 is 0 or out of range long before exponent 2000 |
-| `internal/dectext/dectext.go:61:58` | `64` → `65` | bit size 65 acts as 64 |
+| `decimal/text.go:52:44` | `1` → `2` | any negative precision means shortest form |
+| `decimal/text.go:99:10` | `0` → `1` | value returned beside an error |
+| `decimal/text.go:101:10` | `0` → `1` | value returned beside an error |
+| `internal/dectext/dectext.go:64:13` | `2000` → `2001` | a float64 is 0 or out of range long before exponent 2000 |
+| `internal/dectext/dectext.go:64:23` | `2000` → `2001` | a float64 is 0 or out of range long before exponent 2000 |
+| `internal/dectext/dectext.go:65:58` | `64` → `65` | bit size 65 acts as 64 |
 | `internal/jsdata/jsdata.go:18:21` | `1` → `2` | IsInf tests only the sign of its second argument |
 | `internal/jsdata/jsdata.go:20:22` | `1` → `2` | IsInf tests only the sign of its second argument |
 | `internal/jsdata/jsdata.go:26:39` | `1` → `2` | any negative precision means shortest form |
@@ -175,16 +176,16 @@ are not machine-checked.
 | `internal/jsdata/keys.go:20:11` | `0` → `1` | value returned beside ok=false |
 | `internal/jsdata/keys.go:43:12` | `1` → `2` | only the sign of a comparator is used |
 | `internal/jsdata/keys.go:45:11` | `1` → `2` | only the sign of a comparator is used |
-| `internal/tools/mutate/main.go:61:19` | `iota` → `(iota) + 1` | outcome values only need to stay distinct |
-| `internal/tools/mutate/main.go:203:5` | `err == nil` → `!(err == nil)` | the go command sees the unresolved path too, so the overlay still matches |
-| `internal/tools/mutate/main.go:203:9` | `==` → `!=` | the go command sees the unresolved path too, so the overlay still matches |
-| `internal/tools/mutate/main.go:289:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:291:57` | `0o600` → `385` | temporary file mode, owner can still read and write |
-| `internal/tools/mutate/main.go:291:96` | `0o600` → `385` | temporary file mode, owner can still read and write |
-| `internal/tools/mutate/main.go:292:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:299:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:307:10` | `0` → `1` | value returned beside an error |
-| `internal/tools/mutate/main.go:315:9` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:63:19` | `iota` → `(iota) + 1` | outcome values only need to stay distinct |
+| `internal/tools/mutate/main.go:205:5` | `err == nil` → `!(err == nil)` | the go command sees the unresolved path too, so the overlay still matches |
+| `internal/tools/mutate/main.go:205:9` | `==` → `!=` | the go command sees the unresolved path too, so the overlay still matches |
+| `internal/tools/mutate/main.go:291:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:293:57` | `0o600` → `385` | temporary file mode, owner can still read and write |
+| `internal/tools/mutate/main.go:293:96` | `0o600` → `385` | temporary file mode, owner can still read and write |
+| `internal/tools/mutate/main.go:294:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:301:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:309:10` | `0` → `1` | value returned beside an error |
+| `internal/tools/mutate/main.go:317:9` | `0` → `1` | value returned beside an error |
 | `internal/uni/grapheme.go:42:8` | `<` → `<=` | the extra pass reads an empty rune and adds 0 bytes |
 | `internal/uni/grapheme.go:103:34` | `2` → `3` | a cluster never holds more than two regional indicators |
 | `internal/uni/norm.go:97:24` | `<` → `<=` | guarded or empty segment; -1 and -2 are the same sentinel |
@@ -192,6 +193,7 @@ are not machine-checked.
 | `internal/uni/norm.go:112:14` | `1` → `2` | guarded or empty segment; -1 and -2 are the same sentinel |
 | `internal/uni/norm.go:143:10` | `0` → `1` | value returned beside ok=false |
 | `internal/uni/table.go:41:29` | `3` → `4` | the skipped byte of each offset is always zero |
+| `internal/uni/word.go:56:75` | `==` → `!=` | an apostrophe not after a Hebrew letter stays inside a word only when a letter or digit follows, which marks the word again |
 | `internal/uni/word.go:59:9` | `>` → `>=` | at the start of a segment the word status is already false |
 | `internal/uni/word.go:65:30` | `>` → `>=` | at the start of a segment the word status is already false |
 | `internal/whatwg/host.go:56:51` | `8` → `9` | the input length already bounds the value |
@@ -201,6 +203,7 @@ are not machine-checked.
 | `internal/whatwg/host.go:97:38` | `1` → `2` | any value of 2^32 or more is refused |
 | `internal/whatwg/host.go:97:41` | `32` → `33` | any value of 2^32 or more is refused |
 | `internal/whatwg/host.go:161:41` | `16` → `17` | the input length already bounds the value |
+| `internal/whatwg/host.go:190:20` | `1` → `2` | any negative start means no run was found |
 | `internal/whatwg/host.go:191:16` | `<` → `<=` | the inner loop guards the index; no extra run can be longer |
 | `internal/whatwg/host.go:191:18` | `8` → `9` | the inner loop guards the index; no extra run can be longer |
 | `internal/whatwg/idna.go:67:11` | `>=` → `>` | a UTF-8 string with non-ASCII text has a lead byte above 0x80 |
@@ -212,13 +215,13 @@ are not machine-checked.
 | `jsonsafe/jsonsafe.go:167:11` | `1` → `2` | only the sign of a comparator is used |
 | `jsonsafe/jsonsafe.go:169:10` | `1` → `2` | only the sign of a comparator is used |
 | `jsonsafe/jsonsafe.go:171:9` | `0` → `1` | a stable sort treats 0 and 1 alike |
-| `limit/bucket.go:51:22` | `0` → `1` | placeholder value, only checked to be finite |
-| `limit/bucket.go:53:16` | `0` → `1` | placeholder value, only checked to be finite |
-| `limit/bucket.go:134:58` | `>` → `>=` | refilling after zero time adds nothing |
-| `limit/bucket.go:134:60` | `0` → `1` | refilling after zero time adds nothing |
+| `limit/bucket.go:54:22` | `0` → `1` | placeholder value, only checked to be finite |
+| `limit/bucket.go:56:16` | `0` → `1` | placeholder value, only checked to be finite |
+| `limit/bucket.go:137:58` | `>` → `>=` | refilling after zero time adds nothing |
+| `limit/bucket.go:137:60` | `0` → `1` | refilling after zero time adds nothing |
 | `limit/concurrency.go:38:23` | `0` → `1` | the cost of this waiter is never read |
 | `limit/queue.go:25:63` | `1` → `2` | capacity or size hint |
-| `limit/rate.go:61:22` | `0` → `1` | the cost of this waiter is never read |
+| `limit/rate.go:63:22` | `0` → `1` | the cost of this waiter is never read |
 | `locale/bytes.go:38:9` | `0` → `1` | value returned beside an error |
 | `locale/bytes.go:86:25` | `1` → `2` | the rounding block below moves up one unit when the loop stops early |
 | `locale/bytes.go:86:46` | `>=` → `>` | the rounding block below moves up one unit when the loop stops early |
@@ -258,18 +261,16 @@ are not machine-checked.
 | `locale/digits.go:198:17` | `0` → `1` | both sides of the comparison scale alike; a shift by 0 is the identity |
 | `locale/digits.go:229:31` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
 | `locale/digits.go:233:39` | `0` → `1` | value unused by the selected rounding priority or does not affect the magnitude |
-| `locale/duration.go:39:30` | `<` → `<=` | slicing to the full length changes nothing |
-| `locale/duration.go:61:9` | `0` → `1` | value returned beside ok=false |
-| `locale/duration.go:84:19` | `<` → `<=` | one extra zero digit of padding |
-| `locale/duration.go:90:22` | `<` → `<=` | one extra zero digit of padding |
-| `locale/duration.go:106:16` | `<` → `<=` | a total of 1e16 or more is refused anyway |
-| `locale/duration.go:115:9` | `>=` → `>` | a total of 1e16 or more is refused anyway |
-| `locale/duration.go:115:12` | `16` → `17` | a total of 1e16 or more is refused anyway |
-| `locale/duration.go:116:12` | `0` → `1` | value returned beside ok=false |
-| `locale/duration.go:120:8` | `<` → `<=` | a total of 1e16 or more is refused anyway |
-| `locale/duration.go:120:10` | `16` → `17` | a total of 1e16 or more is refused anyway |
-| `locale/duration.go:134:10` | `0` → `1` | value returned beside an error |
-| `locale/duration.go:157:10` | `0` → `1` | value returned beside an error |
+| `locale/duration.go:38:30` | `<` → `<=` | slicing to the full length changes nothing |
+| `locale/duration.go:60:9` | `0` → `1` | value returned beside ok=false |
+| `locale/duration.go:83:19` | `<` → `<=` | one extra zero digit of padding |
+| `locale/duration.go:89:22` | `<` → `<=` | one extra zero digit of padding |
+| `locale/duration.go:108:16` | `<` → `<=` | a total of 1e16 or more is refused anyway |
+| `locale/duration.go:117:9` | `>=` → `>` | a total of 1e13 or more is refused anyway |
+| `locale/duration.go:117:12` | `13` → `14` | a total of 1e13 or more is refused anyway |
+| `locale/duration.go:118:12` | `0` → `1` | value returned beside ok=false |
+| `locale/duration.go:122:8` | `<` → `<=` | a total of 1e13 or more is refused anyway |
+| `locale/duration.go:122:10` | `13` → `14` | a total of 1e13 or more is refused anyway |
 | `locale/intl.go:69:72` | `1` → `2` | "#" occurs once |
 | `locale/intl.go:103:77` | `1` → `2` | any equivalent calendar year gives the same offset rules and difference |
 | `locale/intl.go:103:80` | `0` → `1` | any equivalent calendar year gives the same offset rules and difference |
@@ -297,8 +298,8 @@ are not machine-checked.
 | `locale/names.go:85:44` | `<` → `<=` | the suffix of 10 and 20 is "th" on either branch |
 | `locale/names.go:85:46` | `10` → `11` | the suffix of 10 and 20 is "th" on either branch |
 | `locale/number.go:149:39` | `0` → `1` | every unit table has the same keys |
-| `locale/number.go:304:47` | `1` → `2` | "¤" occurs once |
-| `locale/number.go:304:96` | `1` → `2` | "¤" occurs once |
+| `locale/number.go:314:47` | `1` → `2` | "¤" occurs once |
+| `locale/number.go:314:96` | `1` → `2` | "¤" occurs once |
 | `locale/parse.go:73:33` | `123456` → `123457` | another probe number yields the same affixes |
 | `locale/parse.go:73:42` | `123456` → `123457` | another probe number yields the same affixes |
 | `locale/parse.go:74:64` | `1` → `2` | another probe number yields the same affixes |
@@ -309,7 +310,6 @@ are not machine-checked.
 | `locale/parse.go:119:107` | `+` → `-` | the boundary input is refused anyway; affixes of these locales cannot overlap |
 | `money/amounts.go:104:30` | `1` → `2` | only the sign of the comparison is used |
 | `money/amounts.go:110:29` | `1` → `2` | only the sign of the comparison is used |
-| `money/interest.go:22:14` | `50` → `51` | a rate of 1e-51 takes the exact interest, which agrees with the first order to the 60 significant digits of intermediate results |
 | `money/interest.go:88:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:92:10` | `0` → `1` | value returned beside an error |
 | `money/interest.go:95:10` | `0` → `1` | value returned beside an error |
@@ -352,7 +352,6 @@ are not machine-checked.
 | `money/options.go:141:12` | `0` → `1` | zero takes the same text on either branch |
 | `money/options.go:150:23` | `<` → `<=` | zero takes the same text on either branch |
 | `money/options.go:150:25` | `0` → `1` | zero takes the same text on either branch |
-| `money/options.go:206:48` | `>` → `>=` | zero takes the same text on either branch |
 | `money/split.go:45:27` | `<` → `<=` | zero has no sign to restore |
 | `money/split.go:45:29` | `0` → `1` | zero has no sign to restore |
 | `numeric/arithmetic.go:97:12` | `>` → `>=` | a size past the limit implies both factors are non-zero and |times| > 1 |
@@ -398,18 +397,18 @@ are not machine-checked.
 | `object/object.go:329:40` | `>` → `>=` | appends nothing, or a size hint |
 | `object/object.go:341:37` | `+` → `-` | appends nothing, or a size hint |
 | `object/object.go:341:38` | `1` → `2` | capacity or size hint |
+| `object/object.go:481:13` | `1` → `2` | any negative value means the work is spent |
+| `object/object.go:608:12` | `1` → `2` | any negative value means the work is spent |
+| `object/object.go:610:11` | `<` → `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:610:13` | `0` → `1` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:22` | `<` → `<=` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:627:24` | `0` → `1` | the cost of the map entry, taken next, makes the work negative all the same |
+| `object/object.go:648:13` | `1` → `2` | any negative value means the work is spent |
 | `object/object.go:739:14` | `0` → `1` | value returned beside an error |
+| `object/object.go:868:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
 | `object/object.go:879:44` | `+` → `-` | capacity or size hint |
 | `object/object.go:879:45` | `1` → `2` | capacity or size hint |
-| `object/object.go:868:12` | `==` → `!=` | a map made here is copied again, which yields the same tree |
 | `object/object.go:936:13` | `2` → `3` | the third element is always zero |
-| `object/object.go:481:13` | `1` -> `2` | any negative value means the work is spent |
-| `object/object.go:608:12` | `1` -> `2` | any negative value means the work is spent |
-| `object/object.go:648:13` | `1` -> `2` | any negative value means the work is spent |
-| `object/object.go:610:11` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
-| `object/object.go:610:13` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
-| `object/object.go:627:22` | `<` -> `<=` | the cost of the map entry, taken next, makes the work negative all the same |
-| `object/object.go:627:24` | `0` -> `1` | the cost of the map entry, taken next, makes the work negative all the same |
 | `parallel/parallel.go:113:11` | `0` → `1` | value returned beside ok=false |
 | `poll/poll.go:74:38` | `<=` → `<` | a pause is never negative, so the boundary stops either way |
 | `poll/poll.go:104:31` | `1` → `2` | capacity or size hint |
