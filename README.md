@@ -79,7 +79,7 @@ Locales:
 amount, err := locale.ParseNumber("1.234.567,5", "vi-VN")
 text, err := locale.FormatCurrency(amount, "USD", "en-US", locale.Options{}) // $1,234,567.50
 
-_, err = locale.ParseNumber("1,5", "de-DE") // errors.Is(err, errs.ErrInvalidArgValue)
+_, err = locale.ParseNumber("1,5", "xx-XX") // errors.Is(err, errs.ErrInvalidArgValue)
 ```
 
 Untrusted redirect targets:
@@ -104,8 +104,10 @@ value, err := retry.Do(context.Background(), options, func(context.Context) (str
 
 ## Locales and time zones
 
-Only `en-US`, `vi-VN` and `th-TH` are supported, in any letter case. Every other locale is an
-error. An empty `Locale` field in an options struct means `en-US`; functions that take the
+Every locale that Node has data for is supported, in any letter case; any other tag is an
+error. `en-US`, `de-DE` and `th-TH` are built in. **The data of another locale is downloaded from
+this repository on first use** and cached; [docs/api/locale.md](docs/api/locale.md#loading-network-access-and-offline-use)
+says how to load it ahead, mirror it or stay offline. An empty `Locale` field in an options struct means `en-US`; functions that take the
 locale as an argument reject `""`.
 
 Time zones come from the operating system's database. A program for a host without one has to

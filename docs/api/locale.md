@@ -5,9 +5,51 @@ Source: precisekit 1.3.3, `modules/locale`, `modules/formatter/{number,currency,
 Go package `locale`.
 
 The text is what `Intl` of Node 26.15.1 produces (ICU 78.3, CLDR 48.0), generated into
-`locale/internal/data` by `locale/gen`. Locales are `en-US`, `vi-VN` and `th-TH`, in any letter
-case. Every other tag is `errs.ErrInvalidArgValue`. Numbers go in and come out as
-`decimal.Decimal`; the locale is an argument or an option field.
+`locale/internal/data` by `locale/gen`. Locales are every language, script, region and variant
+tag that Node has data for (`Supported` lists them), in any letter case. Every other tag is
+`errs.ErrInvalidArgValue`. Numbers go in and come out as `decimal.Decimal`; the locale is an
+argument or an option field.
+
+## Loading, network access and offline use
+
+`en-US`, `de-DE` and `th-TH` are built into the binary; they never touch the disk or the
+network. So are locales whose data is identical to one of theirs. The data of any other
+locale is read on its first use:
+
+1. from `precisekit-go/` in [`os.UserCacheDir`](https://pkg.go.dev/os#UserCacheDir), else
+2. by an HTTPS `GET` from `raw.githubusercontent.com/andreyors/precisekit-go`, at a git tag
+   fixed in this version of the module, after which it is cached.
+
+The binary holds the SHA-256 of every data file. Other bytes are refused, a damaged cache entry
+is downloaded again, and a cache that cannot be written is skipped. A download is limited in
+size and takes at most 30 seconds. Callers that need the same file at once share one download,
+and a failure is not remembered: the next call tries again.
+
+The first use of a locale therefore can block and can fail. `Load(ctx, tags...)` does it ahead
+of time, at start-up for example, with a context of your own; the formatting functions take
+none. Data that cannot be obtained is `ErrDataUnavailable`, which wraps the cause:
+
+```go
+if err := locale.Load(ctx, "fr-FR", "ja-JP"); errors.Is(err, locale.ErrDataUnavailable) {
+	// offline, a proxy in the way, ...
+}
+```
+
+`SetSource` replaces the download, and the cache with it. A source gets the name of a file in
+the [`localedata`](../../localedata) directory, which several locales may share; its bytes are
+checked like downloaded ones, so take them from the tag of your version. `SetSource(nil)`
+restores the download. To stay off the network, copy the directory and read from it:
+
+```go
+//go:embed localedata/*.json.gz
+var files embed.FS
+
+locale.SetSource(func(_ context.Context, name string) ([]byte, error) {
+	return files.ReadFile("localedata/" + name)
+})
+```
+
+A source that only returns an error keeps the package to the built-in locales.
 
 ## Number formats
 
@@ -98,8 +140,8 @@ A money formatter needs `NormalizeCurrency`, `IsSupportedCurrency`, `CurrencyDig
   `calendar`, ...) are not ported.
 - `Options` has no `localeMatcher` or `numberingSystem`. `useGrouping: true` and `false` are the
   strings `"always"` and `"false"`.
-- Only the three exact tags: regional variants and `-u-` extensions that `Intl` reads are
-  refused.
+- Only the exact tags of `Supported`: aliases such as `iw`, regions that `Intl` answers from a
+  parent locale and `-u-` extensions are refused.
 - Inputs are `decimal.Decimal`: `NaN` and the infinities, which `formatNumber` prints, cannot be
   passed. Booleans, `null` and objects are refused by the compiler.
 - Inputs are `time.Time`. No defaults from the host: `now` and the zone name are arguments, and

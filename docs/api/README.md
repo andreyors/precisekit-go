@@ -75,7 +75,8 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
 - **Text**: `CountWords` returns an error for Thai, Lao, Khmer, Burmese, Chinese and
   Japanese; a panicking normalizer is not caught; invalid UTF-8 is handled, not defined by
   upstream.
-- **Locale**: only `en-US`, `vi-VN`, `th-TH`; `FormatInTimeZone` takes only `dateStyle` and
+- **Locale**: exact tags only, without `-u-` extensions; data beyond `en-US`, `de-DE` and `th-TH`
+  is downloaded on first use; `FormatInTimeZone` takes only `dateStyle` and
   `timeStyle`; no `localeMatcher` or `numberingSystem`; names come from the recorded ICU and
   CLDR; `FormatDate` prints a number or an error where upstream prints `NaN`; `ParseBytes`
   refuses a number above about 600,000 characters; one ICU carry bug is **not** ported;
