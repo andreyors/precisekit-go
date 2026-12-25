@@ -34,6 +34,10 @@ func TestCompoundInterest(t *testing.T) {
 		got, err = money.CompoundInterest(dec(t, "1e60"), dec(t, "1e-51"), dec(t, "100"), yearly)
 		checkAmount(t, got.Interest, err, "100000000000.00", nil)
 	})
+	t.Run("Given a long rate below 1e-50 and a principal of 61 digits When compounded Then every digit of the rate counts", func(t *testing.T) {
+		got, err := money.CompoundInterest(dec(t, "1e60"), dec(t, "1.23456789012345e-51"), dec(t, "1"), yearly)
+		checkAmount(t, got.Interest, err, "1234567890.12", nil)
+	})
 	t.Run("Given arguments out of bounds When compounded Then it says why", func(t *testing.T) {
 		for _, c := range []struct {
 			principal, rate, years string
