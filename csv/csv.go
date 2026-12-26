@@ -334,7 +334,7 @@ func fieldLen(s string, delimiter rune) int {
 }
 
 // quotedField reads the field that starts with the quote at s[0] and returns how many
-// bytes it took. A field without doubled quotes is a part of s.
+// bytes it took. The field is a copy, so that a cell of its own does not keep s.
 func quotedField(s string) (string, int, error) {
 	var field strings.Builder
 	for i := 1; ; {
@@ -346,7 +346,7 @@ func quotedField(s string) (string, int, error) {
 		i += n + 1
 		if i >= len(s) || s[i] != '"' {
 			if field.Len() == 0 {
-				return part, i, nil
+				return strings.Clone(part), i, nil
 			}
 			field.WriteString(part)
 			return field.String(), i, nil
