@@ -2,7 +2,6 @@ package money
 
 import (
 	"math/big"
-	"slices"
 
 	"fmt"
 	"github.com/andreyors/precisekit-go/decimal"
@@ -119,7 +118,10 @@ func extreme(amounts []decimal.Decimal, o Options, sign int) (decimal.Decimal, e
 		return decimal.Decimal{}, outOfRange("amounts must not be empty")
 	}
 	return listed(amounts, o, func(best, next *big.Int) *big.Int {
-		return slices.MaxFunc([]*big.Int{best, next}, func(a, b *big.Int) int { return sign * a.Cmp(b) })
+		if sign*next.Cmp(best) > 0 {
+			return next
+		}
+		return best
 	})
 }
 
