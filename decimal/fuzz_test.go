@@ -219,7 +219,7 @@ func FuzzPowerRootDivisor(f *testing.F) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			digits, _ := got.Abs().trimmed()
+			digits, _ := got.Abs().trimmed(nil)
 			if digits := len(digits); digits > precision && e != 0 {
 				t.Fatalf("%s^%d has %d digits, want at most %d", a, e, digits, precision)
 			}

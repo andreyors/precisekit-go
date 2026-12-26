@@ -50,14 +50,14 @@ func quo(d, o Decimal, neg bool, precision int, mode RoundingMode) (Decimal, err
 	exact := remainder.Sign() == 0
 	drop := digitCount(quotient) - precision
 	unit := pow10(drop)
-	kept, rest := new(big.Int).QuoRem(quotient, unit, new(big.Int))
+	kept, rest := quotient.QuoRem(quotient, unit, remainder)
 	if rest.Sign() != 0 || !exact {
 		half := rest.Lsh(rest, 1).Cmp(unit)
 		if half == 0 && !exact {
 			half = 1
 		}
 		if mode.roundsAway(neg, half, kept.Bit(0) == 1) {
-			kept.Add(kept, big.NewInt(1))
+			kept.Add(kept, pow10(0))
 		}
 	}
 	return settle(neg, kept, d.exp-o.exp-shift+drop)
@@ -75,24 +75,23 @@ func (d Decimal) Sqrt(precision int) (Decimal, error) {
 	case 0:
 		return d, nil
 	}
-	digits, exp := d.trimmed()
+	trimmed := d.withoutZeros()
+	c, exp := trimmed.coef, trimmed.exp
 	if exp%2 != 0 {
-		digits += "0"
-		exp--
+		c, exp = new(big.Int).Mul(c, pow10(1)), exp-1
 	}
-	c, _ := new(big.Int).SetString(digits, 10)
 	half := exp / 2
 	var root Decimal
 	var err error
-	if rootDigits := (len(digits) + 1) / 2; rootDigits <= precision {
+	if rootDigits := (digitCount(c) + 1) / 2; rootDigits <= precision {
 		shift := precision - rootDigits
 		scaled := new(big.Int).Mul(c, pow10(2*shift))
 		r := new(big.Int).Sqrt(scaled)
 		if scaled.Sub(scaled, new(big.Int).Mul(r, r)).Cmp(r) > 0 {
-			r.Add(r, big.NewInt(1))
+			r.Add(r, pow10(0))
 		}
 		root, err = settle(false, r, half-shift)
-	} else if root, err = settle(false, c.Sqrt(c), half); err == nil {
+	} else if root, err = settle(false, new(big.Int).Sqrt(c), half); err == nil {
 		root, err = root.significant(precision)
 	}
 	if err != nil {
@@ -104,7 +103,14 @@ func (d Decimal) Sqrt(precision int) (Decimal, error) {
 // withoutZeros moves trailing zeros of the coefficient into the exponent, so that they do
 // not pile up over repeated multiplications.
 func (d Decimal) withoutZeros() Decimal {
-	if d.IsZero() {
+	if d.IsZero() || d.coef.Bit(0) == 1 {
+		return d
+	}
+	if u, ok := d.small(); ok {
+		n := trailingZeros(u)
+		if n > 0 {
+			d.coef, d.exp = newUint(u/uintPow10[n]), d.exp+n
+		}
 		return d
 	}
 	digits := d.coef.String()
@@ -128,7 +134,7 @@ func (d Decimal) significant(precision int) (Decimal, error) {
 	unit := pow10(drop)
 	kept, rest := new(big.Int).QuoRem(d.coef, unit, new(big.Int))
 	if rest.Lsh(rest, 1).Cmp(unit) >= 0 {
-		kept.Add(kept, big.NewInt(1))
+		kept.Add(kept, pow10(0))
 	}
 	return settle(d.neg, kept, d.exp+drop)
 }
@@ -229,9 +235,9 @@ func (exponent Decimal) times() (float64, error) {
 // exact ties round exactly.
 func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision int) (Decimal, error) {
 	one := FromInt(1)
-	guard := len(times.String())
+	guard := digitCount(times)
 	errorFactor := new(big.Int).Lsh(times, 2)
-	errorFactor.Add(errorFactor, big.NewInt(4))
+	errorFactor.Add(errorFactor, newUint(4))
 	finish := func(value Decimal) (Decimal, error) {
 		value.neg = neg
 		return value, nil
@@ -303,7 +309,7 @@ func powRounded(base Decimal, times *big.Int, reciprocal, neg bool, precision in
 			coef, exp = new(big.Int).Mul(coef, pow10(short)), exp-short
 		}
 		spread := new(big.Int).Mul(coef, errorFactor)
-		spread.Quo(spread, pow10(width-1)).Add(spread, big.NewInt(2))
+		spread.Quo(spread, pow10(width-1)).Add(spread, pow10(0)).Add(spread, pow10(0))
 		high, err := settle(false, spread.Add(spread, coef), exp)
 		if err != nil {
 			return Decimal{}, err
