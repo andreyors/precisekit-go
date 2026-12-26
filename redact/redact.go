@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"time"
+	"unicode/utf8"
 	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -39,6 +40,11 @@ type copier struct {
 	keys    map[string]bool
 	maps    map[unsafe.Pointer]map[string]any
 	slices  map[sliceID][]any
+	// ordered walks the fields of a map in JavaScript order, which Mask can observe and
+	// which decides what an error names. Otherwise the order makes no difference.
+	ordered bool
+	// indexed is whether the element of a slice can be sensitive.
+	indexed bool
 }
 
 func (c *copier) fold(key string) string {
@@ -48,8 +54,31 @@ func (c *copier) fold(key string) string {
 	return uni.ToLower(key)
 }
 
+// listed reports whether the folded key is one of Keys.
+func (c *copier) listed(key string) bool {
+	if c.options.CaseSensitive {
+		return c.keys[key]
+	}
+	// Short ASCII keys are lowered on the stack.
+	var lower [64]byte
+	if len(key) > len(lower) {
+		return c.keys[uni.ToLower(key)]
+	}
+	for i := range len(key) {
+		b := key[i]
+		if b >= utf8.RuneSelf {
+			return c.keys[uni.ToLower(key)]
+		}
+		if 'A' <= b && b <= 'Z' {
+			b += 'a' - 'A'
+		}
+		lower[i] = b
+	}
+	return c.keys[string(lower[:len(key)])]
+}
+
 func (c *copier) matches(key string) bool {
-	if c.keys[c.fold(key)] {
+	if c.listed(key) {
 		return true
 	}
 	for _, p := range c.options.Patterns {
@@ -84,8 +113,18 @@ func (c *copier) clone(value any) (any, error) {
 		}
 		out := make(map[string]any, len(v))
 		c.maps[id] = out
-		for _, key := range jsdata.Keys(v) {
-			next, err := c.field(key, v[key])
+		if c.ordered {
+			for _, key := range jsdata.Keys(v) {
+				next, err := c.field(key, v[key])
+				if err != nil {
+					return nil, err
+				}
+				out[key] = next
+			}
+			return out, nil
+		}
+		for key, item := range v {
+			next, err := c.field(key, item)
 			if err != nil {
 				return nil, err
 			}
@@ -100,7 +139,13 @@ func (c *copier) clone(value any) (any, error) {
 		out := make([]any, len(v))
 		c.slices[id] = out
 		for i, item := range v {
-			next, err := c.field(strconv.Itoa(i), item)
+			var next any
+			var err error
+			if c.indexed {
+				next, err = c.field(strconv.Itoa(i), item)
+			} else {
+				next, err = c.clone(item)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -117,9 +162,21 @@ func Fields(value any, o Options) (any, error) {
 	if o.Keys == nil && o.Patterns == nil {
 		return nil, fmt.Errorf("%w: Keys or Patterns is required", errs.ErrInvalidArgType)
 	}
-	c := &copier{options: o, keys: make(map[string]bool, len(o.Keys)), maps: map[unsafe.Pointer]map[string]any{}, slices: map[sliceID][]any{}}
+	c := &copier{options: o, keys: make(map[string]bool, len(o.Keys)), maps: map[unsafe.Pointer]map[string]any{}, slices: map[sliceID][]any{}, ordered: o.Mask != nil, indexed: len(o.Patterns) > 0}
 	for _, key := range o.Keys {
-		c.keys[c.fold(key)] = true
+		folded := c.fold(key)
+		c.keys[folded] = true
+		if _, ok := jsdata.Index(folded); ok {
+			c.indexed = true
+		}
 	}
-	return c.clone(value)
+	out, err := c.clone(value)
+	if err != nil && !c.ordered {
+		// Walk again in order, so that the error names the same value every time.
+		clear(c.maps)
+		clear(c.slices)
+		c.ordered = true
+		return c.clone(value)
+	}
+	return out, err
 }
