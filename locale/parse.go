@@ -61,23 +61,15 @@ func ParseCurrency(text, locale string, input CurrencyInput) (decimal.Decimal, e
 	return parse(text, locale, Options{Style: "currency", Currency: code, CurrencyDisplay: input.Display, CurrencySign: input.Sign})
 }
 
-// affix is the text around the digits of a positive or a negative number.
-type affix struct {
-	prefix, suffix string
-	negative       bool
-}
-
 // digitsMark stands for the digits where the affixes of a pattern are read.
 const digitsMark = "\x00"
 
-func (f *numberFormat) affixes() [2]affix {
-	var affixes [2]affix
-	for i, sign := range []string{"", "-"} {
-		text := f.styled(number{text: digitsMark, value: rounded{"12345", "6"}}, sign)
-		prefix, suffix, _ := strings.Cut(text, digitsMark)
-		affixes[i] = affix{prefix, suffix, sign == "-"}
-	}
-	return affixes
+// affixes returns the text around the digits of a positive or, with sign "-", a negative
+// number.
+func (f *numberFormat) affixes(sign string) (prefix, suffix string) {
+	text := f.styled(number{text: digitsMark, value: rounded{"12345", "6"}}, sign)
+	prefix, suffix, _ = strings.Cut(text, digitsMark)
+	return prefix, suffix
 }
 
 func malformed(what string) (decimal.Decimal, error) {
@@ -111,15 +103,16 @@ func parse(text, locale string, options Options) (decimal.Decimal, error) {
 	isDigit := func(r rune) bool { return r >= zero && r <= zero+9 }
 	separator := func(r rune) bool { return string(r) == symbols.Group || string(r) == symbols.Decimal }
 	body, negative, found := "", false, false
-	for _, a := range f.affixes() {
-		if !strings.HasPrefix(text, a.prefix) || !strings.HasSuffix(text, a.suffix) || len(text) < len(a.prefix)+len(a.suffix) {
+	for _, sign := range [2]string{"", "-"} {
+		prefix, suffix := f.affixes(sign)
+		if !strings.HasPrefix(text, prefix) || !strings.HasSuffix(text, suffix) || len(text) < len(prefix)+len(suffix) {
 			continue
 		}
 		// The empty affixes of a positive decimal must not take in a negative pattern.
-		candidate := text[len(a.prefix) : len(text)-len(a.suffix)]
+		candidate := text[len(prefix) : len(text)-len(suffix)]
 		if strings.ContainsFunc(candidate, isDigit) &&
 			!strings.ContainsFunc(candidate, func(r rune) bool { return !isDigit(r) && !separator(r) }) {
-			body, negative, found = candidate, a.negative, true
+			body, negative, found = candidate, sign == "-", true
 			break
 		}
 	}
@@ -133,36 +126,44 @@ func parse(text, locale string, options Options) (decimal.Decimal, error) {
 	if strings.ContainsFunc(fraction, separator) {
 		return malformed("invalid localized digit")
 	}
-	ascii := func(digits string) string {
-		return strings.Map(func(r rune) rune { return r - zero + '0' }, digits)
+	// canonical collects the number in ASCII; the array holds all but very long ones.
+	var buf [64]byte
+	digits := buf[:0]
+	appendASCII := func(text string) {
+		for _, r := range text {
+			digits = append(digits, byte(r-zero+'0'))
+		}
 	}
-	groups := strings.Split(whole, symbols.Group)
-	total := 0
-	for i, g := range groups {
+	groups, total := 0, 0
+	for rest, more := whole, true; more; groups++ {
+		var g string
+		g, rest, more = strings.Cut(rest, symbols.Group)
 		if strings.ContainsFunc(g, func(r rune) bool { return !isDigit(r) }) {
 			return malformed("invalid localized digit")
 		}
-		groups[i] = ascii(g)
-		size := len(groups[i])
+		before := len(digits)
+		appendASCII(g)
+		size := len(digits) - before
 		total += size
 		switch {
 		case g == "":
 			return malformed("empty digit group")
-		case len(groups) == 1:
-		case i == len(groups)-1 && size != symbols.Primary,
-			i == 0 && size > symbols.Secondary,
-			i > 0 && i < len(groups)-1 && size != symbols.Secondary:
+		case groups == 0 && !more:
+		case !more && size != symbols.Primary,
+			groups == 0 && size > symbols.Secondary,
+			groups > 0 && more && size != symbols.Secondary:
 			return malformed("malformed grouping")
 		}
 	}
 	// Some locales do not group four digits.
-	if len(groups) > 1 && total < f.grouped(symbols) {
+	if groups > 1 && total < f.grouped(symbols) {
 		return malformed("grouping not used at this magnitude")
 	}
-	canonical := strings.Join(groups, "")
 	if fraction != "" {
-		canonical += "." + ascii(fraction)
+		digits = append(digits, '.')
+		appendASCII(fraction)
 	}
+	canonical := string(digits)
 	value, err := decimal.Parse(canonical)
 	if err != nil {
 		return decimal.Decimal{}, err

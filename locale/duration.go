@@ -3,10 +3,11 @@ package locale
 import (
 	"fmt"
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
@@ -60,10 +61,68 @@ func durationUnit(name string) (int64, bool) {
 	return 0, false
 }
 
-// space is what \s matches in JavaScript.
-const space = `[\t\n\v\f\r\x{2028}\x{2029}\x{feff}\p{Zs}]*`
+// isDurationSpace reports what \s matches in JavaScript.
+func isDurationSpace(r rune) bool {
+	switch {
+	case r == ' ', r >= '\t' && r <= '\r':
+		return true
+	case r < utf8.RuneSelf:
+		return false
+	}
+	return r == '\u2028' || r == '\u2029' || r == '\ufeff' || unicode.Is(unicode.Zs, r)
+}
 
-var durationPart = regexp.MustCompile(`^` + space + `(?:,|\b[aA][nN][dD]\b)?` + space + `([0-9]*\.?[0-9]+)` + space + `([a-zA-Z]*)`)
+func skipSpace(s string, at int) int {
+	for at < len(s) {
+		r, size := utf8.DecodeRuneInString(s[at:])
+		if !isDurationSpace(r) {
+			break
+		}
+		at += size
+	}
+	return at
+}
+
+func skipDigits(s string, at int) int {
+	for at < len(s) && s[at] >= '0' && s[at] <= '9' {
+		at++
+	}
+	return at
+}
+
+func isLetter(c byte) bool { return c|0x20 >= 'a' && c|0x20 <= 'z' }
+
+// durationPart reads one part from the start of s, as the regular expression
+// ^\s*(?:,|\b[aA][nN][dD]\b)?\s*([0-9]*\.?[0-9]+)\s*([a-zA-Z]*) with JavaScript's \s does,
+// and returns the two groups and the length of the match.
+func durationPart(s string) (amount, unit string, length int, ok bool) {
+	at := skipSpace(s, 0)
+	switch {
+	case at < len(s) && s[at] == ',':
+		at++
+	case len(s)-at >= 3 && s[at]|0x20 == 'a' && s[at+1]|0x20 == 'n' && s[at+2]|0x20 == 'd':
+		// "and" is a word of its own; anything else starting so is not a number either.
+		if end := at + 3; end == len(s) || !isWord(s[end]) {
+			at = end
+		}
+	}
+	at = skipSpace(s, at)
+	start := at
+	at = skipDigits(s, at)
+	if at < len(s) && s[at] == '.' {
+		if end := skipDigits(s, at+1); end > at+1 {
+			at = end
+		}
+	}
+	if at == start {
+		return "", "", 0, false
+	}
+	amount = s[start:at]
+	start = skipSpace(s, at)
+	for at = start; at < len(s) && isLetter(s[at]); at++ {
+	}
+	return amount, s[start:at], at, true
+}
 
 // durationSum adds parts digit by digit, so that the work stays linear in the text however
 // long its numbers are. Both slices hold column sums, carried once at the end; whole[0]
@@ -140,19 +199,21 @@ func ParseDuration(text string) (time.Duration, error) {
 	if source == "" {
 		return invalid()
 	}
-	var total durationSum
+	// The arrays hold the columns of all but very long numbers without allocating.
+	var whole, fraction [24]uint64
+	total := durationSum{whole[:0], fraction[:0]}
 	for position, parts := 0, 0; position < len(source); parts++ {
-		match := durationPart.FindStringSubmatch(source[position:])
-		if match == nil {
+		amount, unit, length, ok := durationPart(source[position:])
+		if !ok {
 			return invalid()
 		}
-		position += len(match[0])
-		size, ok := durationUnit(match[2])
+		position += length
+		size, ok := durationUnit(unit)
 		// A bare number means milliseconds only when it is the whole text.
-		if !ok || match[2] == "" && (parts > 0 || position < len(source)) {
+		if !ok || unit == "" && (parts > 0 || position < len(source)) {
 			return invalid()
 		}
-		total.add(match[1], uint64(size))
+		total.add(amount, uint64(size))
 	}
 	ms, ok := total.round()
 	if !ok {
