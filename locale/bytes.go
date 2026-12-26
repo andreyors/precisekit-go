@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -160,6 +159,17 @@ func ParseBytes(text string, base int) (int64, error) {
 	return n.Int64(), nil
 }
 
+// siFactors and iecFactors are the bytes in one of each unit, from B up to QB.
+var siFactors, iecFactors = unitFactors(1000), unitFactors(1024)
+
+func unitFactors(step int64) (factors [11]decimal.Decimal) {
+	for power := range factors {
+		// The largest is 34 digits, far inside the limits of a Decimal.
+		factors[power], _ = decimal.FromBig(new(big.Int).Exp(big.NewInt(step), big.NewInt(int64(power)), nil))
+	}
+	return factors
+}
+
 // ParseBytesBig is ParseBytes for any size up to "QB" or "YiB".
 func ParseBytesBig(text string, base int) (*big.Int, error) {
 	step, err := resolveBase(base)
@@ -177,7 +187,9 @@ func ParseBytesBig(text string, base int) (*big.Int, error) {
 	if unit = strings.ToLower(unit); unit != "" && unit != "b" {
 		prefix, ok := strings.CutSuffix(unit, "b")
 		prefix, iec := strings.CutSuffix(prefix, "i")
-		power = slices.Index(strings.Split("kmgtpezyrq", ""), prefix) + 1
+		if len(prefix) == 1 {
+			power = strings.IndexByte("kmgtpezyrq", prefix[0]) + 1
+		}
 		if !ok || power == 0 || iec && (prefix == "r" || prefix == "q") {
 			return invalid()
 		}
@@ -192,11 +204,11 @@ func ParseBytesBig(text string, base int) (*big.Int, error) {
 	if err != nil {
 		return nil, err
 	}
-	factor, err := decimal.FromBig(new(big.Int).Exp(big.NewInt(int64(step)), big.NewInt(int64(power)), nil))
-	if err != nil {
-		return nil, err
+	factors := &siFactors
+	if step == 1024 {
+		factors = &iecFactors
 	}
-	total, err := value.Mul(factor)
+	total, err := value.Mul(factors[power])
 	if err != nil {
 		return nil, err
 	}

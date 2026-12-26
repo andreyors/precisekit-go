@@ -155,12 +155,26 @@ func sampled(unix int64) int64 {
 // zoneName is the name a zone shows at an instant in a column of zoneStyles.
 func zoneName(z *data.ZoneData, zone string, unix int64, offset, style int) string {
 	long := style%2 == 1
-	name := strings.ToLower(zone)
 	// Intl knows one zero offset zone, however it is written.
-	if offset == 0 && (name[0] == '+' || name[0] == '-') {
-		name = "+00:00"
+	if offset == 0 && (zone[0] == '+' || zone[0] == '-') {
+		zone = "+00:00"
 	}
-	if i, ok := data.Zones[name]; ok && style < 4 {
+	// The table is keyed in lower case. Lowering into the array, which holds every name,
+	// does not allocate.
+	var buf [64]byte
+	lower := buf[:0]
+	for i := range len(zone) {
+		c := zone[i]
+		if c >= utf8.RuneSelf {
+			lower = append(buf[:0], strings.ToLower(zone)...)
+			break
+		}
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		lower = append(lower, c)
+	}
+	if i, ok := data.Zones[string(lower)]; ok && style < 4 {
 		periods := data.ZonePeriods[i]
 		unix = sampled(unix)
 		// The first period reaches back without bound.
