@@ -20,7 +20,8 @@ func TestExpiryAfterStop(t *testing.T) {
 			expire    func(int)
 			state     func() int
 		}{
-			"given a debounce timer, when it expires after a new call replaced it, then nothing runs": {d.Call, func() { d.Call(2) }, d.expire, func() int { return d.lazy.generation }},
+			// Stopping the timer first stands for it having fired: Call then cannot reuse it.
+			"given a debounce timer, when it expires after a new call replaced it, then nothing runs": {d.Call, func() { d.lazy.timer.Stop(); d.Call(2) }, d.expire, func() int { return d.lazy.generation }},
 			"given a throttle timer, when it expires after Cancel and a new call, then nothing runs":  {th.Call, func() { th.Cancel(); th.Call(2) }, th.expire, func() int { return th.lazy.generation }},
 		} {
 			tc.call(1)

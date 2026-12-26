@@ -53,7 +53,7 @@ func (c *Concurrency) release() {
 	for c.active < c.limit && len(c.queue) > 0 {
 		if !c.queue.rejected() {
 			c.active++
-			c.queue.pop().ready <- nil
+			c.queue.pop().leave(nil)
 		}
 	}
 }

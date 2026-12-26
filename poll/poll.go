@@ -46,13 +46,14 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 		start := jstimer.Now()
 		left = func() time.Duration { return options.Timeout - jstimer.Since(start) }
 	}
-	timedOut := fmt.Errorf("%w: polling timed out after %v", errs.ErrTimeout, options.Timeout)
+	// Made only when needed: formatting it costs more than an attempt.
+	timedOut := func() error { return fmt.Errorf("%w: polling timed out after %v", errs.ErrTimeout, options.Timeout) }
 	for attempt := 0; ; attempt++ {
 		if ctx.Err() != nil {
 			return zero, context.Cause(ctx)
 		}
 		if left != nil && left() <= 0 {
-			return zero, timedOut
+			return zero, timedOut()
 		}
 		value, done, err := call(ctx, left, attempt, fn, timedOut)
 		switch {
@@ -77,7 +78,7 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 						return zero, err
 					}
 				}
-				return zero, timedOut
+				return zero, timedOut()
 			}
 		}
 		if pause > 0 {
@@ -89,7 +90,7 @@ func Until[T any](ctx context.Context, options Options, fn func(ctx context.Cont
 }
 
 // call runs one attempt, giving up at the deadline.
-func call[T any](ctx context.Context, left func() time.Duration, attempt int, fn func(context.Context, int) (T, bool, error), timedOut error) (T, bool, error) {
+func call[T any](ctx context.Context, left func() time.Duration, attempt int, fn func(context.Context, int) (T, bool, error), timedOut func() error) (T, bool, error) {
 	if left == nil {
 		return fn(ctx, attempt)
 	}
@@ -112,7 +113,7 @@ func call[T any](ctx context.Context, left func() time.Duration, attempt int, fn
 	case r := <-results:
 		return r.value, r.done, r.err
 	case <-timer.C:
-		return zero, false, timedOut
+		return zero, false, timedOut()
 	case <-ctx.Done():
 		return zero, false, context.Cause(ctx)
 	}
