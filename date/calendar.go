@@ -29,8 +29,14 @@ func dayOf(year, month, day int) int {
 	return int(time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.UTC).Unix() / 86400)
 }
 
+var monthDays = [12]int{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+
+// daysInMonth takes a month from 1 through 12.
 func daysInMonth(year, month int) int {
-	return time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	if month == 2 && year%4 == 0 && (year%100 != 0 || year%400 == 0) {
+		return 29
+	}
+	return monthDays[month-1]
 }
 
 func weekdayOf(day int) time.Weekday { return time.Weekday(((day+4)%7 + 7) % 7) }
@@ -68,7 +74,22 @@ func formatDay(day int) (string, error) {
 	if day < minDay || day > maxDay {
 		return "", errCalendarRange
 	}
-	return time.Unix(int64(day)*86400, 0).UTC().Format(time.DateOnly), nil
+	return dateText(day), nil
+}
+
+// dateText writes a day from minDay through maxDay as YYYY-MM-DD.
+func dateText(day int) string {
+	year, month, dom := time.Unix(int64(day)*86400, 0).UTC().Date()
+	return isoDate(year, int(month), dom)
+}
+
+// isoDate writes a date of the years 0000 through 9999 as YYYY-MM-DD.
+func isoDate(year, month, day int) string {
+	b := [10]byte{
+		byte('0' + year/1000), byte('0' + year/100%10), byte('0' + year/10%10), byte('0' + year%10), '-',
+		byte('0' + month/10), byte('0' + month%10), '-', byte('0' + day/10), byte('0' + day%10),
+	}
+	return string(b[:])
 }
 
 func checkAmount(amount int) error {
@@ -174,7 +195,7 @@ func split(date string, amount int) (year, month, day int, err error) {
 }
 
 func clamped(year, month, day int) string {
-	return fmt.Sprintf("%04d-%02d-%02d", year, month, min(day, daysInMonth(year, month)))
+	return isoDate(year, month, min(day, daysInMonth(year, month)))
 }
 
 // rules is a checked Calendar.
@@ -201,6 +222,9 @@ func (c Calendar) rules() (rules, error) {
 	}
 	if r.workdays == 0 {
 		return rules{}, fmt.Errorf("date: calendar must contain a working weekday: %w", errs.ErrInvalidArgValue)
+	}
+	if len(c.Holidays) > 0 {
+		r.holidays = make([]int, 0, len(c.Holidays))
 	}
 	for _, h := range c.Holidays {
 		day, err := parseDate(h)
@@ -333,10 +357,17 @@ func (c Calendar) ListBusinessDays(start, end string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var days []string
+	if from > to {
+		return nil, nil
+	}
+	count := r.count(from, to+1)
+	if count == 0 {
+		return nil, nil
+	}
+	days := make([]string, 0, count)
 	for day := from; day <= to; day++ {
 		if r.business(day) {
-			days = append(days, time.Unix(int64(day)*86400, 0).UTC().Format(time.DateOnly))
+			days = append(days, dateText(day))
 		}
 	}
 	return days, nil
