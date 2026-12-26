@@ -247,9 +247,9 @@ func (f *numberFormat) amount(n number, sign string) (text, outer string) {
 	text = f.abbreviate(n, "")
 	if n.compact != nil {
 		category := f.plural(newOperands(n.value, 0))
-		_, signed := n.compact[sign+category]
+		_, signed := n.compact.Get(sign + category)
 		if !signed {
-			_, signed = n.compact[sign+"other"]
+			_, signed = n.compact.Get(sign + "other")
 		}
 		if before, _, _ := strings.Cut(text, n.text); signed && sign != "" || strings.IndexFunc(before, unicode.IsLetter) >= 0 {
 			return f.abbreviate(n, sign), ""
@@ -299,11 +299,11 @@ func (f *numberFormat) form(forms data.Forms, category string, one bool, sign st
 	}
 	for _, key := range keys[from:] {
 		if sign != "" {
-			if pattern, ok := forms[sign+key]; ok {
+			if pattern, ok := forms.Get(sign + key); ok {
 				return pattern
 			}
 		}
-		if pattern, ok := forms[key]; ok {
+		if pattern, ok := forms.Get(key); ok {
 			return f.signed(pattern, sign)
 		}
 	}
@@ -384,29 +384,29 @@ func (f *numberFormat) unit(n number, sign, unitDisplay, unit string) string {
 	// An abbreviated percentage has patterns of its own and keeps its denominator.
 	abbreviated := numerator == "percent" && f.Notation == "compact"
 	if !abbreviated {
-		if forms, ok := f.data.Units[display][unit]; ok {
+		if forms, ok := f.data.Units[display].Get(unit); ok {
 			return fill(forms)
 		}
-		if forms, ok := f.data.Compounds[display][unit]; ok {
+		if forms, ok := f.data.Compounds[display].Get(unit); ok {
 			return fill(forms)
 		}
 	}
-	forms := f.data.Units[display][numerator]
+	forms := f.data.Units[display].Of(numerator)
 	if abbreviated && unitDisplay != "long" && f.data.CompactPercent != nil {
 		forms = f.data.CompactPercent[display]
 	}
 	if !compound {
 		return fill(forms)
 	}
-	around := f.data.Per[display][denominator]
+	around := f.data.Per[display].Of(denominator)
 	return around[0] + fill(forms) + around[1]
 }
 
 // currencyName is the name of the currency after a number of the category.
 func (f *numberFormat) currencyName(code, category string, one, abbreviated bool) string {
-	currency := f.data.Currencies[code]
-	name := cmp.Or(currency.Plural[category], currency.Plural["other"], currency.Name, code)
-	if exact, ok := currency.Plural["=1"]; ok && one {
+	currency := f.data.Currencies.Of(code)
+	name := cmp.Or(currency.Plural.Of(category), currency.Plural.Of("other"), currency.Name, code)
+	if exact, ok := currency.Plural.Get("=1"); ok && one {
 		name = exact
 	}
 	if !abbreviated {
@@ -416,7 +416,7 @@ func (f *numberFormat) currencyName(code, category string, one, abbreviated bool
 }
 
 func (f *numberFormat) symbol(code, display string) string {
-	currency := f.data.Currencies[code]
+	currency := f.data.Currencies.Of(code)
 	switch display {
 	case "symbol":
 		return cmp.Or(currency.Symbol, code)
@@ -442,7 +442,7 @@ func lettered(symbol string, patterns data.Signed) bool {
 // stands, which may differ from the side in full amounts.
 func compactSides(rows []data.Compact) data.Signed {
 	for _, row := range rows {
-		if pattern := row.Forms["other"]; strings.Contains(pattern, data.CurrencyMark) {
+		if pattern := row.Forms.Of("other"); strings.Contains(pattern, data.CurrencyMark) {
 			return data.Signed{pattern}
 		}
 	}
@@ -459,7 +459,7 @@ func (f *numberFormat) sheet() int {
 }
 
 func (f *numberFormat) override(sign int) (data.Override, bool) {
-	override, ok := f.data.Overrides[f.Currency+" "+f.CurrencyDisplay+" "+[2]string{"standard", "accounting"}[sign]]
+	override, ok := f.data.Overrides.Get(f.Currency + " " + f.CurrencyDisplay + " " + [2]string{"standard", "accounting"}[sign])
 	return override, ok
 }
 
@@ -482,11 +482,11 @@ func (f *numberFormat) money(n number, sign string) string {
 		amount, sign := f.amount(n, sign)
 		// Intl leaves this part out only where a compact unit stands in for the digits.
 		if n.compact == nil {
-			amount = f.data.Currencies[f.Currency].Lead + amount
+			amount = f.data.Currencies.Of(f.Currency).Lead + amount
 		}
 		text := strings.Replace(f.form(f.data.CurrencyName, category, one, sign), data.NumberMark, amount, 1)
 		// Where compact amounts drop a part of the name, a plain space follows their suffix.
-		if n.compact != nil && f.data.Currencies[f.Currency].Trail != "" {
+		if n.compact != nil && f.data.Currencies.Of(f.Currency).Trail != "" {
 			text = strings.Replace(text, "\u00a0"+data.CurrencyMark, " "+data.CurrencyMark, 1)
 		}
 		return strings.Replace(text, data.CurrencyMark, f.currencyName(f.Currency, category, one, n.compact != nil), 1)

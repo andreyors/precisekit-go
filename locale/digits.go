@@ -276,7 +276,7 @@ func (f *numberFormat) symbols() data.Symbols {
 	case f.Style != "currency":
 	case f.CurrencyDisplay == "name":
 		own = f.data.Name
-		if currency := f.data.Currencies[f.Currency]; currency.Separators != nil && f.Notation != "compact" {
+		if currency := f.data.Currencies.Of(f.Currency); currency.Separators != nil && f.Notation != "compact" {
 			own = currency.Separators
 		}
 	default:
