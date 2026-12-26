@@ -56,6 +56,12 @@ func toString(value any) string {
 		return jsdata.Number(float64(v))
 	case *big.Int:
 		return v.String()
+	case int:
+		return strconv.Itoa(v)
+	case int64:
+		return strconv.FormatInt(v, 10)
+	case bool:
+		return strconv.FormatBool(v)
 	case []any:
 		return join(v, map[listID]bool{})
 	case map[string]any:
@@ -106,25 +112,60 @@ func runsAsFormula(text string) bool {
 	return false
 }
 
-func escape(value any, delimiter rune, protect bool) string {
+// cellText is the text of value as a cell holds it before quoting.
+func cellText(value any, protect bool) string {
 	var text string
 	switch v := value.(type) {
 	case nil:
 		return ""
 	case time.Time:
-		text, protect = jsdata.ISO(v), false
+		return jsdata.ISO(v)
 	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, *big.Int:
-		text, protect = toString(v), false
+		return toString(v)
 	default:
 		text = toString(v)
 	}
 	if protect && runsAsFormula(text) {
-		text = "'" + text
-	}
-	if strings.ContainsRune(text, delimiter) || strings.ContainsAny(text, "\"\n\r") {
-		return `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
+		return "'" + text
 	}
 	return text
+}
+
+// needsQuotes reports whether text must be written as a quoted field.
+func needsQuotes(text string, delimiter rune) bool {
+	return strings.ContainsRune(text, delimiter) || strings.IndexByte(text, '"') >= 0 ||
+		strings.IndexByte(text, '\n') >= 0 || strings.IndexByte(text, '\r') >= 0
+}
+
+// writeCell writes text as a cell.
+func writeCell(out *strings.Builder, text string, delimiter rune) {
+	if !needsQuotes(text, delimiter) {
+		out.WriteString(text)
+		return
+	}
+	out.WriteByte('"')
+	for {
+		i := strings.IndexByte(text, '"')
+		if i < 0 {
+			break
+		}
+		out.WriteString(text[:i+1])
+		out.WriteByte('"')
+		text = text[i+1:]
+	}
+	out.WriteString(text)
+	out.WriteByte('"')
+}
+
+func escape(value any, delimiter rune, protect bool) string {
+	text := cellText(value, protect)
+	if !needsQuotes(text, delimiter) {
+		return text
+	}
+	var out strings.Builder
+	out.Grow(len(text) + 2 + strings.Count(text, `"`))
+	writeCell(&out, text, delimiter)
+	return out.String()
 }
 
 // EscapeCell writes one value as a cell. nil is empty, numbers and booleans stay
@@ -143,11 +184,16 @@ func FormatRow(values []any, o Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	cells := make([]string, len(values))
+	var out strings.Builder
+	// A guess at a short cell and its delimiter.
+	out.Grow(12 * len(values))
 	for i, v := range values {
-		cells[i] = escape(v, delimiter, !o.Unprotected)
+		if i > 0 {
+			out.WriteRune(delimiter)
+		}
+		writeCell(&out, cellText(v, !o.Unprotected), delimiter)
 	}
-	return strings.Join(cells, string(delimiter)), nil
+	return out.String(), nil
 }
 
 // ParseOptions configures Parse. The zero value separates with ",", strips a byte order
@@ -197,6 +243,7 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 
 	rows := [][]string{}
 	var row []string
+	width := 0
 	quoted := false
 	commit := func() error {
 		empty := !quoted && len(row) == 1 && row[0] == ""
@@ -206,10 +253,17 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 			}
 			rows = append(rows, row)
 		}
+		// The next row is likely to be as wide as this one.
+		width = len(row)
 		row, quoted = nil, false
 		return nil
 	}
-	ends := func(r rune) bool { return r == delimiter || r == '\n' || r == '\r' || r == '"' }
+	add := func(field string) {
+		if row == nil && width > 0 {
+			row = make([]string, 0, width)
+		}
+		row = append(row, field)
+	}
 
 	// expectField is set after a delimiter: at the end of input it stands for one more cell.
 	expectField := false
@@ -220,14 +274,11 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			row = append(row, field)
+			add(field)
 			i += n
 		} else {
-			n := strings.IndexFunc(text[i:], ends)
-			if n < 0 {
-				n = len(text) - i
-			}
-			row = append(row, text[i:i+n])
+			n := fieldLen(text[i:], delimiter)
+			add(text[i : i+n])
 			i += n
 		}
 		expectField = false
@@ -254,7 +305,7 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 		i += size
 	}
 	if expectField {
-		row = append(row, "")
+		add("")
 		if err := commit(); err != nil {
 			return nil, err
 		}
@@ -262,8 +313,28 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 	return rows, nil
 }
 
+// fieldLen is the length of the unquoted field that starts s: up to the delimiter, a line
+// ending or a quote.
+func fieldLen(s string, delimiter rune) int {
+	if delimiter < utf8.RuneSelf {
+		// No byte of a longer character is below RuneSelf.
+		d := byte(delimiter)
+		for i := range len(s) {
+			if c := s[i]; c == d || c == '\n' || c == '\r' || c == '"' {
+				return i
+			}
+		}
+		return len(s)
+	}
+	n := strings.IndexFunc(s, func(r rune) bool { return r == delimiter || r == '\n' || r == '\r' || r == '"' })
+	if n < 0 {
+		return len(s)
+	}
+	return n
+}
+
 // quotedField reads the field that starts with the quote at s[0] and returns how many
-// bytes it took.
+// bytes it took. A field without doubled quotes is a part of s.
 func quotedField(s string) (string, int, error) {
 	var field strings.Builder
 	for i := 1; ; {
@@ -271,12 +342,17 @@ func quotedField(s string) (string, int, error) {
 		if n < 0 {
 			return "", 0, fmt.Errorf("%w: unterminated quoted CSV field %s", errs.ErrInvalidFormat, strconv.Quote(s[:min(len(s), 20)]))
 		}
-		field.WriteString(s[i : i+n])
+		part := s[i : i+n]
 		i += n + 1
 		if i >= len(s) || s[i] != '"' {
+			if field.Len() == 0 {
+				return part, i, nil
+			}
+			field.WriteString(part)
 			return field.String(), i, nil
 		}
-		field.WriteByte('"')
+		// The doubled quote gives one, taken with the part before it.
+		field.WriteString(s[i-n-1 : i])
 		i++
 	}
 }
@@ -305,13 +381,23 @@ func ParseRecords(input string, o ParseOptions) ([]map[string]string, error) {
 	if len(rows)-1 > maxCells/len(columns) {
 		return nil, fmt.Errorf("%w: %d rows of %d names exceed MaxCells (%d)", errs.ErrOutOfRange, len(rows)-1, len(columns), maxCells)
 	}
+	type column struct {
+		name string
+		at   int
+	}
+	named := make([]column, 0, len(columns))
+	for name, i := range columns {
+		named = append(named, column{name, i})
+	}
+	records = make([]map[string]string, 0, len(rows)-1)
 	for _, row := range rows[1:] {
-		record := make(map[string]string, len(columns))
-		for name, i := range columns {
-			record[name] = ""
-			if i < len(row) {
-				record[name] = row[i]
+		record := make(map[string]string, len(named))
+		for _, c := range named {
+			value := ""
+			if c.at < len(row) {
+				value = row[c.at]
 			}
+			record[c.name] = value
 		}
 		records = append(records, record)
 	}
