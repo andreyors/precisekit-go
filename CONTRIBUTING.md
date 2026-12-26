@@ -23,6 +23,26 @@ PRECISEKIT=/path/to/precisekit node scripts/record/<name>.mjs
 named and counted exclusion in the parity test, and a line in the package's page under
 [docs/api](docs/api/README.md).
 
+## Locale data
+
+`locale/gen` writes the data from the `Intl` of Node 26.15.1 (with full ICU):
+
+```sh
+cd locale/gen && node pack.mjs
+```
+
+It writes the built-in locales to `locale/internal/store/embedded`, every other one to
+`localedata` (a module of its own, so that the data is not part of the module that users
+download) and the index of file names and SHA-256 sums to `locale/internal/store/index.go`.
+Locales with identical data share a file. `node pack.mjs <dir> <tag>...` writes single files
+for tests, and `node tags.mjs` lists the tags.
+
+A released binary downloads `localedata` at the git tag `dataTag` of
+`locale/internal/store/source.go`. **Push that tag, on the commit that holds the data, before
+you release the module**: without it every download fails. A pushed tag never moves. When the
+data changes, give `dataTag` a new name; CI fails when the data differs from that of a pushed
+`dataTag`.
+
 ## Mutation testing
 
 `go run ./internal/tools/mutate ./money` tests one package. The tool runs on Unix only.

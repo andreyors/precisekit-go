@@ -75,7 +75,8 @@ a refused power with a 290,000-digit base 1.8 s, and the heaviest 64 KB `xn--` h
 - **Text**: `CountWords` returns an error for Thai, Lao, Khmer, Burmese, Chinese and
   Japanese; a panicking normalizer is not caught; invalid UTF-8 is handled, not defined by
   upstream.
-- **Locale**: only `en-US`, `vi-VN`, `th-TH`; `FormatInTimeZone` takes only `dateStyle` and
+- **Locale**: exact tags only, without `-u-` extensions; data beyond `en-US`, `de-DE` and `th-TH`
+  is downloaded on first use; `FormatInTimeZone` takes only `dateStyle` and
   `timeStyle`; no `localeMatcher` or `numberingSystem`; names come from the recorded ICU and
   CLDR; `FormatDate` prints a number or an error where upstream prints `NaN`; `ParseBytes`
   refuses a number above about 600,000 characters; one ICU carry bug is **not** ported;
@@ -113,8 +114,8 @@ then `numeric.Sum`).
   exact timing ties.
 - `date` was recorded in nine host zones only. Go reads the zone database of the operating
   system at run time; the zone name table comes from Go 1.27.5's tz 2026c.
-- Zone names are sampled every 15 days, and a few `longGeneric` names around clock changes
-  lack their suffix ([locale](locale.md)).
+- Zone names are sampled every 15 days, and a few old generic names around clock changes
+  lose or gain their suffix ([locale](locale.md)).
 - Word segmentation and URL parsing have no full proof of agreement with ICU and Node.
 - Some mutants survive every test; [the list](../../internal/tools/mutate/survivors.md) gives
   each with the reason, from reading the code, that no test can tell it from the original.

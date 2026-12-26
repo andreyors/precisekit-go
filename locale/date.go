@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
-	"github.com/andreyors/precisekit-go/locale/internal/data"
 	"github.com/andreyors/precisekit-go/timezone"
 )
 
@@ -258,7 +257,7 @@ func expandLong(token string) string {
 // FormatDate formats t with Unicode date tokens such as "yyyy-MM-dd HH:mm" or "EEEE, MMMM do".
 // Literal text goes in single quotes. The year is Gregorian in every locale.
 func FormatDate(t time.Time, pattern string, options DateOptions) (string, error) {
-	name, err := resolve(cmp.Or(options.Locale, "en-US"))
+	locale, err := localeData(cmp.Or(options.Locale, "en-US"))
 	if err != nil {
 		return "", err
 	}
@@ -266,9 +265,10 @@ func FormatDate(t time.Time, pattern string, options DateOptions) (string, error
 	if err != nil {
 		return "", err
 	}
+	words := names{&locale.Dates, locale.Tag == "en" || locale.Tag == "en-US"}
 	w := weeks{first: 0, contains: 1}
-	if name != "en-US" {
-		w = weeks{data.Weeks[name][0], data.Weeks[name][1]}
+	if !words.english {
+		w = weeks{words.data.Weeks[0], words.data.Weeks[1]}
 	}
 	if options.WeekStartsOn != nil {
 		w.first = int(*options.WeekStartsOn)
@@ -295,7 +295,7 @@ func FormatDate(t time.Time, pattern string, options DateOptions) (string, error
 		}
 	}
 
-	r := renderer{fields: f, weeks: w, names: names{name}}
+	r := renderer{fields: f, weeks: w, names: words}
 	var b strings.Builder
 	for _, piece := range pieces {
 		switch {
@@ -487,7 +487,7 @@ func (r renderer) period(letter byte, length int) string {
 	case length <= 2:
 		return r.names.dayPeriod(period, short)
 	case length == 3:
-		return strings.ToLower(r.names.dayPeriod(period, short))
+		return r.names.lowerDayPeriod(period)
 	case length == 5:
 		return r.names.dayPeriod(period, narrow)
 	}

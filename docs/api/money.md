@@ -96,7 +96,7 @@ The slowest accepted inputs measured: 0.27 s and 36 MB for `AmortizeLoan` (1200 
   override of `convert`.
 - Amounts are parsed by the caller, so when both the options and an amount are bad, the
   error seen first can differ from the original's.
-- `Format` takes one locale, one of `en-US`, `vi-VN`, `th-TH`; any other is an error and
+- `Format` takes one locale, a tag of `locale.Supported`; any other is an error and
   there is no locale list. An empty `Locale` means `en-US`, while the original throws for
   `""`.
 - An empty `CurrencyDisplay`, `CurrencySign` or `UseGrouping` means the default.

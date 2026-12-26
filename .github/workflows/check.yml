@@ -15,6 +15,16 @@ jobs:
           go-version-file: go.mod
           cache: false # no dependencies, so there is no go.sum to key on
       - run: scripts/check
+      - name: A pushed data tag holds the data of this commit
+        run: |
+          tag=$(sed -n 's/^const dataTag = "\(.*\)"$/\1/p' locale/internal/store/source.go)
+          test -n "$tag"
+          status=0
+          git ls-remote --exit-code origin "refs/tags/$tag" || status=$?
+          if [[ $status == 2 ]]; then exit 0; fi # not released yet
+          test "$status" == 0
+          git fetch --depth=1 origin "refs/tags/$tag"
+          git diff --exit-code --stat FETCH_HEAD HEAD -- 'localedata/*.json.gz'
       - run: go test ./... # int is 32 bits on 386, which this runner executes natively
         env:
           GOARCH: "386"

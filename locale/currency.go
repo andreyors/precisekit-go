@@ -1,6 +1,7 @@
 package locale
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -58,21 +59,13 @@ func currencyDigits(code string) int {
 	return 2
 }
 
-// The columns of data.CurrencyNames.
-const (
-	symbolColumn = iota
-	narrowColumn
-	singularColumn
-	pluralColumn
-	nameColumn
-)
-
-// currencyText returns one column of a currency's names, or the code itself.
-func currencyText(locale, code string, column int) string {
-	if text := data.CurrencyNames[locale][code][column]; text != "" {
-		return text
+// localeCurrencies formats by the currency data of a locale.
+func localeCurrencies(locale string) (*numberFormat, error) {
+	found, err := localeData(locale)
+	if err != nil {
+		return nil, err
 	}
-	return code
+	return &numberFormat{data: &found.Numbers}, nil
 }
 
 // CurrencySymbol returns the symbol of a currency in a locale. display is "symbol" (the
@@ -82,18 +75,20 @@ func CurrencySymbol(code, locale, display string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if locale, err = resolve(locale); err != nil {
+	f, err := localeCurrencies(locale)
+	if err != nil {
 		return "", err
 	}
 	switch display {
 	case "", "symbol":
-		return currencyText(locale, code, symbolColumn), nil
+		return f.symbol(code, "symbol"), nil
 	case "narrowSymbol":
-		return currencyText(locale, code, narrowColumn), nil
+		return f.symbol(code, "narrowSymbol"), nil
 	case "code":
 		return code, nil
 	case "name":
-		return currencyText(locale, code, pluralColumn), nil
+		// The name as it follows a two.
+		return f.currencyName(code, f.plural(operands{i: 2}), false, false), nil
 	}
 	return "", badOption("currencyDisplay", display)
 }
@@ -105,8 +100,9 @@ func CurrencyName(code, locale string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if locale, err = resolve(locale); err != nil {
+	f, err := localeCurrencies(locale)
+	if err != nil {
 		return "", err
 	}
-	return currencyText(locale, code, nameColumn), nil
+	return cmp.Or(f.data.Currencies[code].Name, code), nil
 }
