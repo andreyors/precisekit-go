@@ -86,7 +86,7 @@ func (r *Rate) schedule() {
 	for len(r.queue) > 0 && len(r.starts) < r.options.Limit {
 		if !r.queue.rejected() {
 			r.starts = append(r.starts, now)
-			r.queue.pop().ready <- nil
+			r.queue.pop().leave(nil)
 		}
 	}
 	if len(r.queue) == 0 {

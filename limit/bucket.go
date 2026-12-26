@@ -152,7 +152,7 @@ func (b *Bucket) schedule() {
 		if !b.take(b.queue[0].cost) {
 			break
 		}
-		b.queue.pop().ready <- nil
+		b.queue.pop().leave(nil)
 	}
 	if len(b.queue) == 0 {
 		return

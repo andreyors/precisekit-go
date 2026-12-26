@@ -13,16 +13,23 @@ import (
 // Unbounded as a MaxQueue lets any number of callers wait.
 const Unbounded = math.MaxInt
 
-// waiter is a caller in a queue. Exactly one value is sent on ready once it has left the
-// queue: nil to start, or why it must not.
+// waiter is a caller in a queue. Once it has left the queue, ready is signalled exactly
+// once, after err is set: nil to start, or why it must not.
 type waiter struct {
 	ctx   context.Context
 	cost  float64
-	ready chan error
+	err   error
+	ready chan struct{} // of no size, so the channel needs no buffer of its own
 }
 
 func newWaiter(ctx context.Context, cost float64) *waiter {
-	return &waiter{ctx: ctx, cost: cost, ready: make(chan error, 1)}
+	return &waiter{ctx: ctx, cost: cost, ready: make(chan struct{}, 1)}
+}
+
+// leave tells a waiter that is off the queue the outcome.
+func (w *waiter) leave(err error) {
+	w.err = err
+	w.ready <- struct{}{}
 }
 
 // queue holds the callers that wait. The owner's mutex guards it.
@@ -41,7 +48,7 @@ func (q *queue) rejected() bool {
 	if w.ctx.Err() == nil {
 		return false
 	}
-	q.pop().ready <- context.Cause(w.ctx)
+	q.pop().leave(context.Cause(w.ctx))
 	return true
 }
 
@@ -52,7 +59,7 @@ func (q *queue) clear(reason error) int {
 	}
 	count := len(*q)
 	for _, w := range *q {
-		w.ready <- reason
+		w.leave(reason)
 	}
 	*q = nil
 	return count
@@ -63,8 +70,8 @@ func (q *queue) clear(reason error) int {
 // with mu held.
 func await(mu *sync.Mutex, q *queue, w *waiter, removed func()) error {
 	select {
-	case err := <-w.ready:
-		return err
+	case <-w.ready:
+		return w.err
 	case <-w.ctx.Done():
 	}
 	mu.Lock()
@@ -75,5 +82,6 @@ func await(mu *sync.Mutex, q *queue, w *waiter, removed func()) error {
 		return context.Cause(w.ctx)
 	}
 	mu.Unlock()
-	return <-w.ready // it left the queue first; take what was decided there
+	<-w.ready // it left the queue first; take what was decided there
+	return w.err
 }
