@@ -3,7 +3,7 @@
 package whatwg
 
 import (
-	"slices"
+	"bytes"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -23,45 +23,65 @@ type URL struct {
 	hasHost bool
 }
 
-// defaultPorts lists the special schemes; file has no port.
-var defaultPorts = map[string]string{"ftp": "21", "file": "", "http": "80", "https": "443", "ws": "80", "wss": "443"}
+// defaultPort is the port of a special scheme that needs no mention; file has none.
+func defaultPort(scheme string) (port string, special bool) {
+	switch scheme {
+	case "ftp":
+		return "21", true
+	case "file":
+		return "", true
+	case "http", "ws":
+		return "80", true
+	case "https", "wss":
+		return "443", true
+	}
+	return "", false
+}
 
 func isSpecial(scheme string) bool {
-	_, ok := defaultPorts[scheme]
+	_, ok := defaultPort(scheme)
 	return ok
+}
+
+// parsed holds a URL together with what its optional components point to.
+type parsed struct {
+	URL
+	query, fragment string
 }
 
 // Parse reads an absolute URL. It reports false where `new URL(input)` throws.
 func Parse(input string) (*URL, bool) {
-	input = strings.TrimFunc(strings.ToValidUTF8(input, "\ufffd"), func(r rune) bool { return r <= ' ' })
-	input = strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(input)
+	input = trimControls(strings.ToValidUTF8(input, "\ufffd"))
+	input = removeTabsAndNewlines(input)
 	scheme, rest, ok := strings.Cut(input, ":")
 	if !ok || !validScheme(scheme) {
 		return nil, false
 	}
-	u := &URL{Scheme: strings.ToLower(scheme)}
+	p := &parsed{URL: URL{Scheme: strings.ToLower(scheme)}}
+	u := &p.URL
+	special := isSpecial(u.Scheme)
 	if before, fragment, ok := strings.Cut(rest, "#"); ok {
 		rest = before
-		encoded := encode(fragment, inFragmentSet)
-		u.Fragment = &encoded
+		p.fragment = encode(fragment, &fragmentSet)
+		u.Fragment = &p.fragment
 	}
 	if before, query, ok := strings.Cut(rest, "?"); ok {
 		rest = before
-		set := inQuerySet
-		if isSpecial(u.Scheme) {
-			set = inSpecialQuerySet
+		set := &querySet
+		if special {
+			set = &specialQuerySet
 		}
-		encoded := encode(query, set)
-		u.Query = &encoded
+		p.query = encode(query, set)
+		u.Query = &p.query
 	}
 	// "\" separates like "/" in special URLs.
-	if isSpecial(u.Scheme) {
+	if special && strings.IndexByte(rest, '\\') >= 0 {
 		rest = strings.ReplaceAll(rest, `\`, "/")
 	}
 	switch {
 	case u.Scheme == "file":
 		ok = u.parseFile(rest)
-	case isSpecial(u.Scheme):
+	case special:
 		ok = u.parseAuthority(strings.TrimLeft(rest, "/"))
 	case strings.HasPrefix(rest, "//"):
 		ok = u.parseAuthority(rest[2:])
@@ -70,13 +90,44 @@ func Parse(input string) (*URL, bool) {
 		ok = true
 	default:
 		// An opaque path. A space that precedes "?" or "#" is encoded, so that it survives.
-		u.Path = encode(rest, isControl)
+		u.Path = encode(rest, &controlSet)
 		if strings.HasSuffix(u.Path, " ") && (u.Query != nil || u.Fragment != nil) {
 			u.Path = u.Path[:len(u.Path)-1] + "%20"
 		}
 		ok = true
 	}
 	return u, ok
+}
+
+// trimControls removes C0 controls and spaces from both ends.
+func trimControls(s string) string {
+	for s != "" && s[0] <= ' ' {
+		s = s[1:]
+	}
+	for s != "" && s[len(s)-1] <= ' ' {
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
+func removeTabsAndNewlines(s string) string {
+	n := 0
+	for i := range len(s) {
+		if c := s[i]; c == '\t' || c == '\n' || c == '\r' {
+			n++
+		}
+	}
+	if n == 0 {
+		return s
+	}
+	var out strings.Builder
+	out.Grow(len(s) - n)
+	for i := range len(s) {
+		if c := s[i]; c != '\t' && c != '\n' && c != '\r' {
+			out.WriteByte(c)
+		}
+	}
+	return out.String()
 }
 
 func validScheme(s string) bool {
@@ -94,7 +145,7 @@ func (u *URL) parseAuthority(rest string) bool {
 	authority, path, hasPath := strings.Cut(rest, "/")
 	if at := strings.LastIndexByte(authority, '@'); at >= 0 {
 		username, password, _ := strings.Cut(authority[:at], ":")
-		u.Username, u.Password = encode(username, inUserinfoSet), encode(password, inUserinfoSet)
+		u.Username, u.Password = encode(username, &userinfoSet), encode(password, &userinfoSet)
 		authority = authority[at+1:]
 		if authority == "" {
 			return false
@@ -117,7 +168,12 @@ func (u *URL) parseAuthority(rest string) bool {
 		if err != nil {
 			return false
 		}
-		if value := strconv.FormatUint(n, 10); value != defaultPorts[u.Scheme] {
+		// A port without leading zeros is its own canonical form.
+		value := port
+		if port[0] == '0' {
+			value = strconv.FormatUint(n, 10)
+		}
+		if standard, _ := defaultPort(u.Scheme); value != standard {
 			u.Port = value
 		}
 	}
@@ -174,58 +230,127 @@ func (u *URL) parseFile(rest string) bool {
 	return ok
 }
 
+// dots returns 1 for a "." segment, 2 for a ".." segment, and 0 for any other; "%2e"
+// stands for a dot.
+func dots(part string) int {
+	n := 0
+	for part != "" && n < 3 {
+		switch {
+		case part[0] == '.':
+			part = part[1:]
+		case len(part) >= 3 && part[0] == '%' && part[1] == '2' && part[2]|0x20 == 'e':
+			part = part[3:]
+		default:
+			return 0
+		}
+		n++
+	}
+	if part != "" || n > 2 {
+		return 0
+	}
+	return n
+}
+
 // setPath normalises the segments after the leading "/", resolving dot segments.
 func (u *URL) setPath(path string) {
-	var segments []string
-	parts := strings.Split(path, "/")
-	for i, part := range parts {
-		last := i == len(parts)-1
-		switch strings.ReplaceAll(strings.ToLower(part), "%2e", ".") {
-		case "..":
+	file := u.Scheme == "file"
+	// out holds "/" and a segment, for each segment.
+	var stack [128]byte
+	out := stack[:0]
+	segments := 0
+	for rest, more := path, true; more; {
+		var part string
+		part, rest, more = strings.Cut(rest, "/")
+		switch dots(part) {
+		case 2:
 			// The drive letter of a file URL stays.
-			if n := len(segments); n > 0 && !(u.Scheme == "file" && n == 1 && isDrive(segments[0]) && segments[0][1] == ':') {
-				segments = segments[:n-1]
+			if segments > 0 && !(file && segments == 1 && isDrive(string(out[1:])) && out[2] == ':') {
+				out = out[:bytes.LastIndexByte(out, '/')]
+				segments--
 			}
-			if last {
-				segments = append(segments, "")
+			if !more {
+				out = append(out, '/')
+				segments++
 			}
-		case ".":
-			if last {
-				segments = append(segments, "")
+		case 1:
+			if !more {
+				out = append(out, '/')
+				segments++
 			}
 		default:
-			if u.Scheme == "file" && len(segments) == 0 && isDrive(part) {
-				part = part[:1] + ":"
+			out = append(out, '/')
+			if file && segments == 0 && isDrive(part) {
+				out = append(out, part[0], ':')
+			} else {
+				out = appendEncoded(out, part, &pathSet)
 			}
-			segments = append(segments, encode(part, inPathSet))
+			segments++
 		}
 	}
 	// The last part always leaves a segment.
-	u.Path = "/" + strings.Join(segments, "/")
+	if len(out) == len(path)+1 && string(out[1:]) == path {
+		u.Path = "/" + path
+		return
+	}
+	u.Path = string(out)
 }
 
-// The percent-encode sets of the URL Standard.
-func inFragmentSet(r rune) bool     { return isControl(r) || strings.ContainsRune(" \"<>`", r) }
-func inQuerySet(r rune) bool        { return isControl(r) || strings.ContainsRune(" \"#<>", r) }
-func inSpecialQuerySet(r rune) bool { return inQuerySet(r) || r == '\'' }
-func inPathSet(r rune) bool         { return inQuerySet(r) || strings.ContainsRune("?^`{}", r) }
-func inUserinfoSet(r rune) bool     { return inPathSet(r) || strings.ContainsRune("/:;=@[\\]|", r) }
+// encodeSet is a percent-encode set of the URL Standard: a bit for every ASCII byte in it.
+// Every byte past ASCII is in all of them.
+type encodeSet [2]uint64
 
-// encode percent-encodes the UTF-8 bytes of the code points in set.
-func encode(s string, set func(rune) bool) string {
-	if !strings.ContainsFunc(s, set) {
+func newEncodeSet(base encodeSet, more string) encodeSet {
+	for i := range len(more) {
+		base[more[i]>>6] |= 1 << (more[i] & 63)
+	}
+	return base
+}
+
+func (s *encodeSet) has(c byte) bool { return c >= utf8.RuneSelf || s[c>>6]&(1<<(c&63)) != 0 }
+
+var (
+	controlSet      = encodeSet{1<<32 - 1, 1 << 63} // C0 controls and U+007F
+	fragmentSet     = newEncodeSet(controlSet, " \"<>`")
+	querySet        = newEncodeSet(controlSet, " \"#<>")
+	specialQuerySet = newEncodeSet(querySet, "'")
+	pathSet         = newEncodeSet(querySet, "?^`{}")
+	userinfoSet     = newEncodeSet(pathSet, "/:;=@[\\]|")
+)
+
+const upperHex = "0123456789ABCDEF"
+
+// appendEncoded appends s, valid UTF-8, with the bytes of set percent-encoded.
+func appendEncoded(out []byte, s string, set *encodeSet) []byte {
+	for i := range len(s) {
+		if c := s[i]; set.has(c) {
+			out = append(out, '%', upperHex[c>>4], upperHex[c&15])
+		} else {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// encode percent-encodes the bytes of s, valid UTF-8, that are in set.
+func encode(s string, set *encodeSet) string {
+	n := 0
+	for i := range len(s) {
+		if set.has(s[i]) {
+			n++
+		}
+	}
+	if n == 0 {
 		return s
 	}
-	const hex = "0123456789ABCDEF"
 	var out strings.Builder
-	var buf [utf8.UTFMax]byte
-	for _, r := range s {
-		if !set(r) {
-			out.WriteRune(r)
-			continue
-		}
-		for _, b := range buf[:utf8.EncodeRune(buf[:], r)] {
-			out.Write([]byte{'%', hex[b>>4], hex[b&15]})
+	out.Grow(len(s) + 2*n)
+	for i := range len(s) {
+		if c := s[i]; set.has(c) {
+			out.WriteByte('%')
+			out.WriteByte(upperHex[c>>4])
+			out.WriteByte(upperHex[c&15])
+		} else {
+			out.WriteByte(c)
 		}
 	}
 	return out.String()
@@ -234,30 +359,43 @@ func encode(s string, set func(rune) bool) string {
 // Href returns the serialised URL.
 func (u *URL) Href() string {
 	var b strings.Builder
-	b.WriteString(u.Scheme + ":")
+	size := len(u.Scheme) + len(u.Username) + len(u.Password) + len(u.Host) + len(u.Port) + len(u.Path) + len("://:@:?#")
+	if u.Query != nil {
+		size += len(*u.Query)
+	}
+	if u.Fragment != nil {
+		size += len(*u.Fragment)
+	}
+	b.Grow(size)
+	b.WriteString(u.Scheme)
+	b.WriteByte(':')
 	switch {
 	case u.hasHost:
 		b.WriteString("//")
 		if u.Username != "" || u.Password != "" {
 			b.WriteString(u.Username)
 			if u.Password != "" {
-				b.WriteString(":" + u.Password)
+				b.WriteByte(':')
+				b.WriteString(u.Password)
 			}
-			b.WriteString("@")
+			b.WriteByte('@')
 		}
 		b.WriteString(u.Host)
 		if u.Port != "" {
-			b.WriteString(":" + u.Port)
+			b.WriteByte(':')
+			b.WriteString(u.Port)
 		}
 	case strings.HasPrefix(u.Path, "//"):
 		b.WriteString("/.")
 	}
 	b.WriteString(u.Path)
 	if u.Query != nil {
-		b.WriteString("?" + *u.Query)
+		b.WriteByte('?')
+		b.WriteString(*u.Query)
 	}
 	if u.Fragment != nil {
-		b.WriteString("#" + *u.Fragment)
+		b.WriteByte('#')
+		b.WriteString(*u.Fragment)
 	}
 	return b.String()
 }
@@ -265,7 +403,7 @@ func (u *URL) Href() string {
 // Origin returns the serialised origin, "null" for an opaque one.
 func (u *URL) Origin() string {
 	if u.Scheme == "blob" {
-		if inner, ok := Parse(u.Path); ok && slices.Contains([]string{"http", "https"}, inner.Scheme) {
+		if inner, ok := Parse(u.Path); ok && (inner.Scheme == "http" || inner.Scheme == "https") {
 			return inner.Origin()
 		}
 		return "null"
@@ -273,9 +411,8 @@ func (u *URL) Origin() string {
 	if !isSpecial(u.Scheme) || u.Scheme == "file" {
 		return "null"
 	}
-	origin := u.Scheme + "://" + u.Host
 	if u.Port != "" {
-		origin += ":" + u.Port
+		return u.Scheme + "://" + u.Host + ":" + u.Port
 	}
-	return origin
+	return u.Scheme + "://" + u.Host
 }

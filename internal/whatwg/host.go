@@ -3,6 +3,7 @@ package whatwg
 import (
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // forbiddenHost are the forbidden host code points; a domain also forbids C0 controls,
@@ -20,13 +21,15 @@ func parseHost(input string, opaque bool) (string, bool) {
 			return "", false
 		}
 		address, ok := parseIPv6(inner)
-		return "[" + formatIPv6(address) + "]", ok
+		return formatIPv6(address), ok
 	}
 	if opaque {
-		if strings.ContainsAny(input, forbiddenHost) {
-			return "", false
+		for i := range len(input) {
+			if forbiddenOpaque.has(input[i]) && input[i] < utf8.RuneSelf {
+				return "", false
+			}
 		}
-		return encode(input, isControl), true
+		return encode(input, &controlSet), true
 	}
 	domain := percentDecode(input)
 	// Node, unlike the URL Standard, takes a domain that is already ASCII as it is: its
@@ -38,8 +41,14 @@ func parseHost(input string, opaque bool) (string, bool) {
 		}
 		ascii, ok = toASCII(strings.ToValidUTF8(domain, "\ufffd"))
 	}
-	if !ok || ascii == "" || strings.ContainsAny(ascii, forbiddenHost+"%") || strings.ContainsFunc(ascii, isControl) {
+	if !ok || ascii == "" {
 		return "", false
+	}
+	// The set holds every byte past ASCII as well, which stands for the controls past it.
+	for i := range len(ascii) {
+		if forbiddenDomain.has(ascii[i]) {
+			return "", false
+		}
 	}
 	if !endsInNumber(ascii) {
 		return ascii, true
@@ -47,10 +56,17 @@ func parseHost(input string, opaque bool) (string, bool) {
 	return parseIPv4(ascii)
 }
 
-func isControl(r rune) bool { return r < 0x20 || r >= 0x7f }
+var (
+	forbiddenOpaque = newEncodeSet(encodeSet{}, forbiddenHost)
+	forbiddenDomain = newEncodeSet(controlSet, forbiddenHost+"%")
+)
 
 func percentDecode(s string) string {
+	if strings.IndexByte(s, '%') < 0 {
+		return s
+	}
 	var out strings.Builder
+	out.Grow(len(s))
 	for i := 0; i < len(s); i++ {
 		if s[i] == '%' && i+2 < len(s) {
 			if b, err := strconv.ParseUint(s[i+1:i+3], 16, 8); err == nil {
@@ -67,8 +83,8 @@ func percentDecode(s string) string {
 // endsInNumber reports whether the last label, not counting one trailing dot, is a
 // decimal or hexadecimal number.
 func endsInNumber(domain string) bool {
-	labels := strings.Split(strings.TrimSuffix(domain, "."), ".")
-	last := labels[len(labels)-1]
+	domain = strings.TrimSuffix(domain, ".")
+	last := domain[strings.LastIndexByte(domain, '.')+1:]
 	if last != "" && strings.Trim(last, "0123456789") == "" {
 		return true
 	}
@@ -100,29 +116,39 @@ func ipv4Number(s string) (uint64, bool) {
 }
 
 func parseIPv4(domain string) (string, bool) {
-	labels := strings.Split(strings.TrimSuffix(domain, "."), ".")
-	if len(labels) > 4 {
+	rest := strings.TrimSuffix(domain, ".")
+	count := strings.Count(rest, ".") + 1
+	if count > 4 {
 		return "", false
 	}
 	var address uint64
-	for i, label := range labels {
+	for i := range count {
+		var label string
+		label, rest, _ = strings.Cut(rest, ".")
 		n, ok := ipv4Number(label)
 		switch {
 		case !ok:
 			return "", false
-		case i < len(labels)-1:
+		case i < count-1:
 			if n > 255 {
 				return "", false
 			}
 			address |= n << (24 - 8*i)
-		case n >= 1<<(8*(5-len(labels))):
+		case n >= 1<<(8*(5-count)):
 			return "", false
 		default:
 			address |= n
 		}
 	}
-	return strconv.Itoa(int(address>>24)) + "." + strconv.Itoa(int(address>>16&255)) + "." +
-		strconv.Itoa(int(address>>8&255)) + "." + strconv.Itoa(int(address&255)), true
+	var buf [len("255.255.255.255")]byte
+	out := strconv.AppendUint(buf[:0], address>>24, 10)
+	for shift := 16; shift >= 0; shift -= 8 {
+		out = strconv.AppendUint(append(out, '.'), address>>shift&255, 10)
+	}
+	if string(out) == domain {
+		return domain, true
+	}
+	return string(out), true
 }
 
 // parseIPv6 reads the text between the brackets. net/netip differs: it accepts zones.
@@ -131,61 +157,77 @@ func parseIPv6(s string) (address [8]uint16, ok bool) {
 	if strings.Contains(tail, "::") {
 		return address, false
 	}
-	front, ok := ipv6Pieces(head, !compressed)
+	var front, back [8]uint16
+	n, ok := ipv6Pieces(&front, head, !compressed)
 	if !ok {
 		return address, false
 	}
-	back, ok := ipv6Pieces(tail, true)
+	m, ok := ipv6Pieces(&back, tail, true)
 	if !ok {
 		return address, false
 	}
-	n := len(front) + len(back)
-	if !compressed && n != 8 || compressed && n > 7 {
+	if !compressed && n+m != 8 || compressed && n+m > 7 {
 		return address, false
 	}
-	copy(address[:], front)
-	copy(address[8-len(back):], back)
+	copy(address[:], front[:n])
+	copy(address[8-m:], back[:m])
 	return address, true
 }
 
-// ipv6Pieces reads colon-separated pieces; an IPv4 address may end the whole address.
-func ipv6Pieces(s string, atEnd bool) (pieces []uint16, ok bool) {
+// ipv6Pieces reads colon-separated pieces into pieces and returns how many there are; an
+// IPv4 address may end the whole address. More than eight pieces fail.
+func ipv6Pieces(pieces *[8]uint16, s string, atEnd bool) (count int, ok bool) {
 	if s == "" {
-		return nil, true
+		return 0, true
 	}
-	parts := strings.Split(s, ":")
-	for i, part := range parts {
-		if atEnd && i == len(parts)-1 && strings.Contains(part, ".") {
-			return appendDotted(pieces, part)
+	for more := true; more; {
+		var part string
+		part, s, more = strings.Cut(s, ":")
+		if atEnd && !more && strings.Contains(part, ".") {
+			high, low, ok := dotted(part)
+			if !ok || count > 6 {
+				return 0, false
+			}
+			pieces[count], pieces[count+1] = high, low
+			return count + 2, true
+		}
+		if len(part) > 4 || count == 8 {
+			return 0, false
 		}
 		n, err := strconv.ParseUint(part, 16, 16)
-		if err != nil || len(part) > 4 {
-			return nil, false
+		if err != nil {
+			return 0, false
 		}
-		pieces = append(pieces, uint16(n))
+		pieces[count] = uint16(n)
+		count++
 	}
-	return pieces, true
+	return count, true
 }
 
-// appendDotted adds the two pieces of a dotted IPv4 ending: four decimal numbers without
+// dotted reads the two pieces of a dotted IPv4 ending: four decimal numbers without
 // leading zeros.
-func appendDotted(pieces []uint16, s string) ([]uint16, bool) {
-	numbers := strings.Split(s, ".")
-	if len(numbers) != 4 {
-		return nil, false
+func dotted(s string) (high, low uint16, ok bool) {
+	if strings.Count(s, ".") != 3 {
+		return 0, 0, false
 	}
 	var address uint32
-	for _, number := range numbers {
+	for range 4 {
+		var number string
+		number, s, _ = strings.Cut(s, ".")
+		if len(number) > 1 && number[0] == '0' {
+			return 0, 0, false
+		}
 		n, err := strconv.ParseUint(number, 10, 8)
-		if err != nil || len(number) > 1 && number[0] == '0' {
-			return nil, false
+		if err != nil {
+			return 0, 0, false
 		}
 		address = address<<8 | uint32(n)
 	}
-	return append(pieces, uint16(address>>16), uint16(address)), true
+	return uint16(address >> 16), uint16(address), true
 }
 
-// formatIPv6 shortens the first longest run of two or more zero pieces to "::".
+// formatIPv6 writes the address in brackets and shortens the first longest run of two or
+// more zero pieces to "::".
 func formatIPv6(address [8]uint16) string {
 	start, length := -1, 1
 	for i := 0; i < 8; i++ {
@@ -197,15 +239,18 @@ func formatIPv6(address [8]uint16) string {
 			start, length = i, n
 		}
 	}
-	pieces := func(part []uint16) string {
-		text := make([]string, len(part))
-		for i, piece := range part {
-			text[i] = strconv.FormatUint(uint64(piece), 16)
+	var buf [41]byte
+	out := append(buf[:0], '[')
+	for i := 0; i < 8; i++ {
+		if i == start {
+			out = append(out, ':', ':')
+			i += length - 1
+			continue
 		}
-		return strings.Join(text, ":")
+		if i > 0 && i != start+length {
+			out = append(out, ':')
+		}
+		out = strconv.AppendUint(out, uint64(address[i]), 16)
 	}
-	if start < 0 {
-		return pieces(address[:])
-	}
-	return pieces(address[:start]) + "::" + pieces(address[start+length:])
+	return string(append(out, ']'))
 }
