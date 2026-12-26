@@ -23,13 +23,13 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 			return
 		}
 		type message struct {
-			item T
-			err  error
-			done bool // the source has ended
+			batch []T
+			err   error
+			done  bool // the source has ended
 		}
 		inner, cancel := context.WithCancel(ctx)
 		messages := make(chan message)
-		more := make(chan struct{}, 1) // the consumer is ready for the next item
+		more := make(chan struct{}, 1) // the consumer is ready for the next batch
 		returned := make(chan struct{})
 		send := func(m message) bool {
 			select {
@@ -39,18 +39,33 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 				return false
 			}
 		}
+		// read collects the batches itself: waking the consumer for every item would cost far
+		// more than the item.
 		read := func() {
+			var batch []T
 			for item, err := range source {
-				if !send(message{item: item, err: err}) || err != nil {
+				if err != nil {
+					send(message{err: err})
 					return
 				}
+				if ctx.Err() != nil {
+					return
+				}
+				batch = append(batch, item)
+				if len(batch) < size {
+					continue
+				}
+				if !send(message{batch: batch}) {
+					return
+				}
+				batch = nil
 				select {
 				case <-more:
 				case <-inner.Done():
 					return
 				}
 			}
-			send(message{done: true})
+			send(message{batch: batch, done: true})
 		}
 		go func() {
 			defer close(returned)
@@ -73,7 +88,6 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 			}
 		}()
 
-		var batch []T
 		for {
 			var m message
 			select {
@@ -88,21 +102,17 @@ func Batch[T any](ctx context.Context, source iter.Seq2[T, error], size int) (it
 				yield(nil, m.err)
 				return
 			case m.done:
-				if len(batch) > 0 {
-					yield(batch, nil)
+				if len(m.batch) > 0 {
+					yield(m.batch, nil)
 				}
 				return
 			}
-			batch = append(batch, m.item)
-			if len(batch) == size {
-				if !yield(batch, nil) {
-					return
-				}
-				batch = nil
-				if ctx.Err() != nil {
-					yield(nil, context.Cause(ctx))
-					return
-				}
+			if !yield(m.batch, nil) {
+				return
+			}
+			if ctx.Err() != nil {
+				yield(nil, context.Cause(ctx))
+				return
 			}
 			more <- struct{}{}
 		}
