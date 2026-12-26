@@ -34,6 +34,9 @@ func TestZeroMinorUnits(t *testing.T) {
 	t.Run("given an amount that rounds to zero, when converted to minor units, then the zero has empty storage", func(t *testing.T) {
 		check(t, new(big.Int).SetBits([]big.Word{}), "0.001", "-0.001", "0.0000001", "0.00999999")
 	})
+	t.Run("given an amount of twenty decimals or more that rounds to zero, when converted to minor units, then the zero is new(big.Int)", func(t *testing.T) {
+		check(t, new(big.Int), "0.00100000000000000001", "-0.00100000000000000001", "0.001000000000000000001")
+	})
 	t.Run("given an amount of zero, when converted to minor units, then the zero is new(big.Int)", func(t *testing.T) {
 		check(t, new(big.Int), "0", "-0", "0.000", "0e5")
 	})
