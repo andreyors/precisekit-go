@@ -7,9 +7,11 @@
 package decimal
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
-	"strings"
+	"math/bits"
+	"strconv"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -58,16 +60,14 @@ func tooLarge() error {
 	return fmt.Errorf("%w: result exceeds the supported magnitude of about 1e%d", errs.ErrOverflow, MaxExponent)
 }
 
-// pow10 returns 10^n for n >= 0.
-func pow10(n int) *big.Int {
-	return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil)
-}
-
 // digitCount returns the number of decimal digits of n >= 0; zero has one.
 func digitCount(n *big.Int) int {
 	if n.IsUint64() {
-		count := 1
-		for u := n.Uint64(); u >= 10; u /= 10 {
+		// Setting the low bit keeps the count, and gives zero its one digit.
+		u := n.Uint64() | 1
+		// 1233/4096 is just above log10(2), so this is the count or one short of it.
+		count := bits.Len64(u) * 1233 >> 12
+		if count < len(uintPow10) && u >= uintPow10[count] {
 			count++
 		}
 		return count
@@ -102,7 +102,7 @@ func settle(neg bool, coef *big.Int, exp int) (Decimal, error) {
 // New returns coefficient * 10^exponent.
 func New(coefficient *big.Int, exponent int) (Decimal, error) {
 	exponent = clampExponent(exponent, coefficient.BitLen())
-	return settle(coefficient.Sign() < 0, new(big.Int).Abs(coefficient), exponent)
+	return settle(coefficient.Sign() < 0, newAbs(coefficient), exponent)
 }
 
 // clampExponent keeps the exponent given to New, whose coefficient has bits bits, from
@@ -116,8 +116,11 @@ func clampExponent(exponent, bits int) int {
 
 // FromInt returns n.
 func FromInt(n int64) Decimal {
-	coef := big.NewInt(n)
-	return Decimal{coef: coef.Abs(coef), neg: n < 0}
+	u := uint64(n)
+	if n < 0 {
+		u = -u
+	}
+	return Decimal{coef: newUint(u), neg: n < 0}
 }
 
 // FromBig returns n, or errs.ErrOverflow when its magnitude reaches 2^MaxBigBits.
@@ -125,15 +128,22 @@ func FromBig(n *big.Int) (Decimal, error) {
 	if n.BitLen() > MaxBigBits {
 		return Decimal{}, fmt.Errorf("%w: integer of %d bits", errs.ErrOverflow, n.BitLen())
 	}
-	return Decimal{coef: new(big.Int).Abs(n), neg: n.Sign() < 0}, nil
+	return Decimal{coef: newAbs(n), neg: n.Sign() < 0}, nil
 }
 
-// trimmed returns the digits of the magnitude without trailing zeros and the exponent that
-// goes with them. d must not be zero.
-func (d Decimal) trimmed() (string, int) {
-	digits := d.coef.String()
-	short := strings.TrimRight(digits, "0")
-	return short, d.exp + len(digits) - len(short)
+// trimmed appends to buf the digits of the magnitude without trailing zeros, and returns
+// them with the exponent that goes with them. d must not be zero.
+func (d Decimal) trimmed(buf []byte) ([]byte, int) {
+	if u, ok := d.small(); ok {
+		buf = strconv.AppendUint(buf, u, 10)
+	} else {
+		buf = d.coef.Append(buf, 10)
+	}
+	short := len(buf)
+	for buf[short-1] == '0' {
+		short--
+	}
+	return buf[:short], d.exp + len(buf) - short
 }
 
 // Sign returns -1, 0 or +1. A negative zero is 0.
@@ -164,10 +174,17 @@ func (d Decimal) Exponent() int {
 
 // DecimalPlaces returns the number of digits after the point, ignoring trailing zeros.
 func (d Decimal) DecimalPlaces() int {
-	if d.IsZero() || d.exp >= 0 {
+	switch {
+	case d.IsZero() || d.exp >= 0:
 		return 0
+	case d.coef.Bit(0) == 1: // an odd coefficient ends in no zero
+		return -d.exp
 	}
-	_, exp := d.trimmed()
+	if u, ok := d.small(); ok {
+		return max(0, -d.exp-trailingZeros(u))
+	}
+	var buf [48]byte
+	_, exp := d.trimmed(buf[:0])
 	return max(0, -exp)
 }
 
@@ -211,11 +228,17 @@ func (d Decimal) Cmp(o Decimal) int {
 	if sign == 0 {
 		return 0
 	}
+	if d.exp == o.exp {
+		return sign * d.coef.Cmp(o.coef)
+	}
 	if a, b := d.Exponent(), o.Exponent(); a != b {
 		if a < b {
 			return -sign
 		}
 		return sign
+	}
+	if x, y, _, ok := alignSmall(d, o); ok {
+		return sign * cmp.Compare(x, y)
 	}
 	x, y, _ := align(d, o)
 	return sign * x.Cmp(y)

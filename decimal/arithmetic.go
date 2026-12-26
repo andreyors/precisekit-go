@@ -1,8 +1,10 @@
 package decimal
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
+	"math/bits"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -67,23 +69,29 @@ func (d Decimal) Add(o Decimal) (Decimal, error) {
 	case d.IsZero():
 		return o, nil
 	}
-	x, y, exp := align(d, o)
-	sum := signed(x, d.neg)
-	sum.Add(sum, signed(y, o.neg))
-	if sum.Sign() == 0 {
+	if x, y, exp, ok := alignSmall(d, o); ok {
+		switch {
+		case d.neg == o.neg:
+			sum, carry := bits.Add64(x, y, 0)
+			return settle(d.neg, newUint128(carry, sum), exp)
+		case x > y:
+			return settle(d.neg, newUint(x-y), exp)
+		case x < y:
+			return settle(o.neg, newUint(y-x), exp)
+		}
 		return Decimal{}, nil
 	}
-	neg := sum.Sign() < 0
-	return settle(neg, sum.Abs(sum), exp)
-}
-
-// signed returns a new integer with the given magnitude and sign.
-func signed(magnitude *big.Int, neg bool) *big.Int {
-	n := new(big.Int).Set(magnitude)
-	if neg {
-		n.Neg(n)
+	x, y, exp := align(d, o)
+	if d.neg == o.neg {
+		return settle(d.neg, new(big.Int).Add(x, y), exp)
 	}
-	return n
+	switch x.CmpAbs(y) {
+	case 1:
+		return settle(d.neg, new(big.Int).Sub(x, y), exp)
+	case -1:
+		return settle(o.neg, new(big.Int).Sub(y, x), exp)
+	}
+	return Decimal{}, nil
 }
 
 // Sub returns d - o.
@@ -91,6 +99,12 @@ func (d Decimal) Sub(o Decimal) (Decimal, error) { return d.Add(o.Neg()) }
 
 // Mul returns d * o.
 func (d Decimal) Mul(o Decimal) (Decimal, error) {
+	if x, ok := d.small(); ok {
+		if y, ok := o.small(); ok {
+			hi, lo := bits.Mul64(x, y)
+			return settle(d.neg != o.neg, newUint128(hi, lo), d.exp+o.exp)
+		}
+	}
 	return settle(d.neg != o.neg, new(big.Int).Mul(d.magnitude(), o.magnitude()), d.exp+o.exp)
 }
 
@@ -101,6 +115,9 @@ func (d Decimal) Rem(o Decimal) (Decimal, error) {
 	}
 	if d.IsZero() {
 		return d, nil
+	}
+	if x, y, exp, ok := alignSmall(d, o); ok {
+		return settle(d.neg, newUint(x%y), exp)
 	}
 	x, y, exp := align(d, o)
 	return settle(d.neg, new(big.Int).Rem(x, y), exp)
@@ -129,6 +146,25 @@ func (d Decimal) dropPlaces(places int, mode RoundingMode) (Decimal, bool) {
 	if d.IsZero() || drop <= 0 {
 		return d, false
 	}
+	if u, ok := d.small(); ok {
+		// A longer drop than a uint64 has digits leaves less than half a unit.
+		var kept uint64
+		half, exact := -1, false
+		if drop < len(uintPow10) {
+			unit := uintPow10[drop]
+			rest := u % unit
+			kept, exact = u/unit, rest == 0
+			half = cmp.Compare(rest, unit-rest)
+		}
+		if !exact && mode.roundsAway(d.neg, half, kept&1 == 1) {
+			kept++
+		}
+		r := Decimal{exp: d.exp + drop, neg: d.neg}
+		if kept != 0 {
+			r.coef = newUint(kept)
+		}
+		return r, true
+	}
 	kept := new(big.Int)
 	half, exact := -1, false
 	// A longer drop leaves less than a tenth of a unit: below half, and not worth a power of ten.
@@ -140,7 +176,7 @@ func (d Decimal) dropPlaces(places int, mode RoundingMode) (Decimal, bool) {
 		half = rest.Lsh(rest, 1).Cmp(unit)
 	}
 	if !exact && mode.roundsAway(d.neg, half, kept.Bit(0) == 1) {
-		kept.Add(kept, big.NewInt(1))
+		kept.Add(kept, pow10(0))
 	}
 	return Decimal{coef: kept, exp: d.exp + drop, neg: d.neg}, true
 }

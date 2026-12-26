@@ -272,8 +272,9 @@ func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode de
 	payment, err := monthlyPayment(units, digits, rate, months, mode)
 	num, den := fraction(rate)
 	den.Mul(den, big.NewInt(12))
+	owed := new(big.Int) // rounded does not keep it
 	return payment, func(balance *big.Int) (*big.Int, error) {
-		return rounded(new(big.Int).Mul(balance, num), den, &mode)
+		return rounded(owed.Mul(balance, num), den, &mode)
 	}, err
 }
 
@@ -374,6 +375,8 @@ func schedule(units, payment *big.Int, digits, months int, interestOn func(*big.
 	balance := new(big.Int).Set(units)
 	totalPayment, totalInterest := new(big.Int), new(big.Int)
 	rows := make([]Installment, months)
+	// fromUnits copies, so one integer of each serves every month.
+	paid, total := new(big.Int), new(big.Int)
 	for i := range rows {
 		interest, err := interestOn(balance)
 		if err != nil {
@@ -381,21 +384,26 @@ func schedule(units, payment *big.Int, digits, months int, interestOn func(*big.
 		}
 		// What the payment leaves for the principal, at least nothing and at most all of
 		// it; the last month takes all.
-		paid := new(big.Int).Sub(payment, interest)
+		paid.Sub(payment, interest)
 		if i == months-1 || paid.Cmp(balance) >= 0 {
 			paid.Set(balance)
 		} else if paid.Sign() < 0 {
 			paid.SetInt64(0)
 		}
 		balance.Sub(balance, paid)
-		total := new(big.Int).Add(paid, interest)
+		total.Add(paid, interest)
 		totalPayment.Add(totalPayment, total)
 		totalInterest.Add(totalInterest, interest)
-		parts, err := allFromUnits(digits, total, paid, interest, balance)
-		if err != nil {
-			return Loan{}, err
+		row := &rows[i]
+		row.Period = i + 1
+		for _, part := range [...]struct {
+			to    *decimal.Decimal
+			units *big.Int
+		}{{&row.Payment, total}, {&row.Principal, paid}, {&row.Interest, interest}, {&row.Balance, balance}} {
+			if *part.to, err = fromUnits(part.units, digits); err != nil {
+				return Loan{}, err
+			}
 		}
-		rows[i] = Installment{Period: i + 1, Payment: parts[0], Principal: parts[1], Interest: parts[2], Balance: parts[3]}
 	}
 	totals, err := allFromUnits(digits, units, payment, totalPayment, totalInterest)
 	if err != nil {

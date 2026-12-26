@@ -1,6 +1,7 @@
 package money
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
 	"strings"
@@ -102,21 +103,29 @@ func (o Options) mode() decimal.RoundingMode {
 func (o Options) units(digits int, amounts ...decimal.Decimal) ([]*big.Int, error) {
 	out := make([]*big.Int, len(amounts))
 	for i, amount := range amounts {
-		var num, den *big.Int
-		// Below a tenth of a minor unit only the direction matters: stand in one tenth
-		// rather than divide by a huge power of ten.
-		if !amount.IsZero() && amount.Exponent()+digits < -1 {
-			num, den = big.NewInt(int64(amount.Sign())), big.NewInt(10)
-		} else {
-			num, den = fraction(amount)
-			num.Mul(num, pow10(digits))
-		}
 		var err error
-		if out[i], err = rounded(num, den, o.Rounding); err != nil {
+		if out[i], err = o.unit(digits, amount); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
+}
+
+// unit converts one amount to minor units.
+func (o Options) unit(digits int, amount decimal.Decimal) (*big.Int, error) {
+	// Below a tenth of a minor unit only the direction matters: stand in one tenth rather
+	// than divide by a huge power of ten.
+	if !amount.IsZero() && amount.Exponent()+digits < -1 {
+		return rounded(big.NewInt(int64(amount.Sign())), pow10(1), o.Rounding)
+	}
+	value, exp := amount.Coefficient()
+	switch shift := exp + digits; {
+	case shift < 0:
+		return rounded(value, pow10(-shift), o.Rounding)
+	case shift > 0:
+		value.Mul(value, pow10(shift))
+	}
+	return checked(value)
 }
 
 // amount validates the options and converts one amount.
@@ -125,14 +134,28 @@ func (o Options) amount(amount decimal.Decimal) (*big.Int, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	units, err := o.units(digits, amount)
+	units, err := o.unit(digits, amount)
 	if err != nil {
 		return nil, 0, err
 	}
-	return units[0], digits, nil
+	return units, digits, nil
 }
 
-func pow10(n int) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil) }
+// smallPow10 holds the powers of ten of everyday amounts. They are shared and read only.
+var smallPow10 = func() (p [40]*big.Int) {
+	for i := range p {
+		p[i] = new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(i)), nil)
+	}
+	return p
+}()
+
+// pow10 returns 10^n for n >= 0, which callers must not change.
+func pow10(n int) *big.Int {
+	if n < len(smallPow10) {
+		return smallPow10[n]
+	}
+	return new(big.Int).Exp(smallPow10[1], big.NewInt(int64(n)), nil)
+}
 
 // fraction returns d as a fraction with a positive power of ten below the line. Both integers
 // are new and may be changed.
@@ -141,26 +164,55 @@ func fraction(d decimal.Decimal) (num, den *big.Int) {
 	if exp >= 0 {
 		return num.Mul(num, pow10(exp)), big.NewInt(1)
 	}
-	return num, pow10(-exp)
+	return num, new(big.Int).Set(pow10(-exp))
 }
 
 // rounded returns n/d as a whole number, for a positive d. Without a mode the division has
 // to be exact.
 func rounded(n, d *big.Int, mode *decimal.RoundingMode) (*big.Int, error) {
+	if n.IsInt64() && d.IsInt64() {
+		return roundedInt(n.Int64(), d.Int64(), mode)
+	}
 	negative := n.Sign() < 0
-	q, r := new(big.Int).QuoRem(new(big.Int).Abs(n), d, new(big.Int))
+	q, r := new(big.Int).QuoRem(n, d, new(big.Int))
 	if r.Sign() != 0 {
 		if mode == nil {
-			return nil, outOfRange("amount exceeds the currency's precision and no rounding mode is set")
+			return nil, inexact()
 		}
+		// q is cut toward zero and r has the sign of n. Parity is the same for -q.
+		r.Abs(r)
 		if roundsAway(*mode, negative, r.Lsh(r, 1).Cmp(d), q.Bit(0) == 1) {
-			q.Add(q, big.NewInt(1))
+			if negative {
+				q.Sub(q, pow10(0))
+			} else {
+				q.Add(q, pow10(0))
+			}
 		}
-	}
-	if negative {
-		q.Neg(q)
 	}
 	return checked(q)
+}
+
+func inexact() error {
+	return outOfRange("amount exceeds the currency's precision and no rounding mode is set")
+}
+
+// roundedInt is rounded for integers of 64 bits.
+func roundedInt(n, d int64, mode *decimal.RoundingMode) (*big.Int, error) {
+	q, r := n/d, n%d
+	if r != 0 {
+		if mode == nil {
+			return nil, inexact()
+		}
+		r = max(r, -r)
+		if roundsAway(*mode, n < 0, cmp.Compare(r, d-r), q&1 != 0) {
+			if n < 0 {
+				q--
+			} else {
+				q++
+			}
+		}
+	}
+	return big.NewInt(q), nil
 }
 
 // roundsAway reports whether a magnitude with a remainder grows by one. half compares the

@@ -62,5 +62,7 @@ func Float(digits string, exp int) (float64, error) {
 	}
 	// Outside these bounds ParseFloat could only report the same.
 	exp = max(-2000, min(2000, exp))
-	return strconv.ParseFloat(digits+"e"+strconv.Itoa(exp), 64)
+	var buf [32]byte
+	text := strconv.AppendInt(append(append(buf[:0], digits...), 'e'), int64(exp), 10)
+	return strconv.ParseFloat(string(text), 64)
 }
