@@ -212,6 +212,11 @@ func roundedInt(n, d int64, mode *decimal.RoundingMode) (*big.Int, error) {
 			}
 		}
 	}
+	if q == 0 && n != 0 && uint64(d) <= uint64(^big.Word(0)) {
+		// Long division by one word leaves empty storage, not none, and ToMinorUnits hands
+		// it out.
+		return new(big.Int).SetBits([]big.Word{}), nil
+	}
 	return big.NewInt(q), nil
 }
 
