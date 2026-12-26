@@ -35,6 +35,23 @@ func TestShortFilenames(t *testing.T) {
 	}
 }
 
+func TestCleanFilenameStorage(t *testing.T) {
+	const size = 1 << 19
+	t.Run("given a clean name cut from a large string, when sanitized, then the string is not kept", func(t *testing.T) {
+		held := heaptest.Held(func() any {
+			name, _, _ := strings.Cut("report.pdf/"+strings.Repeat("x", size), "/")
+			got, err := security.SanitizeFilename(name, security.FilenameOptions{})
+			if err != nil || got != "report.pdf" {
+				t.Fatalf("%.40q, %v", got, err)
+			}
+			return got
+		})
+		if held > 64<<10 {
+			t.Errorf("the result keeps %d bytes", held)
+		}
+	})
+}
+
 func TestIllFormedReplacement(t *testing.T) {
 	t.Run("given a replacement that is not UTF-8, when two follow each other, then their bytes are read together", func(t *testing.T) {
 		replacement := "\x80\xda"
