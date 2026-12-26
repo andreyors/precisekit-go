@@ -305,6 +305,11 @@ func (d digitRules) apply(s scaled, neg bool) rounded {
 		result.fraction = ""
 	}
 	result.whole = strings.Repeat("0", max(0, d.minInt-len(result.whole))) + result.whole
+	// The whole part can be a slice of the digits, and is the whole text of a number without
+	// separators; it must not keep many more of them than it shows.
+	if len(s.digits)-len(result.whole) > 64 {
+		result.whole = strings.Clone(result.whole)
+	}
 	return result
 }
 
