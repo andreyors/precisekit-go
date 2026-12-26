@@ -38,7 +38,7 @@ type NumberData struct {
 	// CurrencyName is the pattern of the name display.
 	CurrencyName Forms
 	// Overrides are the currencies whose pattern or separators differ, by "code display sign".
-	Overrides map[string]Override `json:",omitempty"`
+	Overrides Table[Override] `json:",omitempty"`
 
 	Compact [2][]Compact // short and long for magnitudes 3 and up; no long means as short
 	// CurrencyCompact is the compact form of money shown with a symbol or a code, AlphaCompact
@@ -46,12 +46,12 @@ type NumberData struct {
 	CurrencyCompact []Compact
 	AlphaCompact    []Compact `json:",omitempty"`
 
-	Units [3]map[string]Forms     // short, narrow and long
-	Per   [3]map[string][2]string // what "per <unit>" puts before and after
+	Units [3]Table[Forms]     // short, narrow and long
+	Per   [3]Table[[2]string] // what "per <unit>" puts before and after
 	// Compounds are the compound units that Per gets wrong.
-	Compounds [3]map[string]Forms
+	Compounds [3]Table[Forms]
 
-	Currencies map[string]Currency
+	Currencies Table[Currency]
 
 	// CompactPercent holds the short and narrow unit "percent" of abbreviated numbers where
 	// either differs from that of other numbers.
@@ -74,8 +74,61 @@ type Signed [3]string
 
 // Forms are patterns by plural category, "=1" being exactly one. A key with a leading "-" or
 // "+" is the whole pattern of that sign; without one the sign goes on the number. A category
-// that is absent reads as "other".
-type Forms map[string]string
+// that is absent reads as "other". A locale has thousands of them with a few entries each, so
+// they are slices: one allocation holds many, and the collector has no maps to walk.
+type Forms []Form
+
+// Form is one pattern of Forms.
+type Form struct{ Key, Value string }
+
+// Get returns the pattern of a key.
+func (f Forms) Get(key string) (string, bool) {
+	for i := range f {
+		if f[i].Key == key {
+			return f[i].Value, true
+		}
+	}
+	return "", false
+}
+
+// Of is Get without the report of a missing key, which gives "".
+func (f Forms) Of(key string) string {
+	value, _ := f.Get(key)
+	return value
+}
+
+// Table is a map that is only read: its entries sorted by key.
+type Table[V any] []Entry[V]
+
+// Entry is one key of a Table.
+type Entry[V any] struct {
+	Key   string
+	Value V
+}
+
+// Get returns the value of a key.
+func (t Table[V]) Get(key string) (V, bool) {
+	low, high := 0, len(t)
+	for low < high {
+		middle := int(uint(low+high) >> 1)
+		if t[middle].Key < key {
+			low = middle + 1
+		} else {
+			high = middle
+		}
+	}
+	if low < len(t) && t[low].Key == key {
+		return t[low].Value, true
+	}
+	var none V
+	return none, false
+}
+
+// Of is Get without the report of a missing key, which gives the zero value.
+func (t Table[V]) Of(key string) V {
+	value, _ := t.Get(key)
+	return value
+}
 
 // Compact is the power of ten to divide by and the patterns of the result. No forms means
 // the number is written in full.

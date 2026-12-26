@@ -3,7 +3,6 @@ package locale
 import (
 	"cmp"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -26,7 +25,8 @@ func letters(s string, n int) bool {
 
 // IsSupportedCurrency reports whether code, in upper case, is an active legal-tender code.
 func IsSupportedCurrency(code string) bool {
-	return len(code) == 3 && slices.Contains(strings.Fields(data.SupportedCurrencies), code)
+	// The list is of three letters and a space each, so a code starts at a multiple of four.
+	return len(code) == 3 && strings.Index(data.SupportedCurrencies, code)%4 == 0
 }
 
 // CountryCurrencies returns the legal-tender codes of a two-letter region, or none.
@@ -35,7 +35,7 @@ func CountryCurrencies(region string) ([]string, error) {
 		return nil, fmt.Errorf("locale: region must be a two-letter code, received %.40q: %w", region, errs.ErrInvalidArgValue)
 	}
 	region = strings.ToUpper(region)
-	for _, entry := range strings.Fields(data.CountryCurrencies) {
+	for entry := range strings.FieldsSeq(data.CountryCurrencies) {
 		if name, codes, _ := strings.Cut(entry, ":"); name == region {
 			return strings.Split(codes, "|"), nil
 		}
@@ -104,5 +104,5 @@ func CurrencyName(code, locale string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return cmp.Or(f.data.Currencies[code].Name, code), nil
+	return cmp.Or(f.data.Currencies.Of(code).Name, code), nil
 }

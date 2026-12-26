@@ -26,5 +26,5 @@ type DateData struct {
 	Relative [7][2][6]string
 	// RelativePhrases holds the phrases that replace a pattern when numeric is auto.
 	// Negative zero reads like zero.
-	RelativePhrases [7]map[string]string
+	RelativePhrases [7]Forms
 }
