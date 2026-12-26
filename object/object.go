@@ -102,7 +102,7 @@ func PickBy[V any](m map[string]V, predicate func(V, string) bool) map[string]V 
 
 // MapValues maps every value. Unsafe keys are left out.
 func MapValues[V, R any](m map[string]V, fn func(V, string) R) map[string]R {
-	out := map[string]R{}
+	out := make(map[string]R, len(m))
 	for _, k := range jsdata.Keys(m) {
 		if !unsafeKey(k) {
 			out[k] = fn(m[k], k)
@@ -114,58 +114,123 @@ func MapValues[V, R any](m map[string]V, fn func(V, string) R) map[string]R {
 // Clone copies every map and slice in v, keeping shared and cyclic references shared.
 // Other values, pointers and structs included, are returned as they are, except *big.Int.
 func Clone(v any) any {
-	seen := map[ident]reflect.Value{}
-	var clone func(reflect.Value) reflect.Value
-	clone = func(v reflect.Value) reflect.Value {
-		switch v.Kind() {
-		case reflect.Interface:
-			if v.IsNil() {
-				return v
-			}
-			return clone(v.Elem())
-		case reflect.Pointer:
-			if n, ok := v.Interface().(*big.Int); ok && n != nil {
-				return reflect.ValueOf(new(big.Int).Set(n))
-			}
-		case reflect.Map, reflect.Slice:
-			if v.IsNil() {
-				return v
-			}
-			id := identOf(v)
-			if done, ok := seen[id]; ok && done.Type() == v.Type() {
-				return done
-			}
-			if v.Kind() == reflect.Slice {
-				out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
-				seen[id] = out
-				for i := range v.Len() {
-					out.Index(i).Set(clone(v.Index(i)))
-				}
-				return out
-			}
-			out := reflect.MakeMapWithSize(v.Type(), v.Len())
-			seen[id] = out
-			for it := v.MapRange(); it.Next(); {
-				out.SetMapIndex(it.Key(), clone(it.Value()))
+	var c cloner
+	return c.value(v)
+}
+
+// cloner remembers the copies Clone made. The containers of decoded JSON are copied
+// without reflection; every other map and slice goes through it.
+type cloner struct {
+	maps      map[uintptr]map[string]any
+	slices    map[element][]any
+	reflected map[ident]reflect.Value
+}
+
+// element tells slices apart, as ident does.
+type element struct {
+	first  *any
+	length int
+}
+
+func (c *cloner) value(v any) any {
+	switch v := v.(type) {
+	case nil, bool, string, int, float64:
+	case map[string]any:
+		if v == nil {
+			break
+		}
+		id := reflect.ValueOf(v).Pointer()
+		if done, ok := c.maps[id]; ok {
+			return done
+		}
+		if c.maps == nil {
+			c.maps = map[uintptr]map[string]any{}
+		}
+		out := make(map[string]any, len(v))
+		c.maps[id] = out
+		for k, item := range v {
+			out[k] = c.value(item)
+		}
+		return out
+	case []any:
+		if v == nil {
+			break
+		}
+		if len(v) == 0 {
+			return []any{}
+		}
+		id := element{&v[0], len(v)}
+		if done, ok := c.slices[id]; ok {
+			return done
+		}
+		if c.slices == nil {
+			c.slices = map[element][]any{}
+		}
+		out := make([]any, len(v))
+		c.slices[id] = out
+		for i, item := range v {
+			out[i] = c.value(item)
+		}
+		return out
+	default:
+		return c.reflect(reflect.ValueOf(v)).Interface()
+	}
+	return v
+}
+
+func (c *cloner) reflect(v reflect.Value) reflect.Value {
+	switch v.Kind() {
+	case reflect.Interface:
+		if v.IsNil() {
+			return v
+		}
+		return reflect.ValueOf(c.value(v.Interface()))
+	case reflect.Pointer:
+		if n, ok := v.Interface().(*big.Int); ok && n != nil {
+			return reflect.ValueOf(new(big.Int).Set(n))
+		}
+	case reflect.Map, reflect.Slice:
+		if v.IsNil() {
+			return v
+		}
+		if t := v.Type(); t == reflect.TypeFor[map[string]any]() || t == reflect.TypeFor[[]any]() {
+			return reflect.ValueOf(c.value(v.Interface()))
+		}
+		id := identOf(v)
+		if done, ok := c.reflected[id]; ok && done.Type() == v.Type() {
+			return done
+		}
+		if c.reflected == nil {
+			c.reflected = map[ident]reflect.Value{}
+		}
+		if v.Kind() == reflect.Slice {
+			out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+			c.reflected[id] = out
+			for i := range v.Len() {
+				out.Index(i).Set(c.reflect(v.Index(i)))
 			}
 			return out
 		}
-		return v
+		out := reflect.MakeMapWithSize(v.Type(), v.Len())
+		c.reflected[id] = out
+		for it := v.MapRange(); it.Next(); {
+			out.SetMapIndex(it.Key(), c.reflect(it.Value()))
+		}
+		return out
 	}
-	if v == nil {
-		return nil
-	}
-	return clone(reflect.ValueOf(v)).Interface()
+	return v
 }
 
 // DeepMerge merges source into a copy of target. Maps merge key by key; every other value
 // replaces what was there. Unsafe keys are dropped.
 func DeepMerge(target, source map[string]any) (map[string]any, error) {
 	open := map[uintptr]bool{}
+	// The keys of a map are walked in no order: neither the result nor the one error
+	// depends on it.
 	var merge func(target, source map[string]any) (map[string]any, error)
 	merge = func(target, source map[string]any) (map[string]any, error) {
-		out := map[string]any{}
-		for _, from := range []map[string]any{target, source} {
+		out := make(map[string]any, max(len(target), len(source)))
+		for _, from := range [...]map[string]any{target, source} {
 			if len(from) == 0 {
 				continue
 			}
@@ -174,11 +239,10 @@ func DeepMerge(target, source map[string]any) (map[string]any, error) {
 				return nil, fmt.Errorf("%w: deepMerge inputs must not contain circular references", errs.ErrInvalidArgValue)
 			}
 			open[id] = true
-			for _, k := range jsdata.Keys(from) {
+			for k, value := range from {
 				if unsafeKey(k) {
 					continue
 				}
-				value := from[k]
 				if child, ok := value.(map[string]any); ok {
 					existing, _ := out[k].(map[string]any)
 					merged, err := merge(existing, child)
@@ -338,14 +402,21 @@ func Set(v any, path []string, value any) (any, error) {
 			return out, nil
 		}
 		m := node.(map[string]any)
-		out := make(map[string]any, len(m)+1)
-		for k, v := range m {
-			out[k] = v
-		}
+		out := copyMap(m, key)
 		out[key] = child
 		return out, nil
 	}
 	return write(v, 0)
+}
+
+// copyMap copies m, with room for key.
+func copyMap(m map[string]any, key string) map[string]any {
+	if _, has := m[key]; has {
+		return maps.Clone(m)
+	}
+	out := make(map[string]any, len(m)+1)
+	maps.Copy(out, m)
+	return out
 }
 
 // Delete returns a copy of v without the value at path. A slice element is removed, not
@@ -389,10 +460,7 @@ func Delete(v any, path []string) (any, error) {
 			return out, nil
 		}
 		m := node.(map[string]any)
-		out := make(map[string]any, len(m))
-		for k, v := range m {
-			out[k] = v
-		}
+		out := copyMap(m, key)
 		switch {
 		case !ok:
 		case last:
@@ -439,8 +507,78 @@ func number(r reflect.Value) (exact, bool) {
 // equals NaN; *big.Int stands for bigint and equals only another *big.Int. Values nested
 // deeper than MaxNesting are not equal.
 func Equal(a, b any) bool {
+	budget := quickValues
+	if equal, decided := quickEqual(a, b, 0, &budget); decided {
+		return equal
+	}
 	work := math.MaxInt
 	return equalWithin(a, b, &work)
+}
+
+// What quickEqual looks at before it leaves a value to equalWithin, which remembers the
+// pairs it compared and so ends on cycles and on widely shared containers.
+const (
+	quickValues = 1 << 18
+	quickDepth  = 100
+)
+
+// quickEqual compares the types of decoded JSON and int without remembering anything. It
+// does not decide for other types, nor beyond its bounds.
+func quickEqual(a, b any, depth int, budget *int) (equal, decided bool) {
+	if *budget--; *budget < 0 || depth > quickDepth {
+		return false, false
+	}
+	switch a := a.(type) {
+	case nil:
+		return b == nil, true
+	case string:
+		if b, ok := b.(string); ok {
+			*budget -= min(len(a), len(b)) / 64
+			return a == b, true
+		}
+	case bool:
+		if b, ok := b.(bool); ok {
+			return a == b, true
+		}
+	case int:
+		if b, ok := b.(int); ok {
+			return a == b, true
+		}
+	case float64:
+		if b, ok := b.(float64); ok {
+			return a == b || math.IsNaN(a) && math.IsNaN(b), true
+		}
+	case []any:
+		if b, ok := b.([]any); ok {
+			if len(a) != len(b) {
+				return false, true
+			}
+			for i := range a {
+				if equal, decided := quickEqual(a[i], b[i], depth+1, budget); !equal {
+					return false, decided
+				}
+			}
+			return true, true
+		}
+	case map[string]any:
+		if b, ok := b.(map[string]any); ok {
+			if len(a) != len(b) {
+				return false, true
+			}
+			for k, v := range a {
+				*budget -= len(k) / 64
+				other, ok := b[k]
+				if !ok {
+					return false, true
+				}
+				if equal, decided := quickEqual(v, other, depth+1, budget); !equal {
+					return false, decided
+				}
+			}
+			return true, true
+		}
+	}
+	return false, false
 }
 
 // equalWithin is Equal that takes one unit of work for every value it compares, and more
@@ -835,6 +973,10 @@ type UnflattenOptions struct {
 	MaxDepth  int
 }
 
+func conflict(full string) error {
+	return fmt.Errorf("%w: conflicting path at %q", errs.ErrInvalidArgValue, full)
+}
+
 // Unflatten rebuilds nested maps from joined keys. A map that the input holds as a value
 // is copied before another key writes into it; m is not changed. The first copy of a map
 // is free; more than MaxCopied entries copied again is errs.ErrOutOfRange.
@@ -849,21 +991,24 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 	// The maps of the input that have been copied, and the entries copied from them again.
 	source := map[uintptr]bool{}
 	copied := 0
+	var parts []string
 	for _, full := range jsdata.Keys(m) {
-		parts := strings.Split(full, delimiter)
+		parts = parts[:0]
+		for part := range strings.SplitSeq(full, delimiter) {
+			parts = append(parts, part)
+		}
 		if len(parts) > limit+1 {
 			return nil, fmt.Errorf("%w: key %q exceeds MaxDepth %d", errs.ErrOutOfRange, full, limit)
 		}
 		if i := slices.IndexFunc(parts, unsafeKey); i >= 0 {
 			return nil, fmt.Errorf("%w: key %q must not contain the unsafe segment %q", errs.ErrUnsafeKey, full, parts[i])
 		}
-		conflict := fmt.Errorf("%w: conflicting path at %q", errs.ErrInvalidArgValue, full)
 		cursor := root
 		for _, part := range parts[:len(parts)-1] {
 			existing, has := cursor[part]
 			next, isMap := existing.(map[string]any)
 			if has && !isMap {
-				return nil, conflict
+				return nil, conflict(full)
 			}
 			if next == nil || !made[reflect.ValueOf(next).Pointer()] {
 				if next != nil {
@@ -885,7 +1030,7 @@ func Unflatten(m map[string]any, o UnflattenOptions) (map[string]any, error) {
 		}
 		leaf := parts[len(parts)-1]
 		if _, isMap := cursor[leaf].(map[string]any); isMap {
-			return nil, conflict
+			return nil, conflict(full)
 		}
 		cursor[leaf] = m[full]
 	}
@@ -926,10 +1071,12 @@ func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 	}
 	changes := []Change{}
 	work := MaxWork
-	exceeded := fmt.Errorf("%w: comparing needs more than %d units of work or %d levels of nesting", errs.ErrOutOfRange, MaxWork, MaxNesting)
+	exceeded := func() error {
+		return fmt.Errorf("%w: comparing needs more than %d units of work or %d levels of nesting", errs.ErrOutOfRange, MaxWork, MaxNesting)
+	}
 	spend := func(units int) error {
 		if work -= units; work < 0 {
-			return exceeded
+			return exceeded()
 		}
 		return nil
 	}
@@ -974,7 +1121,7 @@ func Diff(before, after map[string]any, o DiffOptions) ([]Change, error) {
 				} else {
 					same := equalWithin(old, now, &work)
 					if work < 0 {
-						return false, exceeded
+						return false, exceeded()
 					}
 					if same {
 						continue
