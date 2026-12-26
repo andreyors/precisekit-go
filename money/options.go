@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"math/big"
+	"math/bits"
 	"strings"
 	"unicode/utf8"
 
@@ -35,6 +36,9 @@ const (
 
 // maxDigits bounds Options.FractionDigits.
 const maxDigits = 18
+
+// wordDecimals is the largest n for which 10^n fits a big.Word: 9 on 32-bit, 19 on 64-bit.
+const wordDecimals = 9 + 10*(bits.UintSize/64)
 
 func outOfRange(format string, args ...any) error {
 	return fmt.Errorf("money: "+format+": %w", append(args, errs.ErrOutOfRange)...)
@@ -121,7 +125,13 @@ func (o Options) unit(digits int, amount decimal.Decimal) (*big.Int, error) {
 	value, exp := amount.Coefficient()
 	switch shift := exp + digits; {
 	case shift < 0:
-		return rounded(value, pow10(-shift), o.Rounding)
+		units, err := rounded(value, pow10(-shift), o.Rounding)
+		// The amount's own power of ten below the line is what decides how an amount rounded
+		// to zero is represented: beyond one word, it is new(big.Int).
+		if err == nil && units.Sign() == 0 && value.Sign() != 0 && -exp > wordDecimals {
+			return new(big.Int), nil
+		}
+		return units, err
 	case shift > 0:
 		value.Mul(value, pow10(shift))
 	}

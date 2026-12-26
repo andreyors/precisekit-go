@@ -124,19 +124,12 @@ func Parse(s string) (map[string][]string, error) {
 		pairs = min(strings.Count(s, "&")+1, 32)
 	}
 	values := make(map[string][]string, pairs)
-	// The first value of every name lives in one array; its capacity ends where it does,
-	// so a second value moves to an array of its own.
-	firsts := make([]string, 0, pairs)
 	for name, value := range form.All(s) {
 		if err := unsafeKey(name); err != nil {
 			return nil, err
 		}
-		if list, ok := values[name]; ok {
-			values[name] = append(list, value)
-			continue
-		}
-		firsts = append(firsts, value)
-		values[name] = firsts[len(firsts)-1 : len(firsts) : len(firsts)]
+		// A list of its own for every name, so that keeping one keeps no other value.
+		values[name] = append(values[name], value)
 	}
 	return values, nil
 }
