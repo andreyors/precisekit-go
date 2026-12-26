@@ -1,8 +1,10 @@
 package money
 
 import (
+	"cmp"
 	"math"
 	"math/big"
+	"math/bits"
 	"slices"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -44,6 +46,9 @@ func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]de
 	}
 	negative := units.Sign() < 0
 	units.Abs(units)
+	if units.IsUint64() && total.IsUint64() {
+		return apportion(units.Uint64(), total.Uint64(), weights, negative, digits)
+	}
 	left := new(big.Int).Set(units)
 	shares := make([]*big.Int, len(weights))
 	remainders := make([]*big.Int, len(weights))
@@ -65,6 +70,40 @@ func Allocate(amount decimal.Decimal, ratios []decimal.Decimal, o Options) ([]de
 		}
 	}
 	return allFromUnits(digits, shares...)
+}
+
+// apportion is the sharing of Allocate for units and a total that fit a uint64, as then every
+// weight does, without an integer for every step.
+func apportion(units, total uint64, weights []*big.Int, negative bool, digits int) ([]decimal.Decimal, error) {
+	shares := make([]uint64, len(weights))
+	remainders := make([]uint64, len(weights))
+	order := make([]int, len(weights))
+	left := units
+	for i, weight := range weights {
+		// weight is at most total, so the quotient fits.
+		hi, lo := bits.Mul64(weight.Uint64(), units)
+		shares[i], remainders[i] = bits.Div64(hi, lo, total)
+		left -= shares[i]
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(remainders[b], remainders[a]) })
+	// Every remainder is below one unit, so fewer units than shares are left.
+	for _, i := range order[:left] {
+		shares[i]++
+	}
+	out := make([]decimal.Decimal, len(shares))
+	share := new(big.Int)
+	for i, u := range shares {
+		share.SetUint64(u)
+		if negative {
+			share.Neg(share)
+		}
+		var err error
+		if out[i], err = fromUnits(share, digits); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // weigh returns ratios as whole numbers of one shared power of ten, and their total.
