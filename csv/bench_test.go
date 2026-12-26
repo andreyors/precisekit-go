@@ -1,0 +1,46 @@
+package csv_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/andreyors/precisekit-go/csv"
+)
+
+var (
+	plain  = "id,name,amount,currency,status\n" + strings.Repeat("1001,Somchai Jaidee,1500.00,THB,paid\r\n", 1000)
+	quoted = "id,name,amount,note\n" + strings.Repeat(`1001,"Jaidee, Somchai",1500,"said ""ok"" twice"`+"\n", 1000)
+)
+
+func BenchmarkParse(b *testing.B) {
+	for _, c := range []struct{ name, s string }{{"plain", plain}, {"quoted", quoted}} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(c.s)))
+			for b.Loop() {
+				if _, err := csv.Parse(c.s, csv.ParseOptions{}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkParseRecords(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := csv.ParseRecords(plain, csv.ParseOptions{}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkFormatRow(b *testing.B) {
+	row := []any{1001, "Somchai Jaidee", 1500.25, "THB", "=HYPERLINK(1)", `a "quoted", cell`, nil, true}
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := csv.FormatRow(row, csv.Options{}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

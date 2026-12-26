@@ -2,7 +2,6 @@ package security
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -19,7 +18,21 @@ func invisible(r rune) bool {
 
 const forbidden = `<>:"/\|?*`
 
-var reservedName = regexp.MustCompile(`^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)`)
+// reserved reports whether name is a device name of Windows, with or without an extension.
+func reserved(name string) bool {
+	stem, _, _ := strings.Cut(name, ".")
+	if len(stem) != 3 && len(stem) != 4 {
+		return false
+	}
+	// Setting this bit lowers an ASCII capital and makes no other byte a letter.
+	switch string([]byte{stem[0] | 0x20, stem[1] | 0x20, stem[2] | 0x20}) {
+	case "con", "prn", "aux", "nul":
+		return len(stem) == 3
+	case "com", "lpt":
+		return len(stem) == 4 && stem[3] >= '1' && stem[3] <= '9'
+	}
+	return false
+}
 
 // FilenameOptions configures SanitizeFilename.
 type FilenameOptions struct {
@@ -32,17 +45,52 @@ type FilenameOptions struct {
 	MaxLength int
 }
 
-// substitute puts replacement in the place of every forbidden character.
-func substitute(s, replacement string) string {
-	var out strings.Builder
-	for _, r := range s {
-		if strings.ContainsRune(forbidden, r) {
-			out.WriteString(replacement)
-		} else {
-			out.WriteRune(r)
+// cleaner builds a file name: forbidden characters are replaced and every run of white
+// space becomes one space.
+type cleaner struct {
+	out   strings.Builder
+	space bool
+}
+
+func (c *cleaner) write(r rune) {
+	space := uni.IsSpace(r)
+	if !space {
+		c.out.WriteRune(r)
+	} else if !c.space {
+		c.out.WriteByte(' ')
+	}
+	c.space = space
+}
+
+// clean drops the invisible characters of name, puts replacement in the place of every
+// forbidden one and folds white space.
+func clean(name, replacement string) string {
+	space := false
+	changed := strings.IndexFunc(name, func(r rune) bool {
+		if invisible(r) || strings.ContainsRune(forbidden, r) {
+			return true
+		}
+		previous := space
+		space = uni.IsSpace(r)
+		return space && (previous || r != ' ')
+	})
+	if changed < 0 {
+		return name
+	}
+	var c cleaner
+	c.out.Grow(len(name))
+	for _, r := range name {
+		switch {
+		case invisible(r):
+		case strings.ContainsRune(forbidden, r):
+			for _, r := range replacement {
+				c.write(r)
+			}
+		default:
+			c.write(r)
 		}
 	}
-	return out.String()
+	return c.out.String()
 }
 
 func dotOrSpace(r rune) bool { return r == '.' || uni.IsSpace(r) }
@@ -79,28 +127,12 @@ func SanitizeFilename(name string, o FilenameOptions) (string, error) {
 		return "", fmt.Errorf("%w: MaxLength must be positive, received %d", errs.ErrOutOfRange, maxLength)
 	}
 
-	visible := strings.Map(func(r rune) rune {
-		if invisible(r) {
-			return -1
-		}
-		return r
-	}, jsdata.DecodeUTF8(name))
-	var spaced strings.Builder
-	space := false
-	for _, r := range substitute(visible, replacement) {
-		if !uni.IsSpace(r) {
-			spaced.WriteRune(r)
-		} else if !space {
-			spaced.WriteByte(' ')
-		}
-		space = uni.IsSpace(r)
-	}
-	cleaned := strings.TrimFunc(spaced.String(), dotOrSpace)
+	cleaned := strings.TrimFunc(clean(jsdata.DecodeUTF8(name), replacement), dotOrSpace)
 
 	if cleaned == "" {
 		cleaned = fallback
 	}
-	if reservedName.MatchString(cleaned) {
+	if reserved(cleaned) {
 		prefix := replacement
 		if prefix == "" {
 			prefix = "_"

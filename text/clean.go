@@ -3,6 +3,7 @@ package text
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
@@ -19,8 +20,37 @@ func RStrip(text string) string { return strings.TrimRightFunc(text, uni.IsSpace
 
 // NormalizeWhitespace trims text and turns every run of white space into one space.
 func NormalizeWhitespace(text string) string {
-	return strings.Join(strings.FieldsFunc(text, uni.IsSpace), " ")
+	var out strings.Builder
+	for start := 0; start < len(text); {
+		r, size := utf8.DecodeRuneInString(text[start:])
+		if uni.IsSpace(r) {
+			start += size
+			continue
+		}
+		end := start + size
+		for end < len(text) {
+			r, size = utf8.DecodeRuneInString(text[end:])
+			if uni.IsSpace(r) {
+				break
+			}
+			end += size
+		}
+		if out.Len() > 0 {
+			out.WriteByte(' ')
+		} else {
+			// A single field needs no copy.
+			if strings.IndexFunc(text[end:], notSpace) < 0 {
+				return text[start:end]
+			}
+			out.Grow(len(text) - start)
+		}
+		out.WriteString(text[start:end])
+		start = end
+	}
+	return out.String()
 }
+
+func notSpace(r rune) bool { return !uni.IsSpace(r) }
 
 // latinMarks holds the combining marks used by Latin, Greek and Cyrillic diacritics. Marks
 // of other scripts are vowel signs, not accents.
@@ -32,30 +62,116 @@ var latinMarks = &unicode.RangeTable{R16: []unicode.Range16{
 	{Lo: 0xfe20, Hi: 0xfe2f, Stride: 1},
 }}
 
-// transliterations covers the letters that do not decompose.
-var transliterations = strings.NewReplacer(
-	"đ", "d", "Đ", "D", "ð", "d", "Ð", "D", "ø", "o", "Ø", "O", "ł", "l", "Ł", "L",
-	"ħ", "h", "Ħ", "H", "ı", "i", "ß", "ss", "ẞ", "SS", "æ", "ae", "Æ", "AE",
-	"œ", "oe", "Œ", "OE", "þ", "th", "Þ", "Th",
-)
+// transliteration covers the letters that do not decompose.
+func transliteration(r rune) string {
+	switch r {
+	case 'đ', 'ð':
+		return "d"
+	case 'Đ', 'Ð':
+		return "D"
+	case 'ø':
+		return "o"
+	case 'Ø':
+		return "O"
+	case 'ł':
+		return "l"
+	case 'Ł':
+		return "L"
+	case 'ħ':
+		return "h"
+	case 'Ħ':
+		return "H"
+	case 'ı':
+		return "i"
+	case 'ß':
+		return "ss"
+	case 'ẞ':
+		return "SS"
+	case 'æ':
+		return "ae"
+	case 'Æ':
+		return "AE"
+	case 'œ':
+		return "oe"
+	case 'Œ':
+		return "OE"
+	case 'þ':
+		return "th"
+	case 'Þ':
+		return "Th"
+	}
+	return ""
+}
+
+func isASCII(s string) bool {
+	for i := range len(s) {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+func isLatinMark(r rune) bool { return r >= 0x300 && unicode.Is(latinMarks, r) }
 
 // RemoveDiacritics strips Latin-style accents and transliterates letters such as đ, ø, ł
 // and ß. Other scripts are left intact.
 func RemoveDiacritics(text string) string {
-	bare := strings.Map(func(r rune) rune {
-		if unicode.Is(latinMarks, r) {
-			return -1
+	if isASCII(text) {
+		return text
+	}
+	bare := uni.StripNFC(text, isLatinMark)
+	var out strings.Builder
+	done := 0
+	for i, r := range bare {
+		if to := transliteration(r); to != "" {
+			if done == 0 {
+				out.Grow(len(bare))
+			}
+			out.WriteString(bare[done:i])
+			out.WriteString(to)
+			done = i + utf8.RuneLen(r)
 		}
-		return r
-	}, uni.NFD(text))
-	return transliterations.Replace(uni.NFC(bare))
+	}
+	if done == 0 {
+		return bare
+	}
+	out.WriteString(bare[done:])
+	return out.String()
 }
 
 // Slugify joins the letters, marks and numbers of text, without diacritics and in lower
 // case, with hyphens. Non-Latin scripts are kept.
 func Slugify(text string) string {
-	slug := separators().ReplaceAllString(uni.ToLower(RemoveDiacritics(text)), "-")
-	return strings.Trim(slug, "-")
+	plain := RemoveDiacritics(text)
+	if !isASCII(plain) {
+		plain = uni.ToLower(plain)
+	}
+	var out strings.Builder
+	out.Grow(len(plain))
+	gap := false
+	for i := 0; i < len(plain); {
+		r, size := rune(plain[i]), 1
+		if r >= utf8.RuneSelf {
+			r, size = utf8.DecodeRuneInString(plain[i:])
+		}
+		if kindOf(r) == separator {
+			gap = out.Len() > 0
+		} else {
+			if gap {
+				out.WriteByte('-')
+				gap = false
+			}
+			if r >= 'A' && r <= 'Z' {
+				// Only ASCII text can still hold capitals of ASCII.
+				out.WriteByte(plain[i] + ('a' - 'A'))
+			} else {
+				out.WriteString(plain[i : i+size])
+			}
+		}
+		i += size
+	}
+	return out.String()
 }
 
 var (
@@ -69,4 +185,9 @@ func EscapeHTML(text string) string { return htmlEscapes.Replace(text) }
 
 // UnescapeHTML reverses EscapeHTML in one pass, so "&amp;lt;" becomes "&lt;". It knows
 // only the entities EscapeHTML writes, and &#x27;.
-func UnescapeHTML(text string) string { return htmlUnescapes.Replace(text) }
+func UnescapeHTML(text string) string {
+	if strings.IndexByte(text, '&') < 0 {
+		return text
+	}
+	return htmlUnescapes.Replace(text)
+}

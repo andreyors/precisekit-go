@@ -11,6 +11,7 @@ import (
 // and joiner checks, without the hyphen, STD3 and DNS length checks.
 func toASCII(domain string) (string, bool) {
 	var mapped strings.Builder
+	mapped.Grow(len(domain))
 	for _, r := range domain {
 		switch status, to := uni.IDNA(r); status {
 		case uni.IDNADisallowed:
@@ -35,6 +36,10 @@ func toASCII(domain string) (string, bool) {
 			return "", false
 		}
 		bidi = bidi || strings.ContainsFunc(label, func(r rune) bool {
+			// No code point before Hebrew reads from the right.
+			if r < 0x590 {
+				return false
+			}
 			class := uni.Bidi(r)
 			return class == uni.BidiR || class == uni.BidiAL || class == uni.BidiAN
 		})
@@ -76,7 +81,6 @@ func validLabel(label string) bool {
 	if strings.HasPrefix(label, "xn--") || uni.IDNANFC(label) != label {
 		return false
 	}
-	var previous []rune
 	for i, r := range label {
 		if status, _ := uni.IDNA(r); status != uni.IDNAValid {
 			return false
@@ -86,12 +90,12 @@ func validLabel(label string) bool {
 		}
 		// CheckJoiners: the ContextJ rules of RFC 5892.
 		if r == '\u200c' || r == '\u200d' {
-			virama := len(previous) > 0 && uni.CombiningClass(previous[len(previous)-1]) == 9
-			if !virama && (r == '\u200d' || !joinsBoth(previous, label[i+utf8.RuneLen(r):])) {
+			previous, size := utf8.DecodeLastRuneInString(label[:i])
+			virama := size > 0 && uni.CombiningClass(previous) == 9
+			if !virama && (r == '\u200d' || !joinsBoth(label[:i], label[i+utf8.RuneLen(r):])) {
 				return false
 			}
 		}
-		previous = append(previous, r)
 	}
 	return true
 }
@@ -99,12 +103,13 @@ func validLabel(label string) bool {
 // joinsBoth reports the context a ZERO WIDTH NON-JOINER needs without a virama: a
 // left-joining character before it and a right-joining one after it, skipping transparent
 // ones.
-func joinsBoth(before []rune, after string) bool {
-	i := len(before) - 1
-	for i >= 0 && uni.Joining(before[i]) == 'T' {
-		i--
+func joinsBoth(before, after string) bool {
+	var left byte = 'T'
+	for left == 'T' && before != "" {
+		r, size := utf8.DecodeLastRuneInString(before)
+		left, before = uni.Joining(r), before[:len(before)-size]
 	}
-	if i < 0 || uni.Joining(before[i]) != 'L' && uni.Joining(before[i]) != 'D' {
+	if left != 'L' && left != 'D' {
 		return false
 	}
 	for _, r := range after {
@@ -117,19 +122,19 @@ func joinsBoth(before []rune, after string) bool {
 
 // validBidi applies the six conditions of RFC 5893 to one label.
 func validBidi(label string) bool {
-	var classes []uni.BidiClass
-	for _, r := range label {
-		classes = append(classes, uni.Bidi(r))
-	}
-	if len(classes) == 0 {
+	if label == "" {
 		return true
 	}
-	rtl := classes[0] == uni.BidiR || classes[0] == uni.BidiAL
-	if !rtl && classes[0] != uni.BidiL {
+	first, _ := utf8.DecodeRuneInString(label)
+	lead := uni.Bidi(first)
+	rtl := lead == uni.BidiR || lead == uni.BidiAL
+	if !rtl && lead != uni.BidiL {
 		return false
 	}
 	european, arabic := false, false
-	for _, class := range classes {
+	end := lead // the class of the last code point that is not a mark
+	for _, r := range label {
+		class := uni.Bidi(r)
 		switch class {
 		case uni.BidiES, uni.BidiCS, uni.BidiET, uni.BidiON, uni.BidiBN, uni.BidiNSM:
 		case uni.BidiEN:
@@ -150,12 +155,11 @@ func validBidi(label string) bool {
 		default:
 			return false
 		}
+		if class != uni.BidiNSM {
+			end = class
+		}
 	}
-	end := len(classes) - 1
-	for classes[end] == uni.BidiNSM {
-		end--
-	}
-	switch classes[end] {
+	switch end {
 	case uni.BidiEN:
 		return !(european && arabic)
 	case uni.BidiL:

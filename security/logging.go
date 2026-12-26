@@ -50,17 +50,23 @@ func SanitizeURLForLogging(value string, o LogOptions) string {
 		}
 		return uni.ToLower(key)
 	}
-	var query strings.Builder
-	for _, pair := range form.Parse("?" + *u.Query) {
-		if slices.ContainsFunc(sensitive, func(key string) bool { return fold(key) == fold(pair.Name) }) {
-			pair.Value = replacement
-		}
-		form.Append(&query, pair.Name, pair.Value)
+	var stack [8]string
+	folded := stack[:0]
+	for _, key := range sensitive {
+		folded = append(folded, fold(key))
 	}
-	u.Query = nil
+	var query strings.Builder
+	query.Grow(len(*u.Query))
+	for name, value := range form.All(*u.Query) {
+		if slices.Contains(folded, fold(name)) {
+			value = replacement
+		}
+		form.Append(&query, name, value)
+	}
 	if query.Len() > 0 {
-		text := query.String()
-		u.Query = &text
+		*u.Query = query.String()
+	} else {
+		u.Query = nil
 	}
 	return u.Href()
 }

@@ -2,6 +2,7 @@ package uni
 
 import (
 	"slices"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -14,46 +15,104 @@ const (
 )
 
 // NFC returns s in Unicode Normalization Form C.
-func NFC(s string) string {
-	// Text made of code points below the first combining mark is already in form C.
-	if below(s, 0x300) {
-		return s
-	}
-	return encode(compose(decompose(s, class), class))
-}
+func NFC(s string) string { return normalize(s, class) }
 
 // IDNANFC is NFC with the combining classes of the Unicode version of the IDNA tables, which
 // orders the marks that version adds.
-func IDNANFC(s string) string {
-	if below(s, 0x300) {
+func IDNANFC(s string) string { return normalize(s, idnaClass) }
+
+func normalize(s string, class func(rune) byte) string {
+	// Text made of code points below the first combining mark is already in form C.
+	i := firstFrom(s, 0x300)
+	if i == len(s) {
 		return s
 	}
-	return encode(compose(decompose(s, idnaClass), idnaClass))
+	// What follows can only compose with the code point right before it, a starter.
+	_, size := utf8.DecodeLastRuneInString(s[:i])
+	i -= size
+	var buf [32]rune
+	return encode(s[:i], compose(decompose(buf[:0], s[i:], class), class))
 }
 
 // NFD returns s in Unicode Normalization Form D.
 func NFD(s string) string {
 	// The first code point with a decomposition is U+00C0.
-	if below(s, 0xC0) {
+	i := firstFrom(s, 0xC0)
+	if i == len(s) {
 		return s
 	}
-	return encode(decompose(s, class))
+	var buf [32]rune
+	return encode(s[:i], decompose(buf[:0], s[i:], class))
 }
 
-func below(s string, limit rune) bool {
-	for _, r := range s {
-		if r >= limit {
-			return false
+// StripNFC returns NFC(strings.Map(drop, NFD(s))) for a drop that either keeps a code
+// point or removes it: a byte that is not part of valid UTF-8 becomes U+FFFD.
+func StripNFC(s string, drop func(rune) bool) string {
+	var buf [64]rune
+	runes := decompose(buf[:0], s, class)
+	kept := runes[:0]
+	for _, r := range runes {
+		switch {
+		case r < 0:
+			kept = append(kept, utf8.RuneError)
+		case !drop(r):
+			kept = append(kept, r)
 		}
 	}
-	return true
+	// As in NFC, nothing below the first combining mark needs ordering or composing.
+	for _, r := range kept {
+		if r >= 0x300 || r < 0 {
+			// Dropping a starter can bring together marks that are not in order yet.
+			reorder(kept, class)
+			return encode("", compose(kept, class))
+		}
+	}
+	return encode("", kept)
+}
+
+// firstFrom is the index of the first code point of s not below limit, or len(s).
+func firstFrom(s string, limit rune) int {
+	for i := 0; i < len(s); {
+		// ASCII, eight bytes at a time: the compiler merges the loads.
+		if i+8 <= len(s) {
+			b := s[i : i+8]
+			if (b[0]|b[1]|b[2]|b[3]|b[4]|b[5]|b[6]|b[7])&utf8.RuneSelf == 0 {
+				i += 8
+				continue
+			}
+		}
+		c := s[i]
+		if c < utf8.RuneSelf {
+			i++
+			continue
+		}
+		// A two byte sequence, the accented letters of most text, is decoded here.
+		if c >= 0xC2 && c < 0xE0 && i+1 < len(s) && s[i+1]&0xC0 == 0x80 {
+			if rune(c&0x1F)<<6|rune(s[i+1]&0x3F) >= limit {
+				return i
+			}
+			i += 2
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if r >= limit {
+			return i
+		}
+		i += size
+	}
+	return len(s)
 }
 
 // A byte that is not part of valid UTF-8 travels through the algorithms as -1-byte: a
 // starter with no decomposition that composes with nothing.
-func decompose(s string, class func(rune) byte) []rune {
-	out := make([]rune, 0, len(s))
+func decompose(out []rune, s string, class func(rune) byte) []rune {
+	out = slices.Grow(out, len(s))
 	for i := 0; i < len(s); {
+		if c := s[i]; c < utf8.RuneSelf {
+			out = append(out, rune(c))
+			i++
+			continue
+		}
 		r, size := utf8.DecodeRuneInString(s[i:])
 		switch d, ok := mapped(decompositionIndex, decompositionData, r); {
 		case r == utf8.RuneError && size == 1:
@@ -145,14 +204,24 @@ func composite(a, b rune) (rune, bool) {
 	return rune(number(compositionTable[i*9+6 : i*9+9])), true
 }
 
-func encode(runes []rune) string {
-	out := make([]byte, 0, len(runes))
+func encode(prefix string, runes []rune) string {
+	var out strings.Builder
+	size := len(prefix)
 	for _, r := range runes {
 		if r < 0 {
-			out = append(out, byte(-1-r))
+			size++
 		} else {
-			out = utf8.AppendRune(out, r)
+			size += utf8.RuneLen(r)
 		}
 	}
-	return string(out)
+	out.Grow(size)
+	out.WriteString(prefix)
+	for _, r := range runes {
+		if r < 0 {
+			out.WriteByte(byte(-1 - r))
+		} else {
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }

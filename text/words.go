@@ -12,6 +12,9 @@ import (
 // needsDictionary reports whether the words of r's script can only be found with a
 // dictionary, which this module does not have.
 func needsDictionary(r rune) bool {
+	if r < 0x0e00 {
+		return false // the first of these scripts is Thai
+	}
 	switch r {
 	case 'ー', 0xff70, 0xff9e, 0xff9f: // Japanese marks of the common script
 		return true

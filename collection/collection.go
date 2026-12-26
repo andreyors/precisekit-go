@@ -24,9 +24,11 @@ const (
 
 // set remembers values as JavaScript's Set does.
 type set[T comparable] struct {
-	seen map[T]struct{}
-	refs map[ref]struct{}
-	nan  bool
+	// special is whether a value of T may be a NaN, a zero or a reference.
+	special bool
+	seen    map[T]struct{}
+	refs    map[ref]struct{}
+	nan     bool
 }
 
 // ref is what tells apart maps and slices, which JavaScript compares by reference.
@@ -36,20 +38,42 @@ type ref struct {
 	kind    reflect.Type
 }
 
-func newSet[T comparable](size int) *set[T] { return &set[T]{seen: make(map[T]struct{}, size)} }
+func newSet[T comparable](size int) *set[T] {
+	return &set[T]{special: special[T](), seen: make(map[T]struct{}, size)}
+}
 
-// reflected returns the value of v unless it is of a type that needs no special care.
-func reflected[T comparable](v T) (reflect.Value, bool) {
-	switch any(v).(type) {
-	case nil, string, bool, int, int64:
-		return reflect.Value{}, false
+// special reports whether values of T may need the care that plain tells them apart for.
+// It is asked once per call, so that the other types cost no check per value.
+func special[T comparable]() bool {
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Float32, reflect.Float64, reflect.Interface, reflect.Struct, reflect.Array:
+		return true
 	}
-	return reflect.ValueOf(v), true
+	return false
+}
+
+// plain reports whether v is of a type that needs no special care: comparable, and not a
+// float. Deciding it does not allocate, unlike asking reflect.
+func plain[T comparable](v T) bool {
+	switch any(v).(type) {
+	case nil, string, bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, uintptr:
+		return true
+	}
+	return false
 }
 
 func isNaN[T comparable](v T) bool {
-	r, ok := reflected(v)
-	return ok && r.CanFloat() && math.IsNaN(r.Float())
+	if plain(v) {
+		return false
+	}
+	switch f := any(v).(type) {
+	case float64:
+		return math.IsNaN(f)
+	case float32:
+		return math.IsNaN(float64(f))
+	}
+	r := reflect.ValueOf(v)
+	return r.CanFloat() && math.IsNaN(r.Float())
 }
 
 // add reports whether v was new.
@@ -59,14 +83,23 @@ func (s *set[T]) has(v T) bool { return !s.look(v, false) }
 
 // look reports whether v is absent, and stores it if asked to.
 func (s *set[T]) look(v T, store bool) (absent bool) {
-	if r, ok := reflected(v); ok {
-		switch {
-		case r.CanFloat() && math.IsNaN(r.Float()):
-			absent = !s.nan
-			s.nan = s.nan || store
-			return absent
-		case !r.Comparable():
-			return s.lookRef(r, store)
+	if s.special && !plain(v) {
+		switch f := any(v).(type) {
+		case float64:
+			if math.IsNaN(f) {
+				return s.lookNaN(store)
+			}
+		case float32:
+			if math.IsNaN(float64(f)) {
+				return s.lookNaN(store)
+			}
+		default:
+			switch r := reflect.ValueOf(v); {
+			case r.CanFloat() && math.IsNaN(r.Float()):
+				return s.lookNaN(store)
+			case !r.Comparable():
+				return s.lookRef(r, store)
+			}
 		}
 	}
 	_, found := s.seen[v]
@@ -74,6 +107,13 @@ func (s *set[T]) look(v T, store bool) (absent bool) {
 		s.seen[v] = struct{}{}
 	}
 	return !found
+}
+
+// lookNaN is look for NaN, which equals only itself here.
+func (s *set[T]) lookNaN(store bool) bool {
+	absent := !s.nan
+	s.nan = s.nan || store
+	return absent
 }
 
 // lookRef is look for a value Go cannot compare. One without a reference, an empty slice
@@ -98,8 +138,22 @@ func (s *set[T]) lookRef(v reflect.Value, store bool) bool {
 
 // positiveZero turns -0 into 0, as storing it in a JavaScript Set does.
 func positiveZero[T comparable](v T) T {
-	if r, ok := reflected(v); ok && r.CanFloat() && r.Float() == 0 {
-		return reflect.Zero(r.Type()).Interface().(T)
+	if plain(v) {
+		return v
+	}
+	switch f := any(v).(type) {
+	case float64:
+		if f == 0 {
+			return any(float64(0)).(T)
+		}
+	case float32:
+		if f == 0 {
+			return any(float32(0)).(T)
+		}
+	default:
+		if r := reflect.ValueOf(v); r.CanFloat() && r.Float() == 0 {
+			return reflect.Zero(r.Type()).Interface().(T)
+		}
 	}
 	return v
 }
@@ -116,7 +170,10 @@ func setOf[T comparable](items []T) *set[T] {
 func appendNew[T comparable](out []T, s *set[T], items []T) []T {
 	for _, v := range items {
 		if s.add(v) {
-			out = append(out, positiveZero(v))
+			if s.special {
+				v = positiveZero(v)
+			}
+			out = append(out, v)
 		}
 	}
 	return out
@@ -156,7 +213,10 @@ func Intersection[T comparable](items, values []T) []T {
 	out := []T{}
 	for _, v := range items {
 		if include.has(v) && seen.add(v) {
-			out = append(out, positiveZero(v))
+			if seen.special {
+				v = positiveZero(v)
+			}
+			out = append(out, v)
 		}
 	}
 	return out
@@ -201,13 +261,17 @@ func FindIndexes[T any](items []T, predicate func(T) bool) []int {
 // A key that Go cannot hash, such as a slice in an any, panics.
 func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 	out := map[K]int{}
+	care := special[K]()
 	var nan K
 	nans := 0
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, nans = k, nans+1
 		} else {
-			out[positiveZero(k)]++
+			if care {
+				k = positiveZero(k)
+			}
+			out[k]++
 		}
 	}
 	if nans > 0 {
@@ -219,14 +283,18 @@ func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 // KeyBy maps each key to its last item.
 func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 	out := map[K]T{}
+	care := special[K]()
 	var nan K
 	var last T
 	found := false
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, last, found = k, v, true
 		} else {
-			out[positiveZero(k)] = v
+			if care {
+				k = positiveZero(k)
+			}
+			out[k] = v
 		}
 	}
 	if found {
@@ -238,13 +306,16 @@ func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 // GroupBy collects the items of each key in order.
 func GroupBy[T any, K comparable](items []T, key func(T) K) map[K][]T {
 	out := map[K][]T{}
+	care := special[K]()
 	var nan K
 	var group []T
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, group = k, append(group, v)
 		} else {
-			k = positiveZero(k)
+			if care {
+				k = positiveZero(k)
+			}
 			out[k] = append(out[k], v)
 		}
 	}
@@ -351,6 +422,95 @@ func checkLength(n float64) error {
 	return nil
 }
 
+// powers are the powers of ten that a float64 holds exactly.
+var powers = [...]float64{1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22}
+
+// shortest splits the shortest text of f into digits times a power of ten.
+func shortest(f float64) (digits int64, exponent int) {
+	var buf [32]byte
+	text := strconv.AppendFloat(buf[:0], f, 'e', -1, 64)
+	i, fraction := 0, false
+	for ; text[i] != 'e'; i++ {
+		switch c := text[i]; c {
+		case '-':
+		case '.':
+			fraction = true
+		default:
+			digits = digits*10 + int64(c-'0')
+			if fraction {
+				exponent--
+			}
+		}
+	}
+	sign := 1
+	if text[i+1] == '-' {
+		sign = -1
+	}
+	power := 0
+	for _, c := range text[i+2:] {
+		power = power*10 + int(c-'0')
+	}
+	if text[0] == '-' {
+		digits = -digits
+	}
+	return digits, exponent + sign*power
+}
+
+// scaledRange is the decimal range counted in integers: start, end and step as multiples
+// of one power of ten. It is ok only when every number involved is exact as a float64, so
+// that one division rounds each item as the rational sum would be rounded.
+func scaledRange(start, end, step float64) (out []float64, ok bool, err error) {
+	var digits [3]int64
+	var exponents [3]int
+	scale := 0
+	for i, f := range [...]float64{start, end, step} {
+		digits[i], exponents[i] = shortest(f)
+		if digits[i] != 0 {
+			scale = max(scale, -exponents[i])
+		}
+	}
+	if scale >= len(powers) {
+		return nil, false, nil
+	}
+	for i, n := range digits {
+		if n == 0 {
+			continue
+		}
+		for range exponents[i] + scale {
+			if n > maxSafeInteger/10 || n < -maxSafeInteger/10 {
+				return nil, false, nil
+			}
+			n *= 10
+		}
+		if n > maxSafeInteger || n < -maxSafeInteger {
+			return nil, false, nil
+		}
+		digits[i] = n
+	}
+	base, distance, delta := digits[0], digits[1]-digits[0], digits[2]
+	if distance == 0 || (distance < 0) != (delta < 0) {
+		return []float64{}, true, nil
+	}
+	// A remainder is at least one part in 2^53 of the step, far above what cutting the
+	// quotient to divisionDigits digits drops, so it always counts one more item.
+	count := distance / delta
+	if distance%delta != 0 {
+		count++
+	}
+	if err := checkLength(float64(count)); err != nil {
+		return nil, true, err
+	}
+	out = make([]float64, count)
+	for i := range out {
+		out[i] = float64(base+int64(i)*delta) / powers[scale]
+	}
+	// An integer has no -0: the first item keeps the sign of start + increment*0.
+	if start == 0 && math.Signbit(step) {
+		out[0] = start
+	}
+	return out, true, nil
+}
+
 // Range counts from start towards end, excluding end. The step defaults to 1 or -1.
 // Fractional arguments are added as decimals, so 0.1 three times is 0.3.
 func Range(start, end float64, step ...float64) ([]float64, error) {
@@ -383,6 +543,9 @@ func Range(start, end float64, step ...float64) ([]float64, error) {
 			out[i] = start + float64(float64(i)*increment)
 		}
 		return out, nil
+	}
+	if out, ok, err := scaledRange(start, end, increment); ok {
+		return out, err
 	}
 	base, delta := decimal(start), decimal(increment)
 	quotient := new(big.Rat).Sub(decimal(end), base)

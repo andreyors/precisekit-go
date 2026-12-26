@@ -57,13 +57,16 @@ func unsafe(key string) bool {
 // the issues of the schema fields first, both they and the input keys in sorted order.
 func Record(input any, schema Schema, options Options) (map[string]any, error) {
 	record, ok := input.(map[string]any)
-	report := &Error{}
+	// The report stays on the stack: only a rejection copies it out.
+	var report Error
 	if !ok {
 		report.add(CodeInvalidRecord)
-		return nil, report
+		return nil, rejected(report)
 	}
 	data := make(map[string]any, len(schema))
-	for _, key := range slices.Sorted(maps.Keys(schema)) {
+	keys := slices.AppendSeq(make([]string, 0, len(schema)), maps.Keys(schema))
+	slices.Sort(keys)
+	for _, key := range keys {
 		field := schema[key]
 		switch {
 		case unsafe(key):
@@ -75,17 +78,24 @@ func Record(input any, schema Schema, options Options) (map[string]any, error) {
 		}
 	}
 	if options.RejectUnknown {
-		for _, key := range slices.Sorted(maps.Keys(record)) {
+		var unknown []string
+		for key := range record {
 			if _, known := schema[key]; !known {
-				report.add(CodeUnknownField, key)
+				unknown = append(unknown, key)
 			}
+		}
+		slices.Sort(unknown)
+		for _, key := range unknown {
+			report.add(CodeUnknownField, key)
 		}
 	}
 	if len(report.Issues) > 0 {
-		return nil, report
+		return nil, rejected(report)
 	}
 	return data, nil
 }
+
+func rejected(report Error) error { return &report }
 
 // apply normalizes one field of record into data.
 func (e *Error) apply(record map[string]any, key string, field Field, data map[string]any) {
@@ -120,31 +130,49 @@ func (e *Error) apply(record map[string]any, key string, field Field, data map[s
 // an *Error that also holds the entries that did fit.
 func Array(input any, item Func, options ArrayOptions) ([]any, error) {
 	list, ok := input.([]any)
-	report := &Error{Entries: []Entry{}}
+	var report Error
 	if !ok || item == nil {
 		report.add(CodeInvalidArray)
-		return nil, report
+		report.Entries = []Entry{}
+		return nil, rejected(report)
 	}
+	// The entries that fit are collected as the result until one does not; only then are
+	// they listed with their indexes.
+	data := make([]any, 0, len(list))
 	for index, value := range list {
 		normalized, err := item(value)
 		switch {
 		case err == nil:
-			report.Entries = append(report.Entries, Entry{Index: index, Data: normalized})
-		case !report.nest(index, err):
-			report.add(CodeInvalidEntry, index)
+			if report.Entries == nil {
+				data = append(data, normalized)
+			} else {
+				report.Entries = append(report.Entries, Entry{Index: index, Data: normalized})
+			}
+		default:
+			if report.Entries == nil {
+				report.Entries = entries(data)
+			}
+			if !report.nest(index, err) {
+				report.add(CodeInvalidEntry, index)
+			}
 		}
 		if options.FailFast && len(report.Issues) > 0 {
 			break
 		}
 	}
 	if len(report.Issues) > 0 {
-		return nil, report
-	}
-	data := make([]any, len(report.Entries))
-	for i, entry := range report.Entries {
-		data[i] = entry.Data
+		return nil, rejected(report)
 	}
 	return data, nil
+}
+
+// entries lists data as the first entries of a list.
+func entries(data []any) []Entry {
+	out := make([]Entry, len(data))
+	for i, v := range data {
+		out[i] = Entry{Index: i, Data: v}
+	}
+	return out
 }
 
 // RecordFunc returns Record with a fixed schema, for use as a nested field or a list item.
