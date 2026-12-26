@@ -59,17 +59,46 @@ func StripNFC(s string, drop func(rune) bool) string {
 			kept = append(kept, r)
 		}
 	}
-	// Dropping a starter can bring together marks that are not in order yet.
-	reorder(kept, class)
-	return encode("", compose(kept, class))
+	// As in NFC, nothing below the first combining mark needs ordering or composing.
+	for _, r := range kept {
+		if r >= 0x300 || r < 0 {
+			// Dropping a starter can bring together marks that are not in order yet.
+			reorder(kept, class)
+			return encode("", compose(kept, class))
+		}
+	}
+	return encode("", kept)
 }
 
 // firstFrom is the index of the first code point of s not below limit, or len(s).
 func firstFrom(s string, limit rune) int {
-	for i, r := range s {
+	for i := 0; i < len(s); {
+		// ASCII, eight bytes at a time: the compiler merges the loads.
+		if i+8 <= len(s) {
+			b := s[i : i+8]
+			if (b[0]|b[1]|b[2]|b[3]|b[4]|b[5]|b[6]|b[7])&utf8.RuneSelf == 0 {
+				i += 8
+				continue
+			}
+		}
+		c := s[i]
+		if c < utf8.RuneSelf {
+			i++
+			continue
+		}
+		// A two byte sequence, the accented letters of most text, is decoded here.
+		if c >= 0xC2 && c < 0xE0 && i+1 < len(s) && s[i+1]&0xC0 == 0x80 {
+			if rune(c&0x1F)<<6|rune(s[i+1]&0x3F) >= limit {
+				return i
+			}
+			i += 2
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
 		if r >= limit {
 			return i
 		}
+		i += size
 	}
 	return len(s)
 }
