@@ -5,6 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/andreyors/precisekit-go/internal/fit"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
@@ -47,7 +48,7 @@ func NormalizeWhitespace(text string) string {
 		out.WriteString(text[start:end])
 		start = end
 	}
-	return out.String()
+	return fit.String(&out)
 }
 
 func notSpace(r rune) bool { return !uni.IsSpace(r) }
@@ -171,7 +172,7 @@ func Slugify(text string) string {
 		}
 		i += size
 	}
-	return out.String()
+	return fit.String(&out)
 }
 
 var (

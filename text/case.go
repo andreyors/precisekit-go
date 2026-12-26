@@ -5,6 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/andreyors/precisekit-go/internal/fit"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
@@ -117,7 +118,7 @@ func joinWords(text, glue string, capitalizeFrom int) string {
 		}
 		start, end = nextWord(text, end)
 	}
-	return out.String()
+	return fit.String(&out)
 }
 
 // never is a word number that no text reaches.

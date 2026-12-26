@@ -68,7 +68,10 @@ func Truncate(text string, maxLength int, ellipsis string, preserveWords bool) (
 	}
 	cut, marked := skip(ellipsis, 0, maxLength)
 	if marked >= maxLength {
-		return ellipsis[:cut], nil
+		if cut < len(ellipsis) {
+			return strings.Clone(ellipsis[:cut]), nil
+		}
+		return ellipsis, nil
 	}
 	end, _ := skip(text, 0, maxLength-marked)
 	prefix := text[:end]
@@ -79,6 +82,10 @@ func Truncate(text string, maxLength int, ellipsis string, preserveWords bool) (
 			}
 		}
 		prefix = strings.TrimRightFunc(prefix, uni.IsSpace)
+	}
+	if ellipsis == "" {
+		// Concatenation would hand out the slice, and with it the whole of text.
+		return strings.Clone(prefix), nil
 	}
 	return prefix + ellipsis, nil
 }
@@ -102,7 +109,12 @@ func Shorten(text string, startLength, endLength int, separator string) (string,
 	}
 	head, _ := skip(text, 0, startLength)
 	tail, _ := skip(text, head, length-startLength-endLength)
-	return text[:head] + separator + text[tail:], nil
+	out := text[:head] + separator + text[tail:]
+	if separator == "" && (head == 0 || tail == len(text)) {
+		// Nothing was joined, so out is still a slice of text.
+		out = strings.Clone(out)
+	}
+	return out, nil
 }
 
 // Mask replaces every character of text with mask, except the first visibleStart and the
