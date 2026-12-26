@@ -7,7 +7,7 @@ import (
 	"compress/gzip"
 	"context"
 	"embed"
-	"encoding/json"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"slices"
@@ -180,15 +180,32 @@ func read(ctx context.Context, source Source, name string) (*data.Locale, error)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	text, err := readAtMost(r, maxData)
+	text, err := inflate(r, raw)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	l := &data.Locale{}
-	if err := json.Unmarshal(text, l); err != nil {
+	l, err := data.Decode(text)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	return l, nil
+}
+
+// inflate reads what r decompresses from raw into one buffer of the size the gzip trailer
+// states, which is only a hint: the limit of the data holds whatever it says.
+func inflate(r io.Reader, raw []byte) ([]byte, error) {
+	size := 0
+	if len(raw) >= 4 {
+		size = int(min(binary.LittleEndian.Uint32(raw[len(raw)-4:]), maxData))
+	}
+	b := bytes.NewBuffer(make([]byte, 0, size+bytes.MinRead))
+	if _, err := b.ReadFrom(io.LimitReader(r, maxData+1)); err != nil {
+		return nil, err
+	}
+	if b.Len() > maxData {
+		return nil, fmt.Errorf("larger than %d bytes", maxData)
+	}
+	return b.Bytes(), nil
 }
 
 // readAtMost reads all of r, refusing more than limit bytes.

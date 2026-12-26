@@ -56,7 +56,7 @@ func FormatRelativeTime(t, now time.Time, options RelativeOptions) (string, erro
 	count := math.Trunc(difference / relativeUnits[unit])
 	d := &locale.Dates
 	if numeric == "auto" {
-		if phrase, ok := d.RelativePhrases[unit][strconv.Itoa(int(count))]; ok {
+		if phrase, ok := d.RelativePhrases[unit].Get(strconv.Itoa(int(count))); ok {
 			return phrase, nil
 		}
 	}
@@ -173,7 +173,7 @@ func zoneName(z *data.ZoneData, zone string, unix int64, offset, style int) stri
 			if offsets[j] != offset {
 				continue
 			}
-			if shown := z.Names[offsets[j+1]][style]; shown != "" {
+			if shown := z.Name(offsets[j+1], style); shown != "" {
 				return shown
 			}
 		}
