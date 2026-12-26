@@ -26,20 +26,23 @@ func FormatDuration(d time.Duration, maxUnits int) (string, error) {
 	if d < time.Second {
 		return strconv.FormatInt(d.Milliseconds(), 10) + "ms", nil
 	}
-	var parts []string
-	for _, unit := range []struct {
-		label string
+	// The longest text, of the longest Duration, is 19 bytes.
+	var buf [32]byte
+	out, parts := buf[:0], 0
+	for _, unit := range [4]struct {
+		label byte
 		size  time.Duration
-	}{{"d", 24 * time.Hour}, {"h", time.Hour}, {"m", time.Minute}, {"s", time.Second}} {
-		if amount := d / unit.size; amount > 0 {
-			parts = append(parts, strconv.FormatInt(int64(amount), 10)+unit.label)
+	}{{'d', 24 * time.Hour}, {'h', time.Hour}, {'m', time.Minute}, {'s', time.Second}} {
+		if amount := d / unit.size; amount > 0 && (maxUnits == 0 || parts < maxUnits) {
+			if parts > 0 {
+				out = append(out, ' ')
+			}
+			out = append(strconv.AppendInt(out, int64(amount), 10), unit.label)
+			parts++
 		}
 		d %= unit.size
 	}
-	if maxUnits > 0 && maxUnits < len(parts) {
-		parts = parts[:maxUnits]
-	}
-	return strings.Join(parts, " "), nil
+	return string(out), nil
 }
 
 // durationUnit returns the milliseconds of a unit name, in any letter case.
