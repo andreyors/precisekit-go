@@ -4,6 +4,7 @@ package decimal
 // String. A failed read leaves the value unchanged.
 
 import (
+	"bytes"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
@@ -22,16 +23,18 @@ func (d *Decimal) set(s string) error {
 }
 
 // MarshalText implements [encoding.TextMarshaler].
-func (d Decimal) MarshalText() ([]byte, error) { return []byte(d.String()), nil }
+func (d Decimal) MarshalText() ([]byte, error) {
+	var buf [64]byte
+	return bytes.Clone(d.appendText(buf[:0])), nil
+}
 
 // UnmarshalText implements [encoding.TextUnmarshaler].
 func (d *Decimal) UnmarshalText(text []byte) error { return d.set(string(text)) }
 
 // MarshalJSON writes d as a string, so that no reader rounds it to a float64.
 func (d Decimal) MarshalJSON() ([]byte, error) {
-	s := d.String() // only digits, '-' and '.': nothing to escape
-	out := make([]byte, 0, len(s)+2)
-	return append(append(append(out, '"'), s...), '"'), nil
+	var buf [64]byte // the text is only digits, '-' and '.': nothing to escape
+	return bytes.Clone(append(d.appendText(append(buf[:0], '"')), '"')), nil
 }
 
 // UnmarshalJSON reads a string or a number. null leaves d unchanged.
@@ -40,6 +43,9 @@ func (d *Decimal) UnmarshalJSON(data []byte) error {
 	case string(data) == "null":
 		return nil
 	case len(data) > 0 && data[0] == '"':
+		if text, ok := plainString(data); ok {
+			return d.set(string(text))
+		}
 		var s string
 		if err := json.Unmarshal(data, &s); err != nil {
 			return fmt.Errorf("%w: %w", errs.ErrInvalidFormat, err)
@@ -47,6 +53,21 @@ func (d *Decimal) UnmarshalJSON(data []byte) error {
 		return d.set(s)
 	}
 	return d.set(string(data))
+}
+
+// plainString returns the content of a JSON string that stands for itself: printable ASCII
+// without escapes.
+func plainString(data []byte) ([]byte, bool) {
+	if len(data) < 2 || data[len(data)-1] != '"' {
+		return nil, false
+	}
+	text := data[1 : len(data)-1]
+	for _, c := range text {
+		if c < ' ' || c > '~' || c == '"' || c == '\\' {
+			return nil, false
+		}
+	}
+	return text, true
 }
 
 // Scan implements [database/sql.Scanner] for string, []byte, int64 and float64. NULL and
