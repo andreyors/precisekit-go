@@ -2,22 +2,21 @@ package text
 
 import (
 	"fmt"
-	"slices"
+	"math"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
 
-// graphemes splits text into extended grapheme clusters.
-func graphemes(text string) []string {
-	out := make([]string, 0, len(text))
-	for text != "" {
-		size := uni.GraphemeLen(text)
-		out = append(out, text[:size])
-		text = text[size:]
+// skip returns the offset in text that follows the n grapheme clusters after offset from,
+// and how many there were: fewer than n when the text ends first.
+func skip(text string, from, n int) (end, count int) {
+	for end = from; count < n && end < len(text); count++ {
+		end += uni.GraphemeLen(text[end:])
 	}
-	return out
+	return end, count
 }
 
 func checkLength(n int, name string) error {
@@ -29,9 +28,13 @@ func checkLength(n int, name string) error {
 
 // Reverse reverses text character by character, so emoji and accents stay whole.
 func Reverse(text string) string {
-	chars := graphemes(text)
-	slices.Reverse(chars)
-	return strings.Join(chars, "")
+	out := make([]byte, len(text))
+	for rest := text; rest != ""; {
+		size := uni.GraphemeLen(rest)
+		copy(out[len(rest)-size:], rest[:size])
+		rest = rest[size:]
+	}
+	return string(out)
 }
 
 // FirstChar returns the first character of text, or "" when text is empty.
@@ -39,6 +42,10 @@ func FirstChar(text string) string { return text[:uni.GraphemeLen(text)] }
 
 // LastChar returns the last character of text, or "" when text is empty.
 func LastChar(text string) string {
+	// There is a boundary between ASCII and printable ASCII that follows it.
+	if n := len(text); n > 0 && text[n-1] >= ' ' && text[n-1] < 0x7f && (n == 1 || text[n-2] < utf8.RuneSelf) {
+		return text[n-1:]
+	}
 	size := 0
 	for rest := text; rest != ""; rest = rest[size:] {
 		size = uni.GraphemeLen(rest)
@@ -52,18 +59,21 @@ func Truncate(text string, maxLength int, ellipsis string, preserveWords bool) (
 	if err := checkLength(maxLength, "maxLength"); err != nil {
 		return "", err
 	}
-	chars := graphemes(text)
-	if len(chars) <= maxLength {
+	// A character takes at least one byte.
+	if len(text) <= maxLength {
 		return text, nil
 	}
-	marker := graphemes(ellipsis)
-	if len(marker) >= maxLength {
-		return strings.Join(marker[:maxLength], ""), nil
+	if end, _ := skip(text, 0, maxLength); end == len(text) {
+		return text, nil
 	}
-	length := maxLength - len(marker)
-	prefix := strings.Join(chars[:length], "")
+	cut, marked := skip(ellipsis, 0, maxLength)
+	if marked >= maxLength {
+		return ellipsis[:cut], nil
+	}
+	end, _ := skip(text, 0, maxLength-marked)
+	prefix := text[:end]
 	if preserveWords {
-		if strings.IndexFunc(chars[length], uni.IsSpace) < 0 {
+		if next, _ := skip(text, end, 1); strings.IndexFunc(text[end:next], uni.IsSpace) < 0 {
 			if space := strings.LastIndexFunc(prefix, uni.IsSpace); space >= 0 {
 				prefix = prefix[:space]
 			}
@@ -82,12 +92,17 @@ func Shorten(text string, startLength, endLength int, separator string) (string,
 	if err := checkLength(endLength, "endLength"); err != nil {
 		return "", err
 	}
-	chars := graphemes(text)
+	_, length := skip(text, 0, math.MaxInt)
 	// Subtract instead of adding, so that large lengths cannot overflow.
-	if startLength >= len(chars) || len(graphemes(separator)) >= len(chars)-startLength-endLength {
+	if startLength >= length {
 		return text, nil
 	}
-	return strings.Join(chars[:startLength], "") + separator + strings.Join(chars[len(chars)-endLength:], ""), nil
+	if _, n := skip(separator, 0, math.MaxInt); n >= length-startLength-endLength {
+		return text, nil
+	}
+	head, _ := skip(text, 0, startLength)
+	tail, _ := skip(text, head, length-startLength-endLength)
+	return text[:head] + separator + text[tail:], nil
 }
 
 // Mask replaces every character of text with mask, except the first visibleStart and the
@@ -102,9 +117,19 @@ func Mask(text string, visibleStart, visibleEnd int, mask string) (string, error
 	if mask == "" || uni.GraphemeLen(mask) != len(mask) {
 		return "", fmt.Errorf("%w: mask must contain exactly one character, received %q", errs.ErrInvalidArgValue, mask)
 	}
-	chars := graphemes(text)
-	for i := visibleStart; i < len(chars)-visibleEnd; i++ {
-		chars[i] = mask
+	_, length := skip(text, 0, math.MaxInt)
+	masked := length - visibleEnd - visibleStart
+	if visibleStart >= length-visibleEnd {
+		return text, nil
 	}
-	return strings.Join(chars, ""), nil
+	head, _ := skip(text, 0, visibleStart)
+	tail, _ := skip(text, head, masked)
+	var out strings.Builder
+	out.Grow(head + masked*len(mask) + len(text) - tail)
+	out.WriteString(text[:head])
+	for range masked {
+		out.WriteString(mask)
+	}
+	out.WriteString(text[tail:])
+	return out.String(), nil
 }
