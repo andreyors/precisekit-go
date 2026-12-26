@@ -10,8 +10,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/jsdata"
 )
 
 // maxNesting is how deep encoding/json reads.
@@ -78,19 +80,29 @@ func Parse(text string, o Options) (any, error) {
 		}
 		return nil, fmt.Errorf("%w: not a JSON value", errs.ErrInvalidFormat)
 	}
-	d := json.NewDecoder(strings.NewReader(text))
-	d.UseNumber()
-	value, root, err := build(d)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", errs.ErrInvalidFormat, err)
-	}
-	if o.MaxDepth == nil && o.ProtoPolicy == Preserve {
+	// Containers are recorded only when something could be wrong with them.
+	deep := o.MaxDepth != nil && nesting(text) > *o.MaxDepth
+	inspected := deep || o.ProtoPolicy != Preserve && mayNameUnsafeKey(text)
+	p := parser{text: text, record: inspected}
+	value, root := p.value()
+	if !inspected {
 		return value, nil
 	}
 	if err := inspect(root, o); err != nil {
 		return nil, err
 	}
 	return value, nil
+}
+
+func unsafeKey(key string) bool {
+	return key == "__proto__" || key == "constructor" || key == "prototype"
+}
+
+// mayNameUnsafeKey reports whether a key of text could be one that reaches a prototype: it
+// is written out or takes an escape.
+func mayNameUnsafeKey(text string) bool {
+	return strings.IndexByte(text, '\\') >= 0 || strings.Contains(text, "__proto__") ||
+		strings.Contains(text, "constructor") || strings.Contains(text, "prototype")
 }
 
 // container remembers the order of the members of an object or array, which decides
@@ -102,59 +114,135 @@ type container struct {
 	elements []*container
 }
 
-func build(d *json.Decoder) (any, *container, error) {
-	token, err := d.Token()
-	if err != nil {
-		return nil, nil, err
-	}
-	switch t := token.(type) {
-	case json.Number:
-		// ParseFloat already returns the infinity or zero JavaScript would.
-		f, _ := strconv.ParseFloat(t.String(), 64)
-		return f, nil, nil
-	case json.Delim:
-		c := &container{}
-		if t == '[' {
-			list := []any{}
-			for d.More() {
-				value, child, err := build(d)
-				if err != nil {
-					return nil, nil, err
-				}
-				list = append(list, value)
-				if child != nil {
-					c.elements = append(c.elements, child)
-				}
-			}
-			_, err = d.Token()
-			return list, c, err
+// parser reads text that json.Valid has accepted, so it does not check the syntax again.
+type parser struct {
+	text   string
+	at     int
+	record bool // whether to keep a container for every object and array
+	// The members of the open arrays and objects, so that each is allocated once at its size.
+	elements []any
+	members  []member
+}
+
+type member struct {
+	key   string
+	value any
+	child *container
+}
+
+// next returns the first byte of the next token or delimiter.
+func (p *parser) next() byte {
+	for {
+		switch c := p.text[p.at]; c {
+		case ' ', '\t', '\r', '\n', ',', ':':
+			p.at++
+		default:
+			return c
 		}
-		c.object, c.named = map[string]any{}, map[string]*container{}
-		for d.More() {
-			name, err := d.Token()
-			if err != nil {
-				return nil, nil, err
-			}
-			key, _ := name.(string)
-			value, child, err := build(d)
-			if err != nil {
-				return nil, nil, err
-			}
-			if _, seen := c.object[key]; !seen {
-				c.keys = append(c.keys, key)
-			}
-			c.object[key], c.named[key] = value, child
-		}
-		_, err = d.Token()
-		return c.object, c, err
 	}
-	return token, nil, nil
+}
+
+// string reads the string that starts here into memory of its own, so that a kept value
+// does not hold on to the whole text.
+func (p *parser) string() string {
+	start, escaped := p.at, false
+	for p.at++; p.text[p.at] != '"'; p.at++ {
+		if p.text[p.at] == '\\' {
+			escaped = true
+			p.at++
+		}
+	}
+	p.at++
+	if raw := p.text[start+1 : p.at-1]; !escaped && utf8.ValidString(raw) {
+		return strings.Clone(raw)
+	}
+	// encoding/json decodes the escapes and replaces what is not UTF-8.
+	var decoded string
+	_ = json.Unmarshal([]byte(p.text[start:p.at]), &decoded) // valid by now
+	return decoded
+}
+
+func (p *parser) value() (any, *container) {
+	switch p.next() {
+	case '"':
+		return p.string(), nil
+	case '{':
+		return p.object()
+	case '[':
+		return p.array()
+	case 't':
+		p.at += len("true")
+		return true, nil
+	case 'f':
+		p.at += len("false")
+		return false, nil
+	case 'n':
+		p.at += len("null")
+		return nil, nil
+	}
+	start := p.at
+	for p.at < len(p.text) && strings.IndexByte("+-.0123456789Ee", p.text[p.at]) >= 0 {
+		p.at++
+	}
+	// ParseFloat already returns the infinity or zero JavaScript would.
+	f, _ := strconv.ParseFloat(p.text[start:p.at], 64)
+	return f, nil
+}
+
+func (p *parser) array() (any, *container) {
+	var c *container
+	if p.record {
+		c = &container{}
+	}
+	p.at++
+	mark := len(p.elements)
+	for p.next() != ']' {
+		value, child := p.value()
+		p.elements = append(p.elements, value)
+		if child != nil {
+			c.elements = append(c.elements, child)
+		}
+	}
+	p.at++
+	list := make([]any, len(p.elements)-mark)
+	copy(list, p.elements[mark:])
+	p.elements = p.elements[:mark]
+	return list, c
+}
+
+func (p *parser) object() (any, *container) {
+	p.at++
+	mark := len(p.members)
+	for p.next() != '}' {
+		key := p.string()
+		p.next()
+		value, child := p.value()
+		p.members = append(p.members, member{key, value, child})
+	}
+	p.at++
+	members := p.members[mark:]
+	object := make(map[string]any, len(members))
+	var c *container
+	if p.record {
+		c = &container{object: object, named: make(map[string]*container, len(members))}
+	}
+	for _, m := range members {
+		if c != nil {
+			if _, seen := object[m.key]; !seen {
+				c.keys = append(c.keys, m.key)
+			}
+			c.named[m.key] = m.child
+		}
+		object[m.key] = m.value
+	}
+	p.members = p.members[:mark]
+	return object, c
 }
 
 // index reports whether JavaScript treats key as an array index, which it lists first.
-func index(key string) (uint64, bool) {
-	n, err := strconv.ParseUint(key, 10, 32)
-	return n, err == nil && n != 1<<32-1 && strconv.FormatUint(n, 10) == key
+func index(key string) (int64, bool) {
+	n, ok := jsdata.Index(key)
+	return n, ok && n < 1<<32-1
 }
 
 func propertyOrder(a, b string) int {
@@ -205,7 +293,7 @@ func inspect(root *container, o Options) error {
 		}
 		slices.SortStableFunc(next.c.keys, propertyOrder)
 		for _, key := range next.c.keys {
-			if key == "__proto__" || key == "constructor" || key == "prototype" {
+			if unsafeKey(key) {
 				if o.ProtoPolicy == Reject {
 					return fmt.Errorf("%w: disallowed JSON property %q", errs.ErrUnsafeKey, key)
 				}
