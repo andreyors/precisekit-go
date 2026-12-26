@@ -266,15 +266,21 @@ func FormatInTimeZone(t time.Time, zone, locale string, options InZoneOptions) (
 			b.WriteString(zoneName(&found.Zones, zone, t.Unix(), offset, len(code)/4))
 			continue
 		}
-		b.WriteString(styleField(&found.Dates, code, f))
+		writeStyleField(&b, &found.Dates, code, f)
 	}
 	return b.String(), nil
 }
 
-// styleField writes one {code} of a style pattern, but for the zone, from the fields of the
+// writeStyleField writes one {code} of a style pattern, but for the zone, from the fields of the
 // calendar of d.
-func styleField(d *data.DateData, code string, f fields) string {
-	number := func(value int) string { return nativeDigits(padInt(value, len(code)), d.Digits) }
+func writeStyleField(b *strings.Builder, d *data.DateData, code string, f fields) {
+	number := func(value int) {
+		if d.Digits == "" {
+			writeInt(b, value, len(code))
+			return
+		}
+		b.WriteString(nativeDigits(padInt(value, len(code)), d.Digits))
+	}
 	// The second letter of a list code is its index.
 	list := func() int {
 		index, _ := strconv.Atoi(code[1:])
@@ -282,21 +288,27 @@ func styleField(d *data.DateData, code string, f fields) string {
 	}
 	switch code[0] {
 	case 'W':
-		return d.StyleWeekdays[list()][f.weekday]
+		b.WriteString(d.StyleWeekdays[list()][f.weekday])
+		return
 	case 'N':
-		return d.StyleMonths[list()][f.month]
+		b.WriteString(d.StyleMonths[list()][f.month])
+		return
 	case 'G':
 		era := 0
 		if f.year > 0 {
 			era = 1
 		}
-		return d.StyleEras[list()][era]
+		b.WriteString(d.StyleEras[list()][era])
+		return
 	case 'P':
-		return d.StylePeriods[list()][f.hours]
+		b.WriteString(d.StylePeriods[list()][f.hours])
+		return
 	case 'M':
-		return number(f.month + 1)
+		number(f.month + 1)
+		return
 	case 'd':
-		return number(f.date)
+		number(f.date)
+		return
 	case 'y':
 		year, sign := f.year, ""
 		switch {
@@ -308,19 +320,27 @@ func styleField(d *data.DateData, code string, f fields) string {
 		if code == "yy" {
 			year %= 100
 		}
-		return sign + number(year)
+		b.WriteString(sign)
+		number(year)
+		return
 	case 'h':
-		return number(cmp.Or(f.hours%12, 12))
+		number(cmp.Or(f.hours%12, 12))
+		return
 	case 'K':
-		return number(f.hours % 12)
+		number(f.hours % 12)
+		return
 	case 'H':
-		return number(f.hours)
+		number(f.hours)
+		return
 	case 'k':
-		return number(cmp.Or(f.hours, 24))
+		number(cmp.Or(f.hours, 24))
+		return
 	case 'm':
-		return number(f.minutes)
+		number(f.minutes)
+		return
 	case 's':
-		return number(f.seconds)
+		number(f.seconds)
+		return
 	}
 	panic("locale: unknown pattern field " + code)
 }

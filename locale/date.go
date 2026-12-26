@@ -141,7 +141,25 @@ func pad(value float64, length int) string {
 	return text
 }
 
-func padInt(value, length int) string { return pad(float64(value), length) }
+// writeInt writes value as pad does, without the cost of a float.
+func writeInt(b *strings.Builder, value, length int) {
+	var buf [20]byte
+	digits := strconv.AppendInt(buf[:0], int64(value), 10)
+	if value < 0 {
+		b.WriteByte('-')
+		digits = digits[1:]
+	}
+	for i := len(digits); i < length; i++ {
+		b.WriteByte('0')
+	}
+	b.Write(digits)
+}
+
+func padInt(value, length int) string {
+	var b strings.Builder
+	writeInt(&b, value, length)
+	return b.String()
+}
 
 // zoneSign is the sign of the zone for an offset in minutes west of Greenwich.
 func zoneSign(offset int) string {
@@ -207,30 +225,25 @@ func run(pattern string, at int, c byte) int {
 	return at
 }
 
-// tokenize splits a pattern into quoted literals, runs of a letter and single bytes. With long
-// set, only P and p runs are grouped.
-func tokenize(pattern string, long bool) []string {
-	var pieces []string
-	for at := 0; at < len(pattern); {
-		start := at
-		c := pattern[at]
-		at++
-		switch {
-		case c == '\'':
-			at = quoted(pattern, at)
-		case long && (c == 'P' || c == 'p'):
-			at = run(pattern, at, c)
-			if c == 'P' {
-				at = run(pattern, at, 'p')
-			}
-		case !long && strings.IndexByte("yYQqMLwIdDecihHKkms", c) >= 0 && at < len(pattern) && pattern[at] == 'o':
-			at++
-		case !long && isWord(c):
-			at = run(pattern, at, c)
+// nextToken returns the end of the token of a pattern that starts at at: a quoted literal, a
+// run of a letter or a single byte. With long set, only P and p runs are grouped.
+func nextToken(pattern string, at int, long bool) int {
+	c := pattern[at]
+	at++
+	switch {
+	case c == '\'':
+		return quoted(pattern, at)
+	case long && (c == 'P' || c == 'p'):
+		at = run(pattern, at, c)
+		if c == 'P' {
+			at = run(pattern, at, 'p')
 		}
-		pieces = append(pieces, pattern[start:at])
+	case !long && strings.IndexByte("yYQqMLwIdDecihHKkms", c) >= 0 && at < len(pattern) && pattern[at] == 'o':
+		at++
+	case !long && isWord(c):
+		at = run(pattern, at, c)
 	}
-	return pieces
+	return at
 }
 
 // The long formats of P and p. They are English in every locale.
@@ -252,6 +265,25 @@ func expandLong(token string) string {
 	}
 	text := strings.Replace(longDateTimes[width(at)], "{{date}}", longDates[width(at)], 1)
 	return strings.Replace(text, "{{time}}", longTimes[width(len(token)-at)], 1)
+}
+
+// expand replaces the P, p and Pp tokens of a pattern.
+func expand(pattern string) string {
+	if strings.IndexByte(pattern, 'P') < 0 && strings.IndexByte(pattern, 'p') < 0 {
+		return pattern
+	}
+	var expanded strings.Builder
+	expanded.Grow(len(pattern) + 64)
+	for at := 0; at < len(pattern); {
+		end := nextToken(pattern, at, true)
+		piece := pattern[at:end]
+		at = end
+		if piece[0] == 'P' || piece[0] == 'p' {
+			piece = expandLong(piece)
+		}
+		expanded.WriteString(piece)
+	}
+	return expanded.String()
 }
 
 // FormatDate formats t with Unicode date tokens such as "yyyy-MM-dd HH:mm" or "EEEE, MMMM do".
@@ -281,23 +313,16 @@ func FormatDate(t time.Time, pattern string, options DateOptions) (string, error
 		return "", outOfRange("firstWeekContainsDate must be between 1 and 7")
 	}
 
-	var expanded strings.Builder
-	for _, piece := range tokenize(pattern, true) {
-		if piece[0] == 'P' || piece[0] == 'p' {
-			piece = expandLong(piece)
-		}
-		expanded.WriteString(piece)
-	}
-	pieces := tokenize(expanded.String(), false)
-	for _, piece := range pieces {
-		if isWord(piece[0]) && piece[0] > '9' && piece[0] != '_' && !strings.Contains("GyYuRQqMLwIdDEeciabBhHKkmsSXxOztT", piece[:1]) {
-			return "", badOption("format token", piece[:1])
-		}
-	}
-
+	pattern = expand(pattern)
 	r := renderer{fields: f, weeks: w, names: words}
 	var b strings.Builder
-	for _, piece := range pieces {
+	b.Grow(len(pattern) + 24)
+	// A token that is not one is reported before one that was not allowed.
+	var refused error
+	for at := 0; at < len(pattern); {
+		end := nextToken(pattern, at, false)
+		piece := pattern[at:end]
+		at = end
 		switch {
 		case piece == "''":
 			b.WriteByte('\'')
@@ -309,13 +334,18 @@ func FormatDate(t time.Time, pattern string, options DateOptions) (string, error
 			b.WriteString(strings.ReplaceAll(text, "''", "'"))
 		case !isWord(piece[0]) || piece[0] <= '9' || piece[0] == '_':
 			b.WriteString(piece)
+		case strings.IndexByte("GyYuRQqMLwIdDEeciabBhHKkmsSXxOztT", piece[0]) < 0:
+			return "", badOption("format token", piece[:1])
 		case !options.UseAdditionalWeekYearTokens && (piece == "YY" || piece == "YYYY"):
-			return "", badOption("format token (use y for years, or allow week years)", piece)
+			refused = cmp.Or(refused, badOption("format token (use y for years, or allow week years)", piece))
 		case !options.UseAdditionalDayOfYearTokens && (piece == "D" || piece == "DD"):
-			return "", badOption("format token (use d for days, or allow days of the year)", piece)
+			refused = cmp.Or(refused, badOption("format token (use d for days, or allow days of the year)", piece))
 		default:
-			b.WriteString(r.render(piece))
+			r.render(&b, piece)
 		}
+	}
+	if refused != nil {
+		return "", refused
 	}
 	return b.String(), nil
 }
@@ -346,27 +376,28 @@ func widthOf(length int) int {
 	return wide
 }
 
-func (r renderer) render(token string) string {
+func (r renderer) render(b *strings.Builder, token string) {
 	letter, length := token[0], len(token)
 	ordinalToken := length == 2 && token[1] == 'o'
 	// numeric writes a value as digits or, for the o tokens, as an ordinal.
-	numeric := func(value int) string {
+	numeric := func(value int) {
 		if ordinalToken {
-			return r.names.ordinal(value)
+			b.WriteString(r.names.ordinal(value))
+			return
 		}
-		return padInt(value, length)
+		writeInt(b, value, length)
 	}
 	day := epochDay(r.year, time.Month(r.month+1), r.date)
 	eraYear := r.year
 	if eraYear <= 0 {
 		eraYear = 1 - eraYear
 	}
-	weekday := func() string {
+	weekday := func() {
 		width := widthOf(length)
 		if length == 6 {
 			width = tiny
 		}
-		return r.names.weekday(r.weekday, width)
+		b.WriteString(r.names.weekday(r.weekday, width))
 	}
 	switch letter {
 	case 'G':
@@ -374,89 +405,122 @@ func (r renderer) render(token string) string {
 		if r.year > 0 {
 			era = 1
 		}
-		return r.names.era(era, widthOf(length))
+		b.WriteString(r.names.era(era, widthOf(length)))
+		return
 	case 'y':
 		if token == "yy" {
-			return padInt(eraYear%100, length)
+			writeInt(b, eraYear%100, length)
+			return
 		}
-		return numeric(eraYear)
+		numeric(eraYear)
+		return
 	case 'Y':
 		year := r.weeks.year(r.year, day)
 		if year <= 0 {
 			year = 1 - year
 		}
 		if token == "YY" {
-			return padInt(year%100, 2)
+			writeInt(b, year%100, 2)
+			return
 		}
-		return numeric(year)
+		numeric(year)
+		return
 	case 'R':
-		return padInt(isoWeeks.year(r.year, day), length)
+		writeInt(b, isoWeeks.year(r.year, day), length)
+		return
 	case 'u':
-		return padInt(r.year, length)
+		writeInt(b, r.year, length)
+		return
 	case 'Q', 'q':
 		quarter := r.month/3 + 1
 		if ordinalToken || length <= 2 {
-			return numeric(quarter)
+			numeric(quarter)
+			return
 		}
-		return r.names.quarter(quarter, widthOf(length))
+		b.WriteString(r.names.quarter(quarter, widthOf(length)))
+		return
 	case 'M', 'L':
 		if ordinalToken || length <= 2 {
-			return numeric(r.month + 1)
+			numeric(r.month + 1)
+			return
 		}
-		return r.names.month(r.month, widthOf(length), letter == 'L')
+		b.WriteString(r.names.month(r.month, widthOf(length), letter == 'L'))
+		return
 	case 'w':
-		return numeric(r.weeks.number(r.year, day))
+		numeric(r.weeks.number(r.year, day))
+		return
 	case 'I':
-		return numeric(isoWeeks.number(r.year, day))
+		numeric(isoWeeks.number(r.year, day))
+		return
 	case 'd':
-		return numeric(r.date)
+		numeric(r.date)
+		return
 	case 'D':
-		return numeric(day - epochDay(r.year, time.January, 1) + 1)
+		numeric(day - epochDay(r.year, time.January, 1) + 1)
+		return
 	case 'E':
-		return weekday()
+		weekday()
+		return
 	case 'i':
 		if ordinalToken || length <= 2 {
-			return numeric(cmp.Or(r.weekday, 7))
+			numeric(cmp.Or(r.weekday, 7))
+			return
 		}
-		return weekday()
+		weekday()
+		return
 	case 'e', 'c':
 		if ordinalToken || length <= 2 {
-			return numeric(cmp.Or((r.weekday-r.weeks.first+8)%7, 7))
+			numeric(cmp.Or((r.weekday-r.weeks.first+8)%7, 7))
+			return
 		}
-		return weekday()
+		weekday()
+		return
 	case 'a', 'b', 'B':
-		return r.period(letter, length)
+		b.WriteString(r.period(letter, length))
+		return
 	case 'h':
-		return numeric(cmp.Or(r.hours%12, 12))
+		numeric(cmp.Or(r.hours%12, 12))
+		return
 	case 'H':
-		return numeric(r.hours)
+		numeric(r.hours)
+		return
 	case 'K':
-		return numeric(r.hours % 12)
+		numeric(r.hours % 12)
+		return
 	case 'k':
-		return numeric(cmp.Or(r.hours, 24))
+		numeric(cmp.Or(r.hours, 24))
+		return
 	case 'm':
-		return numeric(r.minutes)
+		numeric(r.minutes)
+		return
 	case 's':
-		return numeric(r.seconds)
+		numeric(r.seconds)
+		return
 	case 'S':
 		// math.Pow is not correctly rounded; parsing is, as JavaScript's power of ten is.
 		// Past the float64 range it gives +Inf.
 		power, _ := strconv.ParseFloat("1e"+strconv.Itoa(length-3), 64)
-		return pad(math.Trunc(float64(r.msec)*power), length)
+		b.WriteString(pad(math.Trunc(float64(r.msec)*power), length))
+		return
 	case 'X', 'x':
 		if letter == 'X' && r.offset == 0 {
-			return "Z"
+			b.WriteString("Z")
+			return
 		}
-		return isoZone(r.offset, length)
+		b.WriteString(isoZone(r.offset, length))
+		return
 	case 'O', 'z':
 		if length >= 4 {
-			return "GMT" + zoneFull(r.offset, ":")
+			b.WriteString("GMT" + zoneFull(r.offset, ":"))
+			return
 		}
-		return "GMT" + zoneShort(r.offset)
+		b.WriteString("GMT" + zoneShort(r.offset))
+		return
 	case 't':
-		return pad(float64(r.millis/1000), length)
+		b.WriteString(pad(float64(r.millis/1000), length))
+		return
 	}
-	return pad(float64(r.millis), length) // T
+	b.WriteString(pad(float64(r.millis), length)) // T
 }
 
 // period writes the tokens a (AM, PM), b (also noon and midnight) and B (time of day).
