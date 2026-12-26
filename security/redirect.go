@@ -5,7 +5,6 @@ package security
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
 	"unicode/utf8"
 
@@ -32,13 +31,74 @@ func ambiguousEscape(s string) bool {
 		if i < 0 || i+2 >= len(s) {
 			return false
 		}
-		code := strings.ToLower(s[i+1 : i+3])
-		if code == "7f" || code == "2f" || code == "5c" || code == "25" ||
-			(code[0] == '0' || code[0] == '1') && strings.IndexByte("0123456789abcdef", code[1]) >= 0 {
-			return true
+		switch high, low := s[i+1], s[i+2]|0x20; high {
+		case '0', '1':
+			if isHex(s[i+2]) {
+				return true
+			}
+		case '2':
+			if low == 'f' || s[i+2] == '5' {
+				return true
+			}
+		case '5':
+			if low == 'c' {
+				return true
+			}
+		case '7':
+			if low == 'f' {
+				return true
+			}
 		}
 		s = s[i+1:]
 	}
+}
+
+func isHex(c byte) bool { return c >= '0' && c <= '9' || c|0x20 >= 'a' && c|0x20 <= 'f' }
+
+func unhex(c byte) byte {
+	if c <= '9' {
+		return c - '0'
+	}
+	return c | 0x20 - 'a' + 10
+}
+
+// completeEscapes reports whether every "%" of s, which is valid UTF-8, starts an escape
+// and the bytes the escapes stand for make UTF-8.
+func completeEscapes(s string) bool {
+	if strings.IndexByte(s, '%') < 0 {
+		return true
+	}
+	var stack [256]byte
+	decoded := stack[:0]
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c == '%' {
+			if i+2 >= len(s) || !isHex(s[i+1]) || !isHex(s[i+2]) {
+				return false
+			}
+			c = unhex(s[i+1])<<4 | unhex(s[i+2])
+			i += 2
+		}
+		decoded = append(decoded, c)
+	}
+	return utf8.Valid(decoded)
+}
+
+// hasPrefixFold reports whether s starts with prefix, in ASCII letters of either case.
+func hasPrefixFold(s, prefix string) bool {
+	if len(s) < len(prefix) {
+		return false
+	}
+	for i := range len(prefix) {
+		c := s[i]
+		if c-'A' < 26 {
+			c += 'a' - 'A'
+		}
+		if c != prefix[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // IsSafeRedirectURL reports whether value is a path on the current site or an http or
@@ -47,15 +107,13 @@ func IsSafeRedirectURL(value string, o RedirectOptions) bool {
 	if value == "" || !utf8.ValidString(value) || strings.ContainsFunc(value, hidden) || ambiguousEscape(value) {
 		return false
 	}
-	// Every escape must be complete and the bytes UTF-8. The decoded text is not used.
-	if decoded, err := url.PathUnescape(value); err != nil || !utf8.ValidString(decoded) {
+	if !completeEscapes(value) {
 		return false
 	}
 	if value[0] == '/' {
 		return !o.DisallowRelative && !strings.HasPrefix(value, "//")
 	}
-	lower := strings.ToLower(value[:min(len(value), len("https://"))])
-	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+	if !hasPrefixFold(value, "http://") && !hasPrefixFold(value, "https://") {
 		return false
 	}
 	target, ok := whatwg.Parse(value)
@@ -70,7 +128,9 @@ func IsSafeRedirectURL(value string, o RedirectOptions) bool {
 		}
 		if allowed.Username == "" && allowed.Password == "" && allowed.Path == "/" &&
 			(allowed.Query == nil || *allowed.Query == "") && (allowed.Fragment == nil || *allowed.Fragment == "") &&
-			(allowed.Scheme == "https" || allowed.Scheme == "http") && allowed.Origin() == target.Origin() {
+			(allowed.Scheme == "https" || allowed.Scheme == "http") &&
+			// Both are http or https, whose origin is these three parts.
+			allowed.Scheme == target.Scheme && allowed.Host == target.Host && allowed.Port == target.Port {
 			return true
 		}
 	}
