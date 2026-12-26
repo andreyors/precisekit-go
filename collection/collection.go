@@ -24,9 +24,11 @@ const (
 
 // set remembers values as JavaScript's Set does.
 type set[T comparable] struct {
-	seen map[T]struct{}
-	refs map[ref]struct{}
-	nan  bool
+	// special is whether a value of T may be a NaN, a zero or a reference.
+	special bool
+	seen    map[T]struct{}
+	refs    map[ref]struct{}
+	nan     bool
 }
 
 // ref is what tells apart maps and slices, which JavaScript compares by reference.
@@ -36,7 +38,19 @@ type ref struct {
 	kind    reflect.Type
 }
 
-func newSet[T comparable](size int) *set[T] { return &set[T]{seen: make(map[T]struct{}, size)} }
+func newSet[T comparable](size int) *set[T] {
+	return &set[T]{special: special[T](), seen: make(map[T]struct{}, size)}
+}
+
+// special reports whether values of T may need the care that plain tells them apart for.
+// It is asked once per call, so that the other types cost no check per value.
+func special[T comparable]() bool {
+	switch reflect.TypeFor[T]().Kind() {
+	case reflect.Float32, reflect.Float64, reflect.Interface, reflect.Struct, reflect.Array:
+		return true
+	}
+	return false
+}
 
 // plain reports whether v is of a type that needs no special care: comparable, and not a
 // float. Deciding it does not allocate, unlike asking reflect.
@@ -69,7 +83,7 @@ func (s *set[T]) has(v T) bool { return !s.look(v, false) }
 
 // look reports whether v is absent, and stores it if asked to.
 func (s *set[T]) look(v T, store bool) (absent bool) {
-	if !plain(v) {
+	if s.special && !plain(v) {
 		switch f := any(v).(type) {
 		case float64:
 			if math.IsNaN(f) {
@@ -156,7 +170,10 @@ func setOf[T comparable](items []T) *set[T] {
 func appendNew[T comparable](out []T, s *set[T], items []T) []T {
 	for _, v := range items {
 		if s.add(v) {
-			out = append(out, positiveZero(v))
+			if s.special {
+				v = positiveZero(v)
+			}
+			out = append(out, v)
 		}
 	}
 	return out
@@ -196,7 +213,10 @@ func Intersection[T comparable](items, values []T) []T {
 	out := []T{}
 	for _, v := range items {
 		if include.has(v) && seen.add(v) {
-			out = append(out, positiveZero(v))
+			if seen.special {
+				v = positiveZero(v)
+			}
+			out = append(out, v)
 		}
 	}
 	return out
@@ -241,13 +261,17 @@ func FindIndexes[T any](items []T, predicate func(T) bool) []int {
 // A key that Go cannot hash, such as a slice in an any, panics.
 func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 	out := map[K]int{}
+	care := special[K]()
 	var nan K
 	nans := 0
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, nans = k, nans+1
 		} else {
-			out[positiveZero(k)]++
+			if care {
+				k = positiveZero(k)
+			}
+			out[k]++
 		}
 	}
 	if nans > 0 {
@@ -259,14 +283,18 @@ func CountBy[T any, K comparable](items []T, key func(T) K) map[K]int {
 // KeyBy maps each key to its last item.
 func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 	out := map[K]T{}
+	care := special[K]()
 	var nan K
 	var last T
 	found := false
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, last, found = k, v, true
 		} else {
-			out[positiveZero(k)] = v
+			if care {
+				k = positiveZero(k)
+			}
+			out[k] = v
 		}
 	}
 	if found {
@@ -278,13 +306,16 @@ func KeyBy[T any, K comparable](items []T, key func(T) K) map[K]T {
 // GroupBy collects the items of each key in order.
 func GroupBy[T any, K comparable](items []T, key func(T) K) map[K][]T {
 	out := map[K][]T{}
+	care := special[K]()
 	var nan K
 	var group []T
 	for _, v := range items {
-		if k := key(v); isNaN(k) {
+		if k := key(v); care && isNaN(k) {
 			nan, group = k, append(group, v)
 		} else {
-			k = positiveZero(k)
+			if care {
+				k = positiveZero(k)
+			}
 			out[k] = append(out[k], v)
 		}
 	}
