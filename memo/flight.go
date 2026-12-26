@@ -17,17 +17,20 @@ type flight[V any] struct {
 	err   error
 }
 
-// fly runs load in its own goroutine. settled is called before the waiters resume. The
-// context of load keeps the values of ctx but is never cancelled, since the result is
-// shared.
-func fly[V any](ctx context.Context, load func(context.Context) (V, error), settled func(*flight[V])) *flight[V] {
+// owner is told that a call has finished, before the waiters resume.
+type owner[K comparable, V any] interface {
+	settled(key K, f *flight[V])
+}
+
+// fly runs load in its own goroutine. The context of load keeps the values of ctx but is
+// never cancelled, since the result is shared.
+func fly[K comparable, V any](ctx context.Context, load func(context.Context) (V, error), by owner[K, V], key K) *flight[V] {
 	// The error stands if load ends its goroutine, as runtime.Goexit does.
 	f := &flight[V]{done: make(chan struct{}), err: errs.ErrNoResult}
-	ctx = context.WithoutCancel(ctx)
 	go func() {
 		defer close(f.done)
-		defer settled(f)
-		f.value, f.err = load(ctx)
+		defer by.settled(key, f)
+		f.value, f.err = load(context.WithoutCancel(ctx))
 	}()
 	return f
 }
@@ -67,17 +70,19 @@ func (g *Group[K, V]) Do(ctx context.Context, key K, load func(context.Context) 
 		if g.flights == nil {
 			g.flights = map[K]*flight[V]{}
 		}
-		f = fly(ctx, load, func(landed *flight[V]) {
-			g.mu.Lock()
-			defer g.mu.Unlock()
-			if g.flights[key] == landed {
-				delete(g.flights, key)
-			}
-		})
+		f = fly(ctx, load, g, key)
 		g.flights[key] = f
 	}
 	g.mu.Unlock()
 	return f.wait(ctx)
+}
+
+func (g *Group[K, V]) settled(key K, f *flight[V]) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.flights[key] == f {
+		delete(g.flights, key)
+	}
 }
 
 // InFlight returns the number of keys with a call in flight.
@@ -118,7 +123,9 @@ func NewAsyncCache[K comparable, V any](maxSize int, ttl time.Duration) (*AsyncC
 	if ttl <= 0 {
 		return nil, fmt.Errorf("%w: ttl must be positive, received %v", errs.ErrOutOfRange, ttl)
 	}
-	return &AsyncCache[K, V]{maxSize: maxSize, ttl: ttl, store: newStore[K, timed[V]]()}, nil
+	c := &AsyncCache[K, V]{maxSize: maxSize, ttl: ttl}
+	c.store.init()
+	return c, nil
 }
 
 // Get returns the result for key, starting load if there is none or it is too old.
@@ -138,26 +145,32 @@ func (c *AsyncCache[K, V]) Get(ctx context.Context, key K, load func(context.Con
 func (c *AsyncCache[K, V]) flight(ctx context.Context, key K, load func(context.Context) (V, error)) *flight[V] {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	now := jstimer.Now()
-	if held, element := c.store.get(key); element != nil {
-		if jstimer.Between(held.started, now) < c.ttl {
-			c.store.order.MoveToBack(element)
+	var now time.Time // the clock is read only for results that can grow old
+	if c.ttl != Forever {
+		now = jstimer.Now()
+	}
+	if held, n := c.store.get(key); n != nil {
+		if c.ttl == Forever || jstimer.Between(held.started, now) < c.ttl {
+			c.store.touch(n)
 			return held.flight
 		}
 		c.store.remove(key)
 	}
-	f := fly(ctx, load, func(landed *flight[V]) {
-		if landed.err == nil {
-			return
-		}
-		c.mu.Lock()
-		defer c.mu.Unlock()
-		if held, element := c.store.get(key); element != nil && held.flight == landed {
-			c.store.remove(key)
-		}
-	})
+	f := fly(ctx, load, c, key)
 	c.store.set(key, timed[V]{f, now}, c.maxSize)
 	return f
+}
+
+// settled forgets a failure.
+func (c *AsyncCache[K, V]) settled(key K, f *flight[V]) {
+	if f.err == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if held, n := c.store.get(key); n != nil && held.flight == f {
+		c.store.remove(key)
+	}
 }
 
 // Delete forgets key and reports whether it was there.
