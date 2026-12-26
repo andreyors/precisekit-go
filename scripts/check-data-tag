@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# check-data-tag [--release] checks that the pushed data tag holds the locale data of this
+# commit. A tag that is not pushed yet passes, except before and on a module release:
+# with --release, or when CI runs on a v* tag.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+release=""
+if [[ $# == 1 && $1 == --release ]] || [[ ${GITHUB_REF-} == refs/tags/v* ]]; then
+	release=yes
+elif (($#)); then
+	echo "usage: $0 [--release]" >&2
+	exit 2
+fi
+
+tag=$(sed -n 's/^const dataTag = "\(.*\)"$/\1/p' locale/internal/store/source.go)
+if [[ -z $tag ]]; then
+	echo "no dataTag in locale/internal/store/source.go" >&2
+	exit 1
+fi
+
+status=0
+git ls-remote --exit-code origin "refs/tags/$tag" || status=$?
+if ((status == 2)); then # no such tag
+	if [[ -n $release ]]; then
+		echo "data tag $tag is not pushed: every locale download of this release would fail" >&2
+		exit 1
+	fi
+	exit 0
+fi
+((status == 0)) || exit "$status"
+git fetch --depth=1 origin "refs/tags/$tag"
+git diff --exit-code --stat FETCH_HEAD HEAD -- 'localedata/*.json.gz'

@@ -41,7 +41,8 @@ A released binary downloads `localedata` at the git tag `dataTag` of
 `locale/internal/store/source.go`. **Push that tag, on the commit that holds the data, before
 you release the module**: without it every download fails. A pushed tag never moves. When the
 data changes, give `dataTag` a new name; CI fails when the data differs from that of a pushed
-`dataTag`.
+`dataTag`. Before you tag a release, run `scripts/check-data-tag --release`; CI repeats it on
+the `v*` tag.
 
 ## Mutation testing
 
