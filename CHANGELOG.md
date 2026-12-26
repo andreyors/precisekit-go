@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.0 (unreleased)
+## v0.2.0 (2026-12-26)
 
 `locale` knows every locale that Node 26.15.1 has data for, not only `en-US`, `vi-VN` and
 `th-TH`. Details and the remaining differences are in [docs/api/locale.md](docs/api/locale.md).
@@ -12,6 +12,11 @@
   `locale.Supported` lists all locales.
 - Numbers, currencies, units, plural rules, parsers, dates, relative times and zone names follow
   `Intl` for each locale, with its digits, grouping and calendar.
+- Faster, with fewer allocations, across the library; loaded locale data takes less memory.
+  - An open breaker returns one shared error value per reason. Its message and `errors.Is` are
+    unchanged.
+  - A debouncer with a call pending from outside a `testing/synctest` bubble does not move to the
+    bubble's fake clock.
 
 ## v0.1.0 (2026-12-25)
 
