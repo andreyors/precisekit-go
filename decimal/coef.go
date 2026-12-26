@@ -16,8 +16,11 @@ type inline struct {
 	w [words]big.Word
 }
 
-// newUint128 returns hi<<64 | lo.
+// newUint128 returns hi<<64 | lo. Zero has no storage, as new(big.Int) has none.
 func newUint128(hi, lo uint64) *big.Int {
+	if hi|lo == 0 {
+		return new(big.Int)
+	}
 	v := new(inline)
 	for i := range words / 2 {
 		v.w[i] = big.Word(lo >> (i * bits.UintSize))
@@ -30,7 +33,7 @@ func newUint(u uint64) *big.Int { return newUint128(0, u) }
 
 // newAbs returns a copy of |n|.
 func newAbs(n *big.Int) *big.Int {
-	if n.BitLen() > 128 {
+	if bits := n.BitLen(); bits == 0 || bits > 128 {
 		return new(big.Int).Abs(n)
 	}
 	v := new(inline)
