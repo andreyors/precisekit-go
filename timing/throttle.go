@@ -48,7 +48,7 @@ func (t *Throttler[A, R]) Call(arg A) (R, bool) {
 		t.lastCall = now
 	}
 	remaining := t.wait - jstimer.Between(t.lastCall, now)
-	t.lazy.pending = &arg
+	t.lazy.hold(arg)
 	if remaining <= 0 {
 		t.lazy.stop()
 		t.lastCall = now
@@ -80,5 +80,5 @@ func (t *Throttler[A, R]) Cancel() {
 	defer t.lazy.mu.Unlock()
 	t.lazy.stop()
 	t.lastCall = time.Time{}
-	t.lazy.pending = nil
+	t.lazy.drop()
 }

@@ -44,10 +44,16 @@ func (d *Debouncer[A, R]) Call(arg A) (R, bool) {
 	d.lazy.mu.Lock()
 	defer d.lazy.mu.Unlock()
 	startsBurst := d.lazy.timer == nil
-	d.lazy.pending = &arg
-	d.lazy.stop()
-	generation := d.lazy.generation
-	d.lazy.timer = time.AfterFunc(jstimer.Delay(d.wait), func() { d.expire(generation) })
+	d.lazy.hold(arg)
+	// A timer that stops in time will never run, so it can wait again. One that has fired
+	// may be about to run, and is told apart from its successor by the generation.
+	if d.lazy.timer != nil && d.lazy.timer.Stop() {
+		d.lazy.timer.Reset(jstimer.Delay(d.wait))
+	} else {
+		d.lazy.stop()
+		generation := d.lazy.generation
+		d.lazy.timer = time.AfterFunc(jstimer.Delay(d.wait), func() { d.expire(generation) })
+	}
 	if d.options.Leading && startsBurst {
 		d.lazy.run()
 	}
@@ -64,7 +70,7 @@ func (d *Debouncer[A, R]) expire(generation int) {
 	if d.options.Trailing {
 		d.lazy.run()
 	} else {
-		d.lazy.pending = nil
+		d.lazy.drop()
 	}
 }
 
@@ -84,7 +90,7 @@ func (d *Debouncer[A, R]) Cancel() {
 	d.lazy.mu.Lock()
 	defer d.lazy.mu.Unlock()
 	d.lazy.stop()
-	d.lazy.pending = nil
+	d.lazy.drop()
 }
 
 // noEdge refuses options under which the function would never be called.
@@ -98,7 +104,8 @@ type lazy[A, R any] struct {
 	fn         func(A) R
 	timer      *time.Timer // nil when no wait is running
 	generation int         // tells a timer that has already fired that it was stopped
-	pending    *A          // the argument still to be passed to fn
+	pending    A           // the argument still to be passed to fn, if held
+	held       bool
 	result     R
 	ran        bool
 }
@@ -111,14 +118,23 @@ func (l *lazy[A, R]) stop() {
 	}
 }
 
+// hold keeps arg for the next run.
+func (l *lazy[A, R]) hold(arg A) { l.pending, l.held = arg, true }
+
+// drop forgets the held argument.
+func (l *lazy[A, R]) drop() {
+	var none A
+	l.pending, l.held = none, false
+}
+
 // run calls fn with the pending argument, if any. The caller holds mu, which is released
 // while fn runs.
 func (l *lazy[A, R]) run() {
-	if l.pending == nil {
+	if !l.held {
 		return
 	}
-	arg := *l.pending
-	l.pending = nil
+	arg := l.pending
+	l.drop()
 	var result R
 	returned := false
 	l.mu.Unlock()
