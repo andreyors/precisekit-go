@@ -1,0 +1,38 @@
+package query_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/andreyors/precisekit-go/internal/heaptest"
+	"github.com/andreyors/precisekit-go/query"
+)
+
+func TestParseStorage(t *testing.T) {
+	const parts = 1 << 19
+	for _, c := range []struct {
+		name  string
+		input func() string
+		names int
+		limit int64
+	}{
+		{"given only separators, when parsed, then the empty result is small",
+			func() string { return strings.Repeat("&", parts) }, 0, 64 << 10},
+		{"given one pair among empty parts, when parsed, then the result is small",
+			// The value of "a=1" keeps the input, half a megabyte, as it always has.
+			func() string { return "a=1" + strings.Repeat("&", parts) }, 1, parts + 64<<10},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			held := heaptest.Held(func() any {
+				values, err := query.Parse(c.input())
+				if err != nil || len(values) != c.names {
+					t.Fatalf("%d names, %v", len(values), err)
+				}
+				return values
+			})
+			if held > c.limit {
+				t.Errorf("the result keeps %d bytes", held)
+			}
+		})
+	}
+}
