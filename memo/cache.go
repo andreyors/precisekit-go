@@ -2,7 +2,6 @@
 package memo
 
 import (
-	"container/list"
 	"fmt"
 	"math"
 	"sync"
@@ -17,56 +16,82 @@ const (
 	Forever   time.Duration = math.MaxInt64
 )
 
-// store is a map that remembers the order of its keys, oldest first. Its owner guards it.
+// store is a map that remembers the order of its keys, oldest first. Its owner guards it
+// and calls init, which must not be followed by a copy.
 type store[K comparable, E any] struct {
-	entries map[K]*list.Element
-	order   list.List // of pair[K, E]
+	entries map[K]*node[K, E]
+	root    node[K, E] // of a ring: root.next is the oldest, root.prev the newest
 }
 
-type pair[K comparable, E any] struct {
-	key   K
-	entry E
+type node[K comparable, E any] struct {
+	prev, next *node[K, E]
+	key        K
+	entry      E
 }
 
-func newStore[K comparable, E any]() store[K, E] {
-	return store[K, E]{entries: map[K]*list.Element{}}
+func (s *store[K, E]) init() {
+	s.entries = map[K]*node[K, E]{}
+	s.root.prev, s.root.next = &s.root, &s.root
 }
 
-func (s *store[K, E]) get(key K) (E, *list.Element) {
-	element := s.entries[key]
-	if element == nil {
+func (s *store[K, E]) get(key K) (E, *node[K, E]) {
+	n := s.entries[key]
+	if n == nil {
 		var none E
 		return none, nil
 	}
-	return element.Value.(pair[K, E]).entry, element
+	return n.entry, n
 }
 
 // set adds key as the newest, or replaces its entry where it stands, and then drops the
 // oldest if there are more than maxSize.
 func (s *store[K, E]) set(key K, entry E, maxSize int) {
-	if element := s.entries[key]; element != nil {
-		element.Value = pair[K, E]{key, entry}
+	if n := s.entries[key]; n != nil {
+		n.key, n.entry = key, entry
 		return
 	}
-	s.entries[key] = s.order.PushBack(pair[K, E]{key, entry})
-	if len(s.entries) > maxSize {
-		s.remove(s.order.Front().Value.(pair[K, E]).key)
+	var n *node[K, E]
+	if len(s.entries) >= maxSize && s.root.next != &s.root { // the node of the oldest serves the newest
+		n = s.root.next
+		delete(s.entries, n.key)
+		n.unlink()
+	} else {
+		n = &node[K, E]{}
+	}
+	n.key, n.entry = key, entry
+	s.entries[key] = n
+	s.append(n)
+}
+
+func (n *node[K, E]) unlink() { n.prev.next, n.next.prev = n.next, n.prev }
+
+// append puts n, which is not in the ring, after the newest.
+func (s *store[K, E]) append(n *node[K, E]) {
+	n.prev, n.next = s.root.prev, &s.root
+	n.prev.next, s.root.prev = n, n
+}
+
+// touch makes n the newest.
+func (s *store[K, E]) touch(n *node[K, E]) {
+	if n != s.root.prev {
+		n.unlink()
+		s.append(n)
 	}
 }
 
 func (s *store[K, E]) remove(key K) bool {
-	element := s.entries[key]
-	if element == nil {
+	n := s.entries[key]
+	if n == nil {
 		return false
 	}
-	s.order.Remove(element)
+	n.unlink()
 	delete(s.entries, key)
 	return true
 }
 
 func (s *store[K, E]) clear() {
 	clear(s.entries)
-	s.order.Init()
+	s.root.prev, s.root.next = &s.root, &s.root
 }
 
 func size(maxSize int) error {
@@ -98,7 +123,9 @@ func NewCache[K comparable, V any](maxSize int) (*Cache[K, V], error) {
 	if err := size(maxSize); err != nil {
 		return nil, err
 	}
-	return &Cache[K, V]{maxSize: maxSize, store: newStore[K, V]()}, nil
+	c := &Cache[K, V]{maxSize: maxSize}
+	c.store.init()
+	return c, nil
 }
 
 // Get returns the value of key, calling load for it if the cache has none. A failure is
