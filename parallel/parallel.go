@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -99,32 +100,29 @@ func run(ctx context.Context, n, concurrency int, task func(context.Context, int
 	}
 	inner, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// The counters are atomic: a mutex taken for every item costs more than a small task.
 	var (
-		mu         sync.Mutex
-		next, done int
-		failure    error
-		workers    sync.WaitGroup
+		next    atomic.Int64 // the next index to claim
+		failed  atomic.Bool  // set by the task whose error is failure
+		dropped atomic.Bool  // a task ended after the cancellation of ctx
+		failure error        // read only after the workers have returned
+		workers sync.WaitGroup
 	)
 	// claim returns the next index, or false when no more tasks may start.
 	claim := func() (int, bool) {
-		mu.Lock()
-		defer mu.Unlock()
-		if next >= n || failure != nil || ctx.Err() != nil {
+		if failed.Load() || ctx.Err() != nil {
 			return 0, false
 		}
-		next++
-		return next - 1, true
+		i := next.Add(1) - 1
+		return int(i), i < int64(n)
 	}
 	finish := func(err error) {
-		mu.Lock()
-		defer mu.Unlock()
 		switch {
-		case ctx.Err() != nil || failure != nil:
-		case err != nil:
+		case ctx.Err() != nil:
+			dropped.Store(true)
+		case err != nil && failed.CompareAndSwap(false, true):
 			failure = err
 			cancel()
-		default:
-			done++
 		}
 	}
 	var work func(first int)
@@ -155,15 +153,16 @@ func run(ctx context.Context, n, concurrency int, task func(context.Context, int
 	}
 	// The first items are claimed before any of them runs, so that a quick failure does not
 	// stop the others from starting, as in the original.
-	next = min(n, concurrency)
-	for first := range next {
+	initial := min(n, concurrency)
+	next.Store(int64(initial))
+	for first := range initial {
 		work(first)
 	}
 	workers.Wait()
 	switch {
 	case failure != nil:
 		return failure
-	case done < n:
+	case next.Load() < int64(n) || dropped.Load():
 		return context.Cause(ctx)
 	}
 	return nil
