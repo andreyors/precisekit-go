@@ -74,7 +74,8 @@ func WordSegments(s string) iter.Seq2[string, bool] {
 			case wbALetter, wbHebrew, wbNumeric, wbKatakana, wbHangul:
 				wordLike = true
 			}
-			ideograph = ideograph || unicode.Is(unicode.Ideographic, r)
+			// No ideograph is below U+3000.
+			ideograph = ideograph || r >= 0x3000 && unicode.Is(unicode.Ideographic, r)
 			raw = class
 			i += size
 		}
@@ -96,8 +97,19 @@ func isMidNumber(class byte) bool {
 	return class == wbMidNum || class == wbMidNumLet || class == wbSingleQuote
 }
 
+// asciiWordClass is the part of wordTable that most text needs.
+var asciiWordClass = func() (classes [utf8.RuneSelf]byte) {
+	for r := range classes {
+		classes[r] = property(wordTable, rune(r))
+	}
+	return classes
+}()
+
 // wordClass is the Word_Break value of r, with the Hangul syllables apart.
 func wordClass(r rune) byte {
+	if uint32(r) < utf8.RuneSelf {
+		return asciiWordClass[r]
+	}
 	if r >= sBase && r < sBase+sCount {
 		return wbHangul // only joins with the syllable right before it
 	}

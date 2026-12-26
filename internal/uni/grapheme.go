@@ -36,6 +36,10 @@ func GraphemeLen(s string) int {
 	if s == "" {
 		return 0
 	}
+	// There is a boundary between printable ASCII and any ASCII that follows it.
+	if c := s[0]; c >= ' ' && c < 0x7f && (len(s) == 1 || s[1] < utf8.RuneSelf) {
+		return 1
+	}
 	r, n := utf8.DecodeRuneInString(s)
 	var state cluster
 	state.add(property(graphemeTable, r))
