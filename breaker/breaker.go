@@ -69,6 +69,12 @@ type Breaker struct {
 	delivering bool     // a caller is passing them on
 }
 
+// The refusals are made once: an open circuit must be cheap to hit.
+var (
+	errOpen       = fmt.Errorf("%w: circuit breaker is open", errs.ErrCircuitOpen)
+	errProbeLimit = fmt.Errorf("%w: half-open probe limit reached", errs.ErrCircuitOpen)
+)
+
 // New returns a closed Breaker.
 func New(options Options) (*Breaker, error) {
 	if options.FailureThreshold < 1 || options.ResetTimeout <= 0 || options.SuccessThreshold < 1 || options.HalfOpenMaxCalls < 1 {
@@ -87,9 +93,11 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
-	probe, epoch, err := b.admit()
+	probe, epoch, changed, err := b.admit()
 	if err != nil {
-		b.notify()
+		if changed {
+			b.notify()
+		}
 		return err
 	}
 	returned := false
@@ -98,7 +106,9 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 			b.finish(probe, epoch, func() {})
 		}
 	}()
-	b.notify() // may panic, so only once the probe is sure to be freed
+	if changed {
+		b.notify() // may panic, so only once the probe is sure to be freed
+	}
 	err = fn(ctx)
 	record := func() {}
 	switch {
@@ -112,21 +122,23 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 	return err
 }
 
-// admit decides whether a call may run, and whether it runs as a probe.
-func (b *Breaker) admit() (probe bool, epoch int, err error) {
+// admit decides whether a call may run, and whether it runs as a probe. changed says that
+// OnStateChange has changes to hear of.
+func (b *Breaker) admit() (probe bool, epoch int, changed bool, err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.cool()
+	changed = len(b.changes) > 0
 	switch {
 	case b.snapshot.State == Open:
-		return false, 0, fmt.Errorf("%w: circuit breaker is open", errs.ErrCircuitOpen)
+		return false, 0, changed, errOpen
 	case b.snapshot.State == Closed:
-		return false, b.epoch, nil
+		return false, b.epoch, changed, nil
 	case b.probes >= b.options.HalfOpenMaxCalls:
-		return false, 0, fmt.Errorf("%w: half-open probe limit reached", errs.ErrCircuitOpen)
+		return false, 0, changed, errProbeLimit
 	}
 	b.probes++
-	return true, b.epoch, nil
+	return true, b.epoch, changed, nil
 }
 
 // finish applies a result, unless the circuit has opened or closed since the call began.
@@ -138,8 +150,11 @@ func (b *Breaker) finish(probe bool, epoch int, record func()) {
 		}
 		record()
 	}
+	changed := len(b.changes) > 0
 	b.mu.Unlock()
-	b.notify()
+	if changed {
+		b.notify()
+	}
 }
 
 func (b *Breaker) succeeded(probe bool) {
