@@ -77,10 +77,7 @@ type numberFormat struct {
 // does not leave the stack.
 func newNumberFormat(locale string, o Options) (*numberFormat, error) {
 	f := &numberFormat{Options: o}
-	if err := f.resolve(locale); err != nil {
-		return nil, err
-	}
-	return f, nil
+	return f, f.resolve(locale)
 }
 
 // resolve checks the options of f, fills in their defaults and reads its locale.
