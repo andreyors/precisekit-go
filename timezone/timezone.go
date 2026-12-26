@@ -8,9 +8,7 @@ package timezone
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -48,13 +46,11 @@ const (
 
 // Location returns the zone that name stands for.
 func Location(name string) (*time.Location, error) {
-	if m := offsetName.FindStringSubmatch(name); m != nil {
-		hours, _ := strconv.Atoi(m[2])
-		minutes, _ := strconv.Atoi(m[3]) // absent is 0
-		seconds := hours*3600 + minutes*60
-		if m[1] == "-" {
-			seconds = -seconds
-		}
+	// Only names of the database are stored, so a hit needs no other look.
+	if loc, ok := loaded.Load(name); ok {
+		return loc.(*time.Location), nil
+	}
+	if seconds, ok := offsetSeconds(name); ok {
 		return time.FixedZone(name, seconds), nil
 	}
 	canonical, ok := known()[strings.ToLower(name)]
@@ -72,6 +68,43 @@ func Location(name string) (*time.Location, error) {
 	return loc, nil
 }
 
+// offsetSeconds reads ±HH, ±HHmm or ±HH:mm with hours through 23 and minutes through 59.
+func offsetSeconds(name string) (int, bool) {
+	if len(name) < 3 || name[0] != '+' && name[0] != '-' {
+		return 0, false
+	}
+	hours, ok := digits(name[1:3])
+	if !ok || hours > 23 {
+		return 0, false
+	}
+	minutes := 0
+	if rest := name[3:]; rest != "" {
+		if rest = strings.TrimPrefix(rest, ":"); len(rest) != 2 {
+			return 0, false
+		}
+		if minutes, ok = digits(rest); !ok || minutes > 59 {
+			return 0, false
+		}
+	}
+	seconds := hours*3600 + minutes*60
+	if name[0] == '-' {
+		seconds = -seconds
+	}
+	return seconds, true
+}
+
+// digits reads a short run of ASCII digits; the empty one is 0.
+func digits(s string) (int, bool) {
+	n := 0
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, false
+		}
+		n = n*10 + int(s[i]-'0')
+	}
+	return n, true
+}
+
 // IsTimeZone reports whether name stands for a zone.
 func IsTimeZone(name string) bool {
 	_, err := Location(name)
@@ -81,18 +114,50 @@ func IsTimeZone(name string) bool {
 // ParseWall reads YYYY-MM-DD, optionally followed by T or a space and HH:mm[:ss[.sss]].
 // The fields are checked when the result is used.
 func ParseWall(s string) (Wall, error) {
-	m := wallText.FindStringSubmatch(s)
-	if m == nil {
+	v, ok := wallFields(s)
+	if !ok {
 		return Wall{}, fmt.Errorf("timezone: %.40q is not YYYY-MM-DD[THH:mm[:ss[.sss]]]: %w", s, errs.ErrInvalidFormat)
 	}
-	var v [7]int
-	if m[7] != "" {
-		m[7] = (m[7] + "00")[:3]
-	}
-	for i := range v {
-		v[i], _ = strconv.Atoi(m[i+1]) // absent is 0
-	}
 	return Wall{v[0], v[1], v[2], v[3], v[4], v[5], v[6]}, nil
+}
+
+// wallFields reads year, month, day, hour, minute, second and millisecond; absent ones are 0.
+func wallFields(s string) (v [7]int, ok bool) {
+	// The separators are those of full, where T also stands for a space.
+	const full = "0000-00-00T00:00:00"
+	switch n := len(s); {
+	case n == 10, n == 16, n == 19:
+	case n >= 21 && n <= 23:
+		if s[19] != '.' {
+			return v, false
+		}
+		if v[6], ok = digits(s[20:]); !ok {
+			return v, false
+		}
+		for range 23 - n {
+			v[6] *= 10
+		}
+		s = s[:19]
+	default:
+		return v, false
+	}
+	at := 0
+	for i, end := range [...]int{4, 7, 10, 13, 16, 19} {
+		if at == len(s) {
+			break
+		}
+		if i > 0 {
+			if sep := full[at]; s[at] != sep && (sep != 'T' || s[at] != ' ') {
+				return v, false
+			}
+			at++
+		}
+		if v[i], ok = digits(s[at:end]); !ok {
+			return v, false
+		}
+		at = end
+	}
+	return v, true
 }
 
 // ZonedTimeToUTC returns the instant at which clocks in the zone show wall.
@@ -113,13 +178,13 @@ func ZonedTimeToUTC(wall Wall, zone string, d Disambiguation) (time.Time, error)
 
 // UTCToZonedParts returns the wall-clock time and offset of the zone at t.
 func UTCToZonedParts(t time.Time, zone string) (Parts, error) {
-	local, offset, err := in(t, zone)
+	shown, offset, err := in(t, zone)
 	if err != nil {
 		return Parts{}, err
 	}
-	year, month, day := local.Date()
-	hour, minute, second := local.Clock()
-	wall := Wall{year, int(month), day, hour, minute, second, local.Nanosecond() / 1e6}
+	year, month, day := shown.Date()
+	hour, minute, second := shown.Clock()
+	wall := Wall{year, int(month), day, hour, minute, second, shown.Nanosecond() / 1e6}
 	return Parts{wall, offset, zone}, nil
 }
 
@@ -184,16 +249,17 @@ func CalendarDate(t time.Time, zone string) (string, error) {
 	if p.Year < 0 || p.Year > 9999 {
 		return "", fmt.Errorf("timezone: date outside years 0000 through 9999: %w", errs.ErrOutOfRange)
 	}
-	return fmt.Sprintf("%04d-%02d-%02d", p.Year, p.Month, p.Day), nil
+	b := [10]byte{
+		byte('0' + p.Year/1000), byte('0' + p.Year/100%10), byte('0' + p.Year/10%10), byte('0' + p.Year%10), '-',
+		byte('0' + p.Month/10), byte('0' + p.Month%10), '-', byte('0' + p.Day/10), byte('0' + p.Day%10),
+	}
+	return string(b[:]), nil
 }
 
 // The original cannot hold instants further than this from 1970.
 const limitMillis = 8_640_000_000_000_000
 
 var (
-	offsetName = regexp.MustCompile(`^([+-])([01]\d|2[0-3])(?::?([0-5]\d))?$`)
-	wallText   = regexp.MustCompile(`^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$`)
-
 	// known maps a name in lower case to the name the database uses.
 	known = sync.OnceValue(func() map[string]string {
 		m := make(map[string]string, len(names))
@@ -209,7 +275,8 @@ func inRange(t time.Time) bool {
 	return !t.Before(time.UnixMilli(-limitMillis)) && !t.After(time.UnixMilli(limitMillis))
 }
 
-// in returns t in the zone and the offset there. The wall-clock time there has to be within
+// in returns the instant at which a UTC clock shows what clocks in the zone show at t, and the
+// offset there. The wall-clock time there has to be within
 // the range of the original too.
 func in(t time.Time, zone string) (time.Time, time.Duration, error) {
 	if !inRange(t) {
@@ -219,12 +286,12 @@ func in(t time.Time, zone string) (time.Time, time.Duration, error) {
 	if err != nil {
 		return time.Time{}, 0, err
 	}
-	local := t.In(loc)
-	offset := offsetAt(local, loc)
-	if !inRange(t.Add(offset)) {
+	offset := offsetAt(t, loc)
+	shown := t.Add(offset).UTC()
+	if !inRange(shown) {
 		return time.Time{}, 0, fmt.Errorf("timezone: wall-clock time outside the range of the original: %w", errs.ErrOutOfRange)
 	}
-	return local, offset, nil
+	return shown, offset, nil
 }
 
 func offsetAt(t time.Time, loc *time.Location) time.Duration {
@@ -259,16 +326,28 @@ func resolve(wall time.Time, loc *time.Location, d Disambiguation) (time.Time, e
 	const day = 24 * time.Hour
 	first := offsetAt(wall, loc)
 	near := wall.Add(-first)
-	var found []time.Time
-	for _, offset := range [...]time.Duration{
+	offsets := [...]time.Duration{
 		first, offsetAt(near, loc), offsetAt(near.Add(-day), loc), offsetAt(near.Add(day), loc),
-	} {
-		if t := wall.Add(-offset); offsetAt(t, loc) == offset {
-			found = append(found, t)
-		}
 	}
-	if len(found) > 0 {
-		earliest, latest := slices.MinFunc(found, time.Time.Compare), slices.MaxFunc(found, time.Time.Compare)
+	var earliest, latest time.Time
+	found := false
+	for i, offset := range offsets {
+		if slices.Contains(offsets[:i], offset) {
+			continue
+		}
+		t := wall.Add(-offset)
+		if offsetAt(t, loc) != offset {
+			continue
+		}
+		if !found || t.Before(earliest) {
+			earliest = t
+		}
+		if !found || t.After(latest) {
+			latest = t
+		}
+		found = true
+	}
+	if found {
 		switch {
 		case earliest.Equal(latest):
 			return earliest, nil
