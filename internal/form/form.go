@@ -5,6 +5,7 @@ import (
 	"iter"
 	"strings"
 
+	"github.com/andreyors/precisekit-go/internal/fit"
 	"github.com/andreyors/precisekit-go/internal/jsdata"
 )
 
@@ -122,7 +123,7 @@ func decode(s string) string {
 		out.WriteByte(s[i])
 	}
 	if !escaped {
-		return out.String()
+		return fit.String(&out)
 	}
-	return jsdata.DecodeUTF8(out.String())
+	return jsdata.DecodeUTF8(fit.String(&out))
 }
