@@ -1,5 +1,7 @@
 package uni
 
+import "unicode/utf8"
+
 // CombiningClass returns the Canonical_Combining_Class of r.
 func CombiningClass(r rune) byte { return class(r) }
 
@@ -18,8 +20,19 @@ const (
 	IDNAMapped
 )
 
+// asciiIDNA is the status of the ASCII code points.
+var asciiIDNA = func() (statuses [utf8.RuneSelf]IDNAStatus) {
+	for r := range statuses {
+		statuses[r] = IDNAStatus(property(idnaTable, rune(r)))
+	}
+	return statuses
+}()
+
 // IDNA returns the status of r and, for IDNAMapped, what it maps to.
 func IDNA(r rune) (IDNAStatus, string) {
+	if uint32(r) < utf8.RuneSelf && asciiIDNA[r] != IDNAMapped {
+		return asciiIDNA[r], ""
+	}
 	status := IDNAStatus(property(idnaTable, r))
 	if status != IDNAMapped {
 		return status, ""
