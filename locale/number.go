@@ -73,75 +73,74 @@ type numberFormat struct {
 	digits digitRules
 }
 
+// newNumberFormat stays small enough to be inlined, so that the format of a single call
+// does not leave the stack.
 func newNumberFormat(locale string, o Options) (*numberFormat, error) {
-	found, err := localeData(locale)
-	if err != nil {
+	f := &numberFormat{Options: o}
+	if err := f.resolve(locale); err != nil {
 		return nil, err
 	}
+	return f, nil
+}
+
+// resolve checks the options of f, fills in their defaults and reads its locale.
+func (f *numberFormat) resolve(locale string) error {
+	o := &f.Options
+	found, err := localeData(locale)
+	if err != nil {
+		return err
+	}
 	// Options are checked in the order Intl reads them, so that the first error is the same.
-	if err := pickAll(option{"style", &o.Style, []string{"decimal", "percent", "currency", "unit"}}); err != nil {
-		return nil, err
+	if err := pick("style", &o.Style, "decimal", "percent", "currency", "unit"); err != nil {
+		return err
 	}
 	if o.Currency != "" {
 		if o.Currency, err = NormalizeCurrency(o.Currency); err != nil {
-			return nil, err
+			return err
 		}
 	} else if o.Style == "currency" {
-		return nil, fmt.Errorf("locale: the currency style needs a currency: %w", errs.ErrInvalidArgType)
+		return fmt.Errorf("locale: the currency style needs a currency: %w", errs.ErrInvalidArgType)
 	}
-	if err := pickAll(
-		option{"currencyDisplay", &o.CurrencyDisplay, []string{"symbol", "narrowSymbol", "code", "name"}},
-		option{"currencySign", &o.CurrencySign, []string{"standard", "accounting"}},
-	); err != nil {
-		return nil, err
+	if err := pick("currencyDisplay", &o.CurrencyDisplay, "symbol", "narrowSymbol", "code", "name"); err != nil {
+		return err
+	}
+	if err := pick("currencySign", &o.CurrencySign, "standard", "accounting"); err != nil {
+		return err
 	}
 	if o.Unit != "" {
 		if !isUnit(o.Unit) {
-			return nil, badOption("unit", o.Unit)
+			return badOption("unit", o.Unit)
 		}
 	} else if o.Style == "unit" {
-		return nil, fmt.Errorf("locale: the unit style needs a unit: %w", errs.ErrInvalidArgType)
+		return fmt.Errorf("locale: the unit style needs a unit: %w", errs.ErrInvalidArgType)
 	}
-	if err := pickAll(option{"unitDisplay", &o.UnitDisplay, unitDisplays}); err != nil {
-		return nil, err
+	if err := pick("unitDisplay", &o.UnitDisplay, unitDisplays...); err != nil {
+		return err
 	}
-	if err := pickAll(option{"notation", &o.Notation, []string{"standard", "scientific", "engineering", "compact"}}); err != nil {
-		return nil, err
+	if err := pick("notation", &o.Notation, "standard", "scientific", "engineering", "compact"); err != nil {
+		return err
 	}
-	rules, err := newDigitRules(&o)
+	rules, err := newDigitRules(o)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if o.UseGrouping == "" {
 		o.UseGrouping = "auto"
 	}
-	if err := pickAll(
-		option{"compactDisplay", &o.CompactDisplay, compactDisplays},
-		option{"useGrouping", &o.UseGrouping, []string{"auto", "always", "min2", "false"}},
-		option{"signDisplay", &o.SignDisplay, []string{"auto", "never", "always", "exceptZero", "negative"}},
-	); err != nil {
-		return nil, err
+	if err := pick("compactDisplay", &o.CompactDisplay, compactDisplays...); err != nil {
+		return err
+	}
+	if err := pick("useGrouping", &o.UseGrouping, "auto", "always", "min2", "false"); err != nil {
+		return err
+	}
+	if err := pick("signDisplay", &o.SignDisplay, "auto", "never", "always", "exceptZero", "negative"); err != nil {
+		return err
 	}
 	// Compact notation reads "auto" as "min2".
 	if o.Notation == "compact" && o.UseGrouping == "auto" {
 		o.UseGrouping = "min2"
 	}
-	return &numberFormat{data: &found.Numbers, Options: o, digits: rules}, nil
-}
-
-// option is a string option and the values it may take, the default first.
-type option struct {
-	name    string
-	value   *string
-	allowed []string
-}
-
-func pickAll(options ...option) error {
-	for _, o := range options {
-		if err := pick(o.name, o.value, o.allowed...); err != nil {
-			return err
-		}
-	}
+	f.data, f.digits = &found.Numbers, rules
 	return nil
 }
 
@@ -286,6 +285,9 @@ func (f *numberFormat) signed(pattern, sign string) string {
 		around = cmp.Or(f.data.Negative, "-"+data.NumberMark)
 	case "+":
 		around = cmp.Or(f.data.Plus, "+"+data.NumberMark)
+	}
+	if pattern == data.NumberMark {
+		return around
 	}
 	return strings.Replace(pattern, data.NumberMark, around, 1)
 }
@@ -459,6 +461,9 @@ func (f *numberFormat) sheet() int {
 }
 
 func (f *numberFormat) override(sign int) (data.Override, bool) {
+	if len(f.data.Overrides) == 0 {
+		return data.Override{}, false
+	}
 	override, ok := f.data.Overrides.Get(f.Currency + " " + f.CurrencyDisplay + " " + [2]string{"standard", "accounting"}[sign])
 	return override, ok
 }
@@ -511,9 +516,19 @@ func (f *numberFormat) money(n number, sign string) string {
 		}
 	}
 	before, after, found := strings.Cut(pattern, data.NumberMark)
-	before = strings.Replace(before, data.CurrencyMark, symbol, 1)
+	head, first, tail := around(before, symbol)
 	if !found {
-		return before
+		return head + first + tail
 	}
-	return before + text + strings.Replace(after, data.CurrencyMark, symbol, 1)
+	middle, second, end := around(after, symbol)
+	return head + first + tail + text + middle + second + end
+}
+
+// around splits a part of a currency pattern at its mark, to be joined with the symbol.
+func around(part, symbol string) (before, mark, after string) {
+	before, after, found := strings.Cut(part, data.CurrencyMark)
+	if !found {
+		symbol = ""
+	}
+	return before, symbol, after
 }
