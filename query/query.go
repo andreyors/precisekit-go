@@ -117,9 +117,11 @@ func Build(fields ...Field) (string, error) {
 // Parse reads a query string. One leading "?" is dropped.
 func Parse(s string) (map[string][]string, error) {
 	s = strings.TrimPrefix(jsdata.DecodeUTF8(s), "?")
+	// Room for the pairs of an ordinary query. Empty parts give none and repeated names
+	// share one entry, so the count of separators only bounds it from above.
 	pairs := 0
 	if s != "" {
-		pairs = strings.Count(s, "&") + 1
+		pairs = min(strings.Count(s, "&")+1, 32)
 	}
 	values := make(map[string][]string, pairs)
 	// The first value of every name lives in one array; its capacity ends where it does,
