@@ -36,3 +36,19 @@ func TestParseStorage(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodedStorage(t *testing.T) {
+	const size = 1 << 19
+	t.Run("given a heavily escaped name, when parsed, then no spare storage is kept", func(t *testing.T) {
+		held := heaptest.Held(func() any {
+			values, err := query.Parse(strings.Repeat("%41", size))
+			if err != nil || len(values[strings.Repeat("A", size)]) != 1 {
+				t.Fatal(len(values), err)
+			}
+			return values
+		})
+		if held > 2*size {
+			t.Errorf("the result keeps %d bytes", held)
+		}
+	})
+}
