@@ -1,10 +1,12 @@
 package locale
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/andreyors/precisekit-go/decimal"
@@ -74,34 +76,36 @@ func FormatBytes(value decimal.Decimal, options BytesOptions) (string, error) {
 	// in returns the value in units[i], rounded half-up to the decimals.
 	in := func(i int) scaled {
 		unit := s.shift(3 * i)
-		if step == 1024 {
+		if step == 1024 && i > 0 {
 			// 1/1024^i is 5^10i / 10^10i.
-			unit = scaled{new(big.Int).Mul(s.coef, new(big.Int).Exp(big.NewInt(5), big.NewInt(int64(10*i)), nil)), s.places + 10*i}
+			product, _ := new(big.Int).SetString(s.digits, 10)
+			product.Mul(product, new(big.Int).Exp(big.NewInt(5), big.NewInt(int64(10*i)), nil))
+			unit = scaled{product.String(), s.places + 10*i}
 		}
 		return scaled{unit.round(-decimals, 1, "halfExpand", false), decimals}
 	}
 	index := 0
-	next := big.NewInt(int64(step))
-	whole := value.BigInt()
-	for index < len(units)-1 && whole.Cmp(next) >= 0 {
-		index++
-		next.Mul(next, big.NewInt(int64(step)))
+	if step == 1000 {
+		// The unit follows from the number of integer digits.
+		index = min(max(s.magnitude(), 0)/3, len(units)-1)
+	} else {
+		next := big.NewInt(int64(step))
+		whole := value.BigInt()
+		for index < len(units)-1 && whole.Cmp(next) >= 0 {
+			index++
+			next.Mul(next, big.NewInt(int64(step)))
+		}
 	}
 	amount := in(index)
 	// A value that rounds up to the next unit moves there: 999999 is "1 MB".
-	if index < len(units)-1 && amount.coef.Cmp(new(big.Int).Mul(big.NewInt(int64(step)), pow10(decimals))) >= 0 {
-		index++
-		amount = in(index)
+	if index < len(units)-1 && amount.magnitude() >= 3 {
+		full := strconv.Itoa(step) + strings.Repeat("0", decimals)
+		if cmp.Or(cmp.Compare(len(amount.digits), len(full)), strings.Compare(amount.digits, full)) >= 0 {
+			index++
+			amount = in(index)
+		}
 	}
-	rounded, err := decimal.New(amount.coef, -amount.places)
-	if err != nil {
-		return "", err
-	}
-	n, err := f.number(rounded)
-	if err != nil {
-		return "", err
-	}
-	return n.text + " " + units[index], nil
+	return f.numberOf(amount, false).text + " " + units[index], nil
 }
 
 // splitSize separates the number of a size from its unit.

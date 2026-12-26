@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
@@ -46,11 +47,13 @@ func newDigitRules(o *Options) (digitRules, error) {
 	if o.RoundingIncrement != 0 && !slices.Contains(increments, o.RoundingIncrement) {
 		return r, outOfRange("invalid roundingIncrement %d", o.RoundingIncrement)
 	}
-	if err := pickAll(
-		option{"roundingMode", &o.RoundingMode, roundingModes},
-		option{"roundingPriority", &o.RoundingPriority, []string{"auto", "morePrecision", "lessPrecision"}},
-		option{"trailingZeroDisplay", &o.TrailingZeroDisplay, []string{"auto", "stripIfInteger"}},
-	); err != nil {
+	if err := pick("roundingMode", &o.RoundingMode, roundingModes...); err != nil {
+		return r, err
+	}
+	if err := pick("roundingPriority", &o.RoundingPriority, "auto", "morePrecision", "lessPrecision"); err != nil {
+		return r, err
+	}
+	if err := pick("trailingZeroDisplay", &o.TrailingZeroDisplay, "auto", "stripIfInteger"); err != nil {
 		return r, err
 	}
 	r.mode, r.stripIntegerZeroes = o.RoundingMode, o.TrailingZeroDisplay == "stripIfInteger"
@@ -117,59 +120,82 @@ func newDigitRules(o *Options) (digitRules, error) {
 	return r, nil
 }
 
-// scaled is a magnitude as coefficient × 10^-places.
+// scaled is a magnitude as digits × 10^-places. The digits are those of a whole number
+// without leading zeros, "0" for zero: rounding them as text needs no big arithmetic.
 type scaled struct {
-	coef   *big.Int
+	digits string
 	places int
 }
 
 func newScaled(value decimal.Decimal) (scaled, error) {
-	places := value.DecimalPlaces()
-	shift, err := decimal.New(big.NewInt(1), places)
-	if err != nil {
+	whole, fraction, _ := strings.Cut(value.Abs().String(), ".")
+	s := scaled{whole, len(fraction)}
+	switch {
+	case fraction == "":
+	case whole == "0":
+		s.digits = strings.TrimLeft(fraction, "0")
+	default:
+		s.digits = whole + fraction
+	}
+	// The whole number of the digits has to be a Decimal, as the limits of the package are
+	// those of its exact arithmetic.
+	if s.places > decimal.MaxExponent || len(s.digits)-1 > decimal.MaxExponent {
+		_, err := decimal.New(big.NewInt(1), decimal.MaxExponent+1)
 		return scaled{}, err
 	}
-	whole, err := value.Abs().Mul(shift)
-	if err != nil {
-		return scaled{}, err
-	}
-	return scaled{whole.BigInt(), places}, nil
+	return s, nil
 }
 
 func pow10(n int) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil) }
 
+func (s scaled) isZero() bool { return s.digits == "0" }
+
 // magnitude is the power of ten of the leading digit; zero has 0.
 func (s scaled) magnitude() int {
-	if s.coef.Sign() == 0 {
+	if s.isZero() {
 		return 0
 	}
-	return len(s.coef.String()) - 1 - s.places
+	return len(s.digits) - 1 - s.places
 }
 
 // shift divides by 10^n.
-func (s scaled) shift(n int) scaled { return scaled{s.coef, s.places + n} }
+func (s scaled) shift(n int) scaled { return scaled{s.digits, s.places + n} }
 
-// round returns s rounded to a multiple of increment × 10^position, as a count of
-// 10^position.
-func (s scaled) round(position, increment int, mode string, neg bool) *big.Int {
-	kept, rest, unit := new(big.Int), new(big.Int), big.NewInt(1)
-	if drop := position + s.places; drop > 0 {
-		unit = pow10(drop)
-		kept.QuoRem(s.coef, unit, rest)
-	} else {
-		kept.Mul(s.coef, pow10(-drop))
+// round returns s rounded to a multiple of increment × 10^position, as the digits of a
+// count of 10^position.
+func (s scaled) round(position, increment int, mode string, neg bool) string {
+	kept, rest := s.digits, ""
+	drop := position + s.places
+	switch {
+	case drop >= len(s.digits):
+		kept, rest = "0", s.digits
+	case drop > 0:
+		kept, rest = s.digits[:len(s.digits)-drop], s.digits[len(s.digits)-drop:]
+	case !s.isZero():
+		kept += strings.Repeat("0", -drop)
 	}
-	step := big.NewInt(int64(increment))
-	over := new(big.Int).Mod(kept, step)
-	kept.Sub(kept, over)
-	// over × unit + rest is what lies above the multiple; compare twice that with a step.
-	above := new(big.Int).Mul(over, unit)
-	above.Add(above, rest)
-	if above.Sign() == 0 {
+	// over is what kept is above a multiple of increment, odd whether that multiple is.
+	double := 0
+	for i := range len(kept) {
+		double = (double*10 + int(kept[i]-'0')) % (2 * increment)
+	}
+	over, odd := double%increment, double >= increment
+	remains := strings.Trim(rest, "0") != ""
+	if over == 0 && !remains {
 		return kept
 	}
-	half := above.Lsh(above, 1).Cmp(new(big.Int).Mul(step, unit))
-	odd := new(big.Int).Quo(kept, step).Bit(0) == 1
+	// What lies above the multiple is over and then rest, of drop digits; compare twice that
+	// with the increment. Twice rest is below two units: one when it is half or more, and
+	// something beyond that unless it is zero or exactly half.
+	twice, beyond := 2*over, remains
+	if drop > 0 && drop <= len(s.digits) && rest[0] >= '5' {
+		twice++
+		beyond = rest[0] > '5' || strings.Trim(rest[1:], "0") != ""
+	}
+	half := cmp.Compare(twice, increment)
+	if half == 0 && beyond {
+		half = 1
+	}
 	up := false
 	switch mode {
 	case "expand":
@@ -184,9 +210,39 @@ func (s scaled) round(position, increment int, mode string, neg bool) *big.Int {
 			mode == "halfCeil" && !neg || mode == "halfFloor" && neg)
 	}
 	if up {
-		kept.Add(kept, step)
+		return add(kept, increment-over)
 	}
-	return kept
+	return add(kept, -over)
+}
+
+// add adds delta to the whole number in digits, which is not below -delta.
+func add(digits string, delta int) string {
+	if delta == 0 {
+		return digits
+	}
+	var small [48]byte
+	out := small[:]
+	if len(digits)+8 > len(out) {
+		out = make([]byte, len(digits)+8)
+	}
+	at := len(out)
+	for i := len(digits) - 1; i >= 0 || delta != 0; i-- {
+		if i >= 0 {
+			delta += int(digits[i] - '0')
+		}
+		digit := delta % 10
+		delta /= 10
+		if digit < 0 {
+			digit += 10
+			delta--
+		}
+		at--
+		out[at] = byte('0' + digit)
+	}
+	for at < len(out)-1 && out[at] == '0' {
+		at++
+	}
+	return string(out[at:])
 }
 
 // rounded is a magnitude rounded by digitRules: the digits before and after the point.
@@ -194,11 +250,10 @@ type rounded struct {
 	whole, fraction string
 }
 
-// split writes count × 10^position with at least minFraction and no other trailing zeros.
-func split(count *big.Int, position, minFraction int) rounded {
-	digits := count.String()
+// split writes digits × 10^position with at least minFraction and no other trailing zeros.
+func split(digits string, position, minFraction int) rounded {
 	if position >= 0 {
-		if count.Sign() != 0 {
+		if digits != "0" {
 			digits += strings.Repeat("0", position)
 		}
 		return rounded{digits, strings.Repeat("0", minFraction)}
@@ -318,6 +373,17 @@ func (f *numberFormat) grouped(s data.Symbols) int {
 // native writes ASCII digits with those of the locale.
 func (f *numberFormat) native(digits string) string { return nativeDigits(digits, f.data.Zero) }
 
+// writeNative appends ASCII digits to b as those of the numbering system of zero.
+func writeNative(b *strings.Builder, digits string, zero rune) {
+	if zero == '0' {
+		b.WriteString(digits)
+		return
+	}
+	for i := range len(digits) {
+		b.WriteRune(rune(digits[i]-'0') + zero)
+	}
+}
+
 // write joins the digits with the separators of the locale.
 func (f *numberFormat) write(r rounded) string {
 	s := f.symbols()
@@ -331,9 +397,10 @@ func (f *numberFormat) write(r rounded) string {
 	}
 	var b strings.Builder
 	// Every digit of a locale is as long as its zero.
-	width := 1
+	width, zero := 1, '0'
 	if f.data.Zero != "" {
 		width = len(f.data.Zero)
+		zero, _ = utf8.DecodeRuneInString(f.data.Zero)
 	}
 	size := (len(whole)+len(r.fraction))*width + len(s.Decimal)
 	if rest > 0 {
@@ -342,27 +409,32 @@ func (f *numberFormat) write(r rounded) string {
 	b.Grow(size)
 	if rest > 0 {
 		for from, to := 0, (rest-1)%s.Secondary+1; from < rest; from, to = to, to+s.Secondary {
-			b.WriteString(f.native(whole[from:to]))
+			writeNative(&b, whole[from:to], zero)
 			b.WriteString(s.Group)
 		}
 		whole = whole[rest:]
 	}
-	b.WriteString(f.native(whole))
+	writeNative(&b, whole, zero)
 	if r.fraction != "" {
 		b.WriteString(s.Decimal)
-		b.WriteString(f.native(r.fraction))
+		writeNative(&b, r.fraction, zero)
 	}
 	return b.String()
 }
 
 // number rounds value and writes it in the notation of f.
 func (f *numberFormat) number(value decimal.Decimal) (number, error) {
-	n := number{neg: value.Signbit()}
 	s, err := newScaled(value)
 	if err != nil {
-		return n, err
+		return number{}, err
 	}
-	if f.Style == "percent" && s.coef.Sign() != 0 {
+	return f.numberOf(s, value.Signbit()), nil
+}
+
+// numberOf is number for a magnitude and its sign.
+func (f *numberFormat) numberOf(s scaled, neg bool) number {
+	n := number{neg: neg}
+	if f.Style == "percent" && !s.isZero() {
 		s = s.shift(-2)
 	}
 	suffix := ""
@@ -387,7 +459,7 @@ func (f *numberFormat) number(value decimal.Decimal) (number, error) {
 	n.text = f.write(n.value) + suffix
 	// Intl picks the plural form from the last 18 digits.
 	n.one = n.value.isOne() && (f.Notation == "compact" || n.exponent == 0)
-	return n, nil
+	return n
 }
 
 // isOne reports whether r shows as exactly "1".
@@ -397,8 +469,7 @@ func (r rounded) isOne() bool {
 
 // scaled reads rounded digits back as a magnitude.
 func (r rounded) scaled() scaled {
-	coef, _ := new(big.Int).SetString(r.whole+r.fraction, 10)
-	return scaled{coef, len(r.fraction)}
+	return scaled{cmp.Or(strings.TrimLeft(r.whole+r.fraction, "0"), "0"), len(r.fraction)}
 }
 
 // scale divides s by 10^exponent and rounds it, choosing the exponent as ICU does: when the
