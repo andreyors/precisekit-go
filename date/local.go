@@ -3,10 +3,8 @@ package date
 import (
 	"fmt"
 	"math/bits"
-	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -31,6 +29,9 @@ func offsetAt(t time.Time, loc *time.Location) time.Duration {
 // time it takes the first; a skipped time moves forward by the length of the gap.
 func resolve(wall time.Time, loc *time.Location) time.Time {
 	before, after := offsetAt(wall.Add(-48*time.Hour), loc), offsetAt(wall.Add(48*time.Hour), loc)
+	if before == after {
+		return wall.Add(-before).In(loc)
+	}
 	a, b := wall.Add(-before), wall.Add(-after)
 	if offsetAt(b, loc) == after && (offsetAt(a, loc) != before || b.Before(a)) {
 		return b.In(loc)
@@ -48,34 +49,50 @@ func resolveLast(wall time.Time, loc *time.Location) time.Time {
 	return first
 }
 
+// wallOf returns the instant at which a UTC clock shows what the clock of t shows. Reading
+// several fields off it looks the zone up once.
+func wallOf(t time.Time) time.Time {
+	_, seconds := t.Zone()
+	return t.UTC().Add(time.Duration(seconds) * time.Second)
+}
+
 // onDate keeps the wall-clock time of t on another date. Days and months overflow into the next.
 func onDate(t time.Time, year int, month time.Month, day int) time.Time {
 	hour, minute, second := t.Clock()
-	return resolve(time.Date(year, month, day, hour, minute, second, t.Nanosecond(), time.UTC), t.Location())
+	return atWall(year, month, day, hour, minute, second, t.Nanosecond(), t.Location())
+}
+
+func atWall(year int, month time.Month, day, hour, minute, second, nanos int, loc *time.Location) time.Time {
+	return resolve(time.Date(year, month, day, hour, minute, second, nanos, time.UTC), loc)
 }
 
 // atClock keeps the date of t at another wall-clock time.
 func atClock(t time.Time, hour, minute, second, nanos int) time.Time {
 	year, month, day := t.Date()
-	return resolve(time.Date(year, month, day, hour, minute, second, nanos, time.UTC), t.Location())
+	return atWall(year, month, day, hour, minute, second, nanos, t.Location())
 }
 
 func shiftDays(t time.Time, amount int) time.Time {
-	year, month, day := t.Date()
-	return onDate(t, year, month, day+amount)
+	wall := wallOf(t)
+	year, month, day := wall.Date()
+	hour, minute, second := wall.Clock()
+	return atWall(year, month, day+amount, hour, minute, second, wall.Nanosecond(), t.Location())
 }
 
 // shiftMonths is false when a day it passes through is outside the range of the original: the
 // first of the month, the same day of the target month, or the last day of the target month.
 func shiftMonths(t time.Time, amount int) (time.Time, bool) {
-	day := t.Day()
-	year, month, _ := t.Date()
+	year, month, day := t.Date()
 	first := onDate(t, year, month, 1)
 	year, month, today := first.Date()
 	moved := onDate(first, year, month+time.Month(amount), today)
 	year, month, _ = moved.Date()
-	last := resolve(time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC), t.Location())
-	ok := inRange(first) && inRange(moved) && inRange(last)
+	ok := inRange(first) && inRange(moved)
+	// The last day of the month is less than 40 days from moved, so it needs a look only near
+	// the ends of the range.
+	if ok && (moved.UnixMilli() < -limitMillis+40*86_400_000 || moved.UnixMilli() > limitMillis-40*86_400_000) {
+		ok = inRange(resolve(time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC), t.Location()))
+	}
 	return onDate(moved, year, month, min(day, daysInMonth(year, int(month)))), ok
 }
 
@@ -403,20 +420,36 @@ func (i Interval) Days(step int) ([]time.Time, error) {
 	return days, nil
 }
 
-// lazyRegexp compiles pattern on first use, so that importing the package costs nothing.
-func lazyRegexp(pattern string) func() *regexp.Regexp {
-	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })
+// digits returns how many ASCII digits start s.
+func digits(s string) int {
+	n := 0
+	for n < len(s) && s[n] >= '0' && s[n] <= '9' {
+		n++
+	}
+	return n
 }
 
-var (
-	isoBreak  = lazyRegexp(`[T ]`)
-	isoUTC    = lazyRegexp(`(?i)[Z ]`)
-	isoTail   = lazyRegexp(`^[^Z+-]*([Z+-][^\n\r\x{2028}\x{2029}]*)$`)
-	isoYear   = lazyRegexp(`^(?:(\d{4}|[+-]\d{6})|(\d{2}|[+-]\d{4})$)`)
-	isoDay    = lazyRegexp(`^-?(?:(\d{3})|(\d{2})(?:-?(\d{2}))?|W(\d{2})(?:-?(\d))?|)$`)
-	isoClock  = lazyRegexp(`^(\d{2}(?:[.,]\d*)?)(?::?(\d{2}(?:[.,]\d*)?))?(?::?(\d{2}(?:[.,]\d*)?))?$`)
-	isoOffset = lazyRegexp(`^([+-])(\d{2})(?::?(\d{2}))?$`)
-)
+func allDigits(s string) bool { return digits(s) == len(s) }
+
+// splitYear cuts the year off a date. It is four digits or a sign and six, and anything may
+// follow; or it is a century, two digits or a sign and four, and nothing follows.
+func splitYear(text string) (year int, rest string, ok bool) {
+	sign := 0
+	if text != "" && (text[0] == '+' || text[0] == '-') {
+		sign = 1
+	}
+	n := digits(text[sign:])
+	full, century := 4+2*sign, 2+2*sign
+	switch {
+	case n >= full:
+		year, _ = strconv.Atoi(text[:sign+full])
+		return year, text[sign+full:], true
+	case n == century && len(text) == sign+century:
+		year, _ = strconv.Atoi(text)
+		return year * 100, "", true
+	}
+	return 0, "", false
+}
 
 // number reads an optional field of a date, which counts as 1 when absent.
 func number(s string) int {
@@ -427,16 +460,51 @@ func number(s string) int {
 	return n
 }
 
+// dayFields reads what follows the year, after an optional hyphen: nothing, DDD, MM, MMDD,
+// MM-DD, Www, WwwD or Www-D. Absent fields are empty.
+func dayFields(text string) (ordinal, month, day, week, weekday string, ok bool) {
+	if text == "-" {
+		return
+	}
+	text = strings.TrimPrefix(text, "-")
+	if text != "" && text[0] == 'W' {
+		if len(text) < 3 || !allDigits(text[1:3]) {
+			return
+		}
+		week, weekday = text[1:3], text[3:]
+		if len(weekday) == 2 && weekday[0] == '-' {
+			weekday = weekday[1:]
+		}
+		ok = len(weekday) <= 1 && allDigits(weekday)
+		return
+	}
+	switch n := digits(text); {
+	case n != len(text):
+		if len(text) == 5 && n == 2 && text[2] == '-' && allDigits(text[3:]) {
+			return "", text[:2], text[3:], "", "", true
+		}
+	case n == 0:
+		ok = true
+	case n == 2:
+		month, ok = text, true
+	case n == 3:
+		ordinal, ok = text, true
+	case n == 4:
+		month, day, ok = text[:2], text[2:], true
+	}
+	return
+}
+
 // parseDay returns the day since 1970 that text names within year.
 func parseDay(text string, year int) (int, bool) {
-	m := isoDay().FindStringSubmatch(text)
-	if m == nil || text == "-" {
+	ordinalText, monthText, dayText, weekText, weekdayText, ok := dayFields(text)
+	if !ok {
 		return 0, false
 	}
 	leap := year%400 == 0 || (year%4 == 0 && year%100 != 0)
-	ordinal, month, day := number(m[1]), number(m[2]), number(m[3])
-	if m[4] != "" {
-		week, weekday := number(m[4]), number(m[5])
+	ordinal, month, day := number(ordinalText), number(monthText), number(dayText)
+	if weekText != "" {
+		week, weekday := number(weekText), number(weekdayText)
 		// 28 December is always in the last week of its year.
 		_, weeks := time.Date(year, time.December, 28, 0, 0, 0, 0, time.UTC).ISOWeek()
 		if week < 1 || week > weeks || weekday < 1 || weekday > 7 {
@@ -467,20 +535,52 @@ const (
 	fractionScale  = 1_000_000_000_000_000_000
 )
 
+// clockPart is one of hours, minutes and seconds: two digits and the digits of a fraction.
+type clockPart struct{ whole, fraction string }
+
+// clockFields reads up to three parts, from parts[i] on, with an optional colon between them.
+// A fraction takes as many digits as leave the rest readable.
+func clockFields(text string, i int, parts *[3]clockPart) bool {
+	if len(text) < 2 || !allDigits(text[:2]) {
+		return false
+	}
+	parts[i] = clockPart{whole: text[:2]}
+	rest, fraction := text[2:], ""
+	if rest != "" && (rest[0] == '.' || rest[0] == ',') {
+		rest = rest[1:]
+		fraction = rest[:digits(rest)]
+	}
+	// The next parts may start inside the run of digits, two or four before its end.
+	for n := len(fraction); ; n -= 2 {
+		parts[i].fraction = fraction[:n]
+		after := rest[n:]
+		if after == "" {
+			clear(parts[i+1:])
+			return true
+		}
+		if i < 2 && clockFields(strings.TrimPrefix(after, ":"), i+1, parts) {
+			return true
+		}
+		if n < 2 || len(fraction)-n >= 4 {
+			return false
+		}
+	}
+}
+
 // parseClock returns the milliseconds since midnight that text names, cut off below one
 // millisecond, and whether anything was cut off. It counts in integers: a float loses the
 // millisecond of 08.024.
 func parseClock(text string) (ms int64, more, ok bool) {
-	m := isoClock().FindStringSubmatch(text)
-	if m == nil {
+	var parts [3]clockPart
+	if !clockFields(text, 0, &parts) {
 		return 0, false, false
 	}
 	var whole [3]int
 	var rest uint64 // parts of fractionScale of a millisecond
 	tail := false   // a digit that is not zero follows those counted
 	for i, unit := range [...]uint64{3_600_000, 60_000, 1000} {
-		integer, fraction, _ := strings.Cut(strings.Replace(m[i+1], ",", ".", 1), ".")
-		whole[i], _ = strconv.Atoi(integer) // absent is 0
+		fraction := parts[i].fraction
+		whole[i], _ = strconv.Atoi(parts[i].whole) // absent is 0
 		ms += int64(whole[i]) * int64(unit)
 		var scaled uint64
 		for n := range fractionDigits {
@@ -513,14 +613,19 @@ func parseOffset(text string) (int64, bool) {
 	if text == "Z" {
 		return 0, true
 	}
-	m := isoOffset().FindStringSubmatch(text)
-	if m == nil {
+	if len(text) < 3 || text[0] != '+' && text[0] != '-' || !allDigits(text[1:3]) {
 		return 0, false
 	}
-	hours, _ := strconv.Atoi(m[2])
-	minutes, _ := strconv.Atoi(m[3]) // absent is 0
+	rest := text[3:]
+	if rest != "" {
+		if rest = strings.TrimPrefix(rest, ":"); len(rest) != 2 || !allDigits(rest) {
+			return 0, false
+		}
+	}
+	hours, _ := strconv.Atoi(text[1:3])
+	minutes, _ := strconv.Atoi(rest) // absent is 0
 	ms := int64(hours)*3_600_000 + int64(minutes)*60_000
-	if m[1] == "+" {
+	if text[0] == '+' {
 		ms = -ms
 	}
 	return ms, hours <= 23 && minutes <= 59
@@ -528,35 +633,27 @@ func parseOffset(text string) (int64, bool) {
 
 // parseISO splits s and reads it. offset is nil for text that names no zone.
 func parseISO(s string) (wall int64, offset *int64, ok bool) {
-	pieces := isoBreak().Split(s, -1)
-	if len(pieces) > 2 || strings.Contains(pieces[0], ":") {
+	dateText, timeText := s, ""
+	if at := strings.IndexAny(s, "T "); at >= 0 {
+		dateText, timeText = s[:at], s[at+1:]
+	}
+	if strings.ContainsAny(timeText, "T ") || strings.Contains(dateText, ":") {
 		return 0, nil, false
 	}
-	dateText, timeText := pieces[0], ""
-	if len(pieces) == 2 {
-		timeText = pieces[1]
+	if at := strings.IndexAny(dateText, "Zz"); at >= 0 {
+		dateText = dateText[:at]
+		timeText = s[at:]
 	}
-	if at := isoUTC().FindStringIndex(dateText); at != nil {
-		dateText = dateText[:at[0]]
-		timeText = s[len(dateText):]
-	}
+	// The zone runs from the first Z or sign to the end, on one line.
 	zoneText := ""
-	if m := isoTail().FindStringSubmatch(timeText); m != nil {
-		zoneText = m[1]
-		timeText = strings.Replace(timeText, zoneText, "", 1)
+	if at := strings.IndexAny(timeText, "Z+-"); at >= 0 && !strings.ContainsAny(timeText[at:], "\n\r\u2028\u2029") {
+		timeText, zoneText = timeText[:at], timeText[at:]
 	}
-	m := isoYear().FindStringSubmatch(dateText)
-	if m == nil {
+	year, dayText, ok := splitYear(dateText)
+	if !ok {
 		return 0, nil, false
 	}
-	var year int
-	if m[1] != "" {
-		year, _ = strconv.Atoi(m[1])
-	} else {
-		century, _ := strconv.Atoi(m[2])
-		year = century * 100
-	}
-	day, ok := parseDay(dateText[len(m[1])+len(m[2]):], year)
+	day, ok := parseDay(dayText, year)
 	if !ok {
 		return 0, nil, false
 	}

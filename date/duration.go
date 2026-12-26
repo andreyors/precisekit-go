@@ -40,7 +40,8 @@ func ParseISODuration(s string) (Duration, error) {
 	if !ok {
 		return bad()
 	}
-	units, targets := "YMWD", []*float64{&d.Years, &d.Months, &d.Weeks, &d.Days}
+	var values [7]float64    // years, months, weeks, days, hours, minutes, seconds
+	units, next := "YMWD", 0 // the units still allowed and the index of the first
 	inTime, fraction, components := false, false, 0
 	for rest != "" {
 		if rest[0] == 'T' {
@@ -48,7 +49,7 @@ func ParseISODuration(s string) (Duration, error) {
 				return bad()
 			}
 			inTime, rest = true, rest[1:]
-			units, targets = "HMS", []*float64{&d.Hours, &d.Minutes, &d.Seconds}
+			units, next = "HMS", 4
 			continue
 		}
 		if fraction {
@@ -80,8 +81,8 @@ func ParseISODuration(s string) (Duration, error) {
 		if i < 0 {
 			return bad()
 		}
-		*targets[i] = value
-		units, targets = units[i+1:], targets[i+1:]
+		values[next+i] = value
+		units, next = units[i+1:], next+i+1
 		rest = rest[n+1:]
 		fraction = dot
 		components++
@@ -89,6 +90,8 @@ func ParseISODuration(s string) (Duration, error) {
 	if components == 0 {
 		return bad()
 	}
+	d.Years, d.Months, d.Weeks, d.Days = values[0], values[1], values[2], values[3]
+	d.Hours, d.Minutes, d.Seconds = values[4], values[5], values[6]
 	return d, nil
 }
 
@@ -115,10 +118,12 @@ func (d Duration) Format() (string, error) {
 	if last < 0 {
 		return "PT0S", nil
 	}
-	out := []byte("P")
+	var buf [64]byte // enough unless a component is huge
+	out := buf[:0]
 	if d.Sign == -1 {
-		out = []byte("-P")
+		out = append(out, '-')
 	}
+	out = append(out, 'P')
 	const firstTime = 4 // index of Hours
 	inTime := false
 	for i, v := range values {
