@@ -217,12 +217,6 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 
 // feed reads source, one item for each free place, and starts fn for each item in calls.
 func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source iter.Seq2[T, error], taken *gate, messages chan<- message[R], fn func(context.Context, T, int) (R, error)) {
-	send := func(m message[R]) {
-		select {
-		case messages <- m:
-		case <-ctx.Done():
-		}
-	}
 	if !taken.enter(ctx) {
 		return
 	}
@@ -233,31 +227,44 @@ func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source i
 		}
 		if err != nil {
 			taken.fail(caller, err)
-			send(message[R]{failed: true})
+			send(ctx, messages, message[R]{failed: true})
 			return
 		}
-		i := index
-		calls.Go(func() {
-			// The error stands if fn ends this goroutine.
-			var value R
-			err := errs.ErrNoResult
-			defer func() {
-				if p := recover(); p != nil {
-					panic(p)
-				}
-				if err != nil {
-					taken.fail(caller, err)
-				}
-				send(message[R]{index: i, value: value, failed: err != nil})
-			}()
-			value, err = fn(ctx, item, i)
-		})
+		// Not calls.Go, which would cost a second allocation for every item.
+		calls.Add(1)
+		go call(caller, ctx, calls, taken, messages, fn, item, index)
 		index++
 		if !taken.enter(ctx) {
 			return
 		}
 	}
-	send(message[R]{index: index, done: true})
+	send(ctx, messages, message[R]{index: index, done: true})
+}
+
+// send passes m to the consumer, unless the sequence has ended.
+func send[R any](ctx context.Context, messages chan<- message[R], m message[R]) {
+	select {
+	case messages <- m:
+	case <-ctx.Done():
+	}
+}
+
+// call runs fn for one item and sends what it returned. It is one of calls.
+func call[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, taken *gate, messages chan<- message[R], fn func(context.Context, T, int) (R, error), item T, index int) {
+	// The error stands if fn ends this goroutine.
+	var value R
+	err := errs.ErrNoResult
+	defer func() {
+		if p := recover(); p != nil {
+			panic(p) // without Done: the process must not outlive the panic
+		}
+		if err != nil {
+			taken.fail(caller, err)
+		}
+		send(ctx, messages, message[R]{index: index, value: value, failed: err != nil})
+		calls.Done()
+	}()
+	value, err = fn(ctx, item, index)
 }
 
 func positive(name string, n int) error {
