@@ -76,7 +76,8 @@ func clean(name, replacement string) string {
 		return space && (previous || r != ' ')
 	})
 	if changed < 0 {
-		return name
+		// Copied, as name may be a slice of a much larger string.
+		return strings.Clone(name)
 	}
 	var c cleaner
 	c.out.Grow(len(name))
