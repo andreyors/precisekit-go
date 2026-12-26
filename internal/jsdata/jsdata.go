@@ -49,6 +49,14 @@ func ISO(t time.Time) string {
 // Compare orders strings by UTF-16 code units, the order of JavaScript's sort.
 func Compare(a, b string) int {
 	for a != "" && b != "" {
+		// Bytes below RuneSelf are whole runes and whole code units.
+		if x, y := a[0], b[0]; x < utf8.RuneSelf && y < utf8.RuneSelf {
+			if x != y {
+				return int(x) - int(y)
+			}
+			a, b = a[1:], b[1:]
+			continue
+		}
 		x, n := utf8.DecodeRuneInString(a)
 		y, m := utf8.DecodeRuneInString(b)
 		if x != y {
@@ -78,6 +86,7 @@ func DecodeUTF8(s string) string {
 		return s
 	}
 	var out strings.Builder
+	out.Grow(len(s))
 	for i := 0; i < len(s); {
 		if r, n := utf8.DecodeRuneInString(s[i:]); r != utf8.RuneError || n > 1 {
 			out.WriteString(s[i : i+n])
