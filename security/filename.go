@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/fit"
 	"github.com/andreyors/precisekit-go/internal/jsdata"
 	"github.com/andreyors/precisekit-go/internal/uni"
 )
@@ -79,18 +80,31 @@ func clean(name, replacement string) string {
 	}
 	var c cleaner
 	c.out.Grow(len(name))
+	// An ill-formed replacement has to be read together with what follows it, as its bytes
+	// can make one character with those of the next.
+	whole := utf8.ValidString(replacement)
+	var joined strings.Builder
 	for _, r := range name {
 		switch {
 		case invisible(r):
 		case strings.ContainsRune(forbidden, r):
+			if !whole {
+				joined.WriteString(replacement)
+				continue
+			}
 			for _, r := range replacement {
 				c.write(r)
 			}
+		case !whole:
+			joined.WriteRune(r)
 		default:
 			c.write(r)
 		}
 	}
-	return c.out.String()
+	for _, r := range joined.String() {
+		c.write(r)
+	}
+	return fit.String(&c.out)
 }
 
 func dotOrSpace(r rune) bool { return r == '.' || uni.IsSpace(r) }
