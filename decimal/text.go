@@ -66,8 +66,7 @@ func integer(head, tail string) *big.Int {
 		}
 		return newUint(u)
 	}
-	coef, _ := new(big.Int).SetString(head+tail, 10) // only digits
-	return coef
+	return dectext.Int(head, tail)
 }
 
 // FromFloat returns the shortest decimal that reads back as f, so FromFloat(0.1) is 0.1.
@@ -91,6 +90,9 @@ func (d Decimal) appendText(dst []byte) []byte {
 	if d.IsZero() {
 		return append(dst, '0')
 	}
+	if d.coef.BitLen() > maxBufferedBits {
+		return d.appendLong(dst)
+	}
 	var buf [48]byte
 	digits, exp := d.trimmed(buf[:0])
 	point := len(digits) + exp
@@ -106,6 +108,46 @@ func (d Decimal) appendText(dst []byte) []byte {
 		return append(append(append(dst, digits[:point]...), '.'), digits[point:]...)
 	}
 	return append(appendZeros(append(dst, '0', '.'), -point), digits...)
+}
+
+// maxBufferedBits is the longest coefficient, of 46 digits at most, whose digits appendText
+// copies from a buffer of its own.
+const maxBufferedBits = 150
+
+// appendLong is appendText for a longer coefficient: it writes the digits straight into dst
+// and puts the point in afterwards, which saves a buffer and a copy.
+func (d Decimal) appendLong(dst []byte) []byte {
+	// 1233/4096 is just above log10(2), so this is the count of digits or one more.
+	count := d.coef.BitLen()*1233>>12 + 1
+	// The sign, the digits, and either the zeros after them or "0." and the zeros before.
+	dst = slices.Grow(dst, count+max(d.exp, 1-count-d.exp, 0)+3)
+	if d.neg {
+		dst = append(dst, '-')
+	}
+	start := len(dst)
+	dst = d.coef.Append(dst, 10)
+	end := len(dst)
+	for dst[end-1] == '0' {
+		end--
+	}
+	exp := d.exp + len(dst) - end
+	dst = dst[:end]
+	point := end - start + exp
+	switch {
+	case exp >= 0:
+		return appendZeros(dst, exp)
+	case point > 0:
+		return slices.Insert(dst, start+point, '.')
+	}
+	// Move the digits up to make room for "0." and the zeros.
+	lead := 2 - point
+	dst = slices.Grow(dst, lead)[:end+lead]
+	copy(dst[start+lead:], dst[start:end])
+	for i := range lead {
+		dst[start+i] = '0'
+	}
+	dst[start+1] = '.'
+	return dst
 }
 
 func appendZeros(dst []byte, n int) []byte {

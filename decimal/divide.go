@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/dectext"
 )
 
 func checkPrecision(precision int) error {
@@ -118,8 +119,7 @@ func (d Decimal) withoutZeros() Decimal {
 	if len(short) == len(digits) {
 		return d
 	}
-	c, _ := new(big.Int).SetString(short, 10)
-	return Decimal{coef: c, exp: d.exp + len(digits) - len(short), neg: d.neg}
+	return Decimal{coef: dectext.Int(short, ""), exp: d.exp + len(digits) - len(short), neg: d.neg}
 }
 
 // significant rounds d half-up to precision significant digits.

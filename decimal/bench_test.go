@@ -35,6 +35,17 @@ func BenchmarkParse(b *testing.B) {
 	}
 }
 
+// BenchmarkParseHuge reads 600k characters, about the longest text Parse accepts.
+func BenchmarkParseHuge(b *testing.B) {
+	text := "0." + strings.Repeat("1234567890", 60_000)[:599_990] + "e299000"
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := Parse(text); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkString(b *testing.B) {
 	for _, in := range benchInputs {
 		b.Run(in.name, func(b *testing.B) {

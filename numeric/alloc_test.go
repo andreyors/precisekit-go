@@ -41,7 +41,7 @@ func TestAllocsNumeric(t *testing.T) {
 		alloctest.Case{Name: "toNumber", Allocs: 0, Bytes: 0, Run: func() { _, _ = numeric.ToNumber("-1234567.89") }},
 		alloctest.Case{Name: "safeToNumber", Allocs: 0, Bytes: 0, Run: func() { _, _ = numeric.SafeToNumber(" 1234567.89 ") }},
 		alloctest.Case{Name: "safeToInteger", Allocs: 0, Bytes: 0, Run: func() { _, _ = numeric.SafeToInteger(" 1234567 ") }},
-		alloctest.Case{Name: "safeToBigInt", Allocs: 4, Bytes: 120, Run: func() { _, _ = numeric.SafeToBigInt("123456789012345678901234567890") }},
+		alloctest.Case{Name: "safeToBigInt", Allocs: 3, Bytes: 88, Run: func() { _, _ = numeric.SafeToBigInt("123456789012345678901234567890") }},
 		alloctest.Case{Name: "safeToDecimalString", Allocs: 2, Bytes: 64, Run: func() { _, _ = numeric.SafeToDecimalString(" 1234567.8900 ") }},
 		alloctest.Case{Name: "gcd", Allocs: 4, Bytes: 56, Run: func() { _, _ = numeric.GCD(m, n) }},
 		alloctest.Case{Name: "lcm", Allocs: 5, Bytes: 104, Run: func() { _, _ = numeric.LCM(m, n) }},
