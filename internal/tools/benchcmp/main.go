@@ -147,14 +147,15 @@ func median(values []float64) float64 {
 }
 
 // moreAllocs reports whether head allocates more than base. The count of a
-// concurrent benchmark moves by one between runs: that is not an increase as
-// long as the runs of the two sides still overlap.
+// concurrent benchmark moves between runs, by one or, when it is large, by a
+// ten thousandth of it: that is not an increase as long as the runs of the two
+// sides still overlap.
 func moreAllocs(base, head []float64) bool {
 	if len(base) == 0 || len(head) == 0 {
 		return false
 	}
 	more := median(head) - median(base)
-	return more > 0 && (more > 1 || slices.Min(head) > slices.Max(base))
+	return more > 0 && (more > max(1, median(base)/1e4) || slices.Min(head) > slices.Max(base))
 }
 
 type thresholds struct {
