@@ -10,6 +10,13 @@ it is, then a `fix:` or `feat:` commit that makes it pass. `scripts/verify-red-g
 checks this for the commits of a branch. `test(property):`, `test(mutation):` and
 `test(guard):` commits add tests to finished code and are skipped.
 
+## CI
+
+Besides `scripts/check`, CI runs the tests on 386, macOS and Windows, runs every benchmark
+once and, on a pull request, `scripts/verify-red-green` against its base. Every week it fuzzes
+all targets; `FUZZTIME=1m scripts/fuzz ./money` does the same for one package. A failing input
+is uploaded as an artifact of the run: add it to `testdata/fuzz` with the fix.
+
 ## Allocation limits
 
 Hot paths have a benchmark in `bench_test.go` and a limit in `alloc_test.go`, checked by

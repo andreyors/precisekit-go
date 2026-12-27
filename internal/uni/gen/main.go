@@ -83,6 +83,9 @@ func hex(s string) rune {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if n >= codePoints {
+		log.Fatalf("%q is not a code point", s)
+	}
 	return rune(n)
 }
 
@@ -102,6 +105,14 @@ func each(field string, fn func(r rune)) {
 	for r := hex(lo); r <= hex(hi); r++ {
 		fn(r)
 	}
+}
+
+func combiningClass(s string) byte {
+	n, err := strconv.ParseUint(s, 10, 8)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return byte(n)
 }
 
 func u24(b []byte, n int) []byte { return append(b, byte(n>>16), byte(n>>8), byte(n)) }
@@ -152,11 +163,7 @@ func normalisation(b *bytes.Buffer) {
 	decomp := map[rune][]rune{}
 	read("UnicodeData.txt", func(f []string) {
 		r := hex(f[0])
-		class, err := strconv.Atoi(f[3])
-		if err != nil {
-			log.Fatal(err)
-		}
-		ccc[r] = byte(class)
+		ccc[r] = combiningClass(f[3])
 		if f[5] != "" && !strings.HasPrefix(f[5], "<") {
 			decomp[r] = hexes(f[5])
 		}
@@ -343,11 +350,8 @@ func idna(b *bytes.Buffer) {
 func combiningClasses(dir string) []byte {
 	classes := make([]byte, codePoints)
 	readFrom(dir, "UnicodeData.txt", func(f []string) {
-		n, err := strconv.Atoi(f[3])
-		if err != nil {
-			log.Fatal(err)
-		}
-		each(f[0], func(r rune) { classes[r] = byte(n) })
+		class := combiningClass(f[3])
+		each(f[0], func(r rune) { classes[r] = class })
 	})
 	return classes
 }
