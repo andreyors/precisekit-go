@@ -7,8 +7,15 @@ The module has no dependencies, in the code or in the tests.
 
 A behaviour change takes two commits: a `test:` commit with a test that fails on the code as
 it is, then a `fix:` or `feat:` commit that makes it pass. `scripts/verify-red-green main`
-checks this for the commits of a branch. `test(property):` and `test(mutation):` commits add
-tests to finished code and are skipped.
+checks this for the commits of a branch. `test(property):`, `test(mutation):` and
+`test(guard):` commits add tests to finished code and are skipped.
+
+## Allocation limits
+
+Hot paths have a benchmark in `bench_test.go` and a limit in `alloc_test.go`, checked by
+`TestAllocs...` tests through [internal/alloctest](internal/alloctest/alloctest.go). When a
+change lowers what a call allocates, lower its limit with it; raising one needs a reason in the
+commit.
 
 ## Parity recordings
 
