@@ -253,19 +253,14 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 	quoted := false
 	commit := func() error {
 		empty := !quoted && len(row) == 1 && row[0] == ""
-		// The next row is likely to be as wide as this one.
-		width = len(row)
 		if !o.SkipEmptyLines || !empty {
 			if len(rows) >= maxRows {
 				return fmt.Errorf("%w: input exceeds MaxRows (%d)", errs.ErrOutOfRange, maxRows)
 			}
-			if spare := cap(row) - len(row); spare > maxSpareCells && spare > len(row) {
-				own := make([]string, len(row))
-				copy(own, row)
-				row = own
-			}
 			rows = append(rows, row)
 		}
+		// The next row is likely to be as wide as this one.
+		width = len(row)
 		row, quoted = nil, false
 		return nil
 	}
@@ -321,7 +316,19 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 			return nil, err
 		}
 	}
-	return rows, nil
+	return clipRows(rows), nil
+}
+
+// clipRows copies every row that has too many unused slots. It is not part of Parse, where
+// changing rows would cost an allocation on every call.
+func clipRows(rows [][]string) [][]string {
+	for i, row := range rows {
+		if spare := cap(row) - len(row); spare > maxSpareCells && spare > len(row) {
+			rows[i] = make([]string, len(row))
+			copy(rows[i], row)
+		}
+	}
+	return rows
 }
 
 // fieldLen is the length of the unquoted field that starts s: up to the delimiter, a line
