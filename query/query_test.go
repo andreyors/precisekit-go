@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"net/url"
 	"regexp"
@@ -163,5 +164,30 @@ func TestParseOneQuestionMark(t *testing.T) {
 		if got, err := Parse(in); err != nil || len(got) != 1 || !slices.Equal(got[want], []string{"1"}) {
 			t.Errorf("Parse(%q) = %q, %v; want the name %q", in, got, err, want)
 		}
+	}
+}
+
+func TestBuildIntegerTypes(t *testing.T) {
+	for _, c := range []struct {
+		value any
+		want  string
+	}{
+		{int8(math.MinInt8), "-128"},
+		{int16(math.MinInt16), "-32768"},
+		{int32(math.MinInt32), "-2147483648"},
+		{int64(math.MinInt64), "-9223372036854775808"},
+		{uint(7), "7"},
+		{uint8(math.MaxUint8), "255"},
+		{uint16(math.MaxUint16), "65535"},
+		{uint32(math.MaxUint32), "4294967295"},
+		{uint64(math.MaxUint64), "18446744073709551615"},
+		{float32(0.5), "0.5"},
+	} {
+		if got, err := Build(Field{"n", c.value}); err != nil || got != "n="+c.want {
+			t.Errorf("Build(%T %v) = %q, %v; want n=%s", c.value, c.value, got, err, c.want)
+		}
+	}
+	if got, err := Build(Field{"n", []uint8{1, 2}}); err != nil || got != "n=1&n=2" {
+		t.Errorf("Build([]uint8) = %q, %v", got, err)
 	}
 }

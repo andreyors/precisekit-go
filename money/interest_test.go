@@ -242,3 +242,23 @@ func TestAmortizeLoanPaymentOnATie(t *testing.T) {
 		}
 	})
 }
+
+func TestInterestBeyondTheSupportedSize(t *testing.T) {
+	yearly := money.CompoundOptions{Options: usd}
+	t.Run("Given a growth factor above the decimal range When compounded Then it overflows", func(t *testing.T) {
+		_, err := money.CompoundInterest(dec(t, "100"), dec(t, "2e30"), dec(t, "10000"), yearly)
+		check(t, 0, err, 0, errs.ErrOverflow)
+	})
+	t.Run("Given a total above the decimal range When compounded Then it overflows", func(t *testing.T) {
+		_, err := money.CompoundInterest(dec(t, "100"), dec(t, "1e30"), dec(t, "10000"), yearly)
+		check(t, 0, err, 0, errs.ErrOverflow)
+	})
+	t.Run("Given a huge rate over two months When amortized Then it overflows", func(t *testing.T) {
+		_, err := money.AmortizeLoan(dec(t, "100"), dec(t, "1e150000"), 2, usd)
+		check(t, 0, err, 0, errs.ErrOverflow)
+	})
+	t.Run("Given interest below the smallest decimal When compounded upwards Then there is none", func(t *testing.T) {
+		got, err := money.CompoundInterest(dec(t, "0.01"), dec(t, "1e-300000"), dec(t, "1"), money.CompoundOptions{Options: in(decimal.Ceil)})
+		check(t, interestTexts(got), err, [3]string{"0.01", "0.00", "0.01"}, nil)
+	})
+}

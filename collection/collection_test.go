@@ -421,3 +421,40 @@ func TestPartition(t *testing.T) {
 		})
 	}
 }
+
+func TestNaNKeysOfAnyType(t *testing.T) {
+	// NaN of every float type is one entry; the other keys of the same map stay themselves.
+	keys := []any{float32(math.NaN()), "a", celsius(math.NaN()), 1, celsius(2)}
+	for _, nan := range []any{float32(math.NaN()), celsius(math.NaN())} {
+		keys[0], keys[2] = nan, nan
+		got := CountBy(keys, func(v any) any { return v })
+		if len(got) != 4 || got["a"] != 1 || got[1] != 1 || got[celsius(2)] != 1 {
+			t.Errorf("CountBy(%T NaN) = %v", nan, got)
+		}
+		for k, n := range got {
+			if k != k && n != 2 {
+				t.Errorf("CountBy(%T NaN) counted %d NaN keys, want 2", nan, n)
+			}
+		}
+	}
+}
+
+func TestRangeBeyondScaledIntegers(t *testing.T) {
+	t.Run("given a remainder below the 40th digit, then it adds no item", func(t *testing.T) {
+		got, err := Range(-1e-300, 2, 1)
+		if err != nil || !slices.Equal(got, []float64{-1e-300, 1}) {
+			t.Errorf("Range = %v, %v", got, err)
+		}
+	})
+	t.Run("given more items than a range holds, then it is out of range", func(t *testing.T) {
+		if got, err := Range(0, 1, 1e-300); !errors.Is(err, errs.ErrOutOfRange) {
+			t.Errorf("Range = %d items, %v", len(got), err)
+		}
+	})
+	t.Run("given -0 and a negative step, then the first item stays -0", func(t *testing.T) {
+		got, err := Range(math.Copysign(0, -1), -3e-23, -1e-23)
+		if err != nil || !slices.Equal(got, []float64{0, -1e-23, -2e-23}) || !math.Signbit(got[0]) {
+			t.Errorf("Range = %v, %v", got, err)
+		}
+	})
+}

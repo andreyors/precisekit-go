@@ -105,6 +105,27 @@ func TestMemberOrder(t *testing.T) {
 	}
 }
 
+func TestNestedMemberProblem(t *testing.T) {
+	t.Run("given a problem below a named member, then it is reported from there", func(t *testing.T) {
+		for text, want := range map[string]error{
+			`{"a":{"b":{"prototype":1}}}`: errs.ErrUnsafeKey,
+			`{"a":{"b":{"c":[]}}}`:        errs.ErrOutOfRange,
+		} {
+			if _, err := Parse(text, Options{MaxDepth: new(3), ProtoPolicy: Reject}); !errors.Is(err, want) {
+				t.Errorf("%s: error = %v, want %v", text, err, want)
+			}
+		}
+	})
+}
+
+func TestBareValue(t *testing.T) {
+	t.Run("given a bare string naming an unsafe key, then it is a value and not a key", func(t *testing.T) {
+		if got, err := Parse(`"__proto__"`, Options{MaxDepth: new(0), ProtoPolicy: Reject}); err != nil || got != "__proto__" {
+			t.Errorf("Parse = %v, %v", got, err)
+		}
+	})
+}
+
 func TestNestingLimit(t *testing.T) {
 	nested := func(n int) string { return strings.Repeat("[", n) + strings.Repeat("]", n) }
 	t.Run("given 10000 levels, then parsed", func(t *testing.T) {

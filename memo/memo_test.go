@@ -415,3 +415,36 @@ func TestLoadThatExits(t *testing.T) {
 		})
 	}
 }
+
+// A load that fills its own key leaves a value behind, which the outer load then replaces.
+func TestCacheReplacesAValueWhereItStands(t *testing.T) {
+	c, err := memo.NewCache[string, int](2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(key string, value int) int {
+		got, err := c.Get(key, func() (int, error) { return value, nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	got, err := c.Get("a", func() (int, error) {
+		get("a", 1)
+		get("b", 2)
+		return 3, nil
+	})
+	if err != nil || got != 3 || c.Len() != 2 {
+		t.Fatalf("Get = %d, %v, Len = %d", got, err, c.Len())
+	}
+	if got := get("a", 0); got != 3 {
+		t.Errorf("a = %d, want the value of the outer load", got)
+	}
+	get("c", 4) // a is still the oldest, so it makes room
+	if got := get("b", 0); got != 2 {
+		t.Errorf("b = %d, want it kept", got)
+	}
+	if got := get("a", 5); got != 5 {
+		t.Errorf("a = %d, want it evicted and loaded again", got)
+	}
+}

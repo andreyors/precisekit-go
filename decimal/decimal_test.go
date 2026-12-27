@@ -408,3 +408,15 @@ func TestPowWork(t *testing.T) {
 		}
 	})
 }
+
+func TestAddOfOppositesIsPositiveZero(t *testing.T) {
+	for _, s := range []string{"1.5", "-1.5", "123456789012345678901234567890.1"} {
+		d, err := decimal.Parse(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sum, err := d.Add(d.Neg()); err != nil || !sum.IsZero() || sum.Signbit() {
+			t.Errorf("%s + its negation = %v (signbit %t), %v; want 0", s, sum, sum.Signbit(), err)
+		}
+	}
+}

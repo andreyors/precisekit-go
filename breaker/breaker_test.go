@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -359,4 +360,40 @@ func TestProbeFreedWhenListenerPanicsOnAdmission(t *testing.T) {
 			t.Errorf("next probe: %v, want it to run", err)
 		}
 	})
+}
+
+// A callback that panics leaves the changes made meanwhile undelivered. The next call, even
+// a refused one, passes them on.
+func TestRefusedCallDeliversPendingChanges(t *testing.T) {
+	var br *breaker.Breaker
+	var heard []string
+	options := breaker.Defaults()
+	options.OnStateChange = func(c breaker.Change) {
+		heard = append(heard, string(c.From)+">"+string(c.To))
+		if len(heard) == 1 {
+			br.Reset()
+			br.Trip()
+			panic("boom")
+		}
+	}
+	br, err := breaker.New(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("the panic did not reach the caller")
+			}
+		}()
+		br.Trip()
+	}()
+	ran := false
+	err = br.Do(t.Context(), func(context.Context) error { ran = true; return nil })
+	if !errors.Is(err, errs.ErrCircuitOpen) || ran {
+		t.Errorf("Do = %v, ran %v, want a refusal", err, ran)
+	}
+	if got, want := strings.Join(heard, " "), "closed>open open>closed closed>open"; got != want {
+		t.Errorf("changes = %q, want %q", got, want)
+	}
 }

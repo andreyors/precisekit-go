@@ -130,3 +130,13 @@ func TestDiacriticRanges(t *testing.T) {
 		}
 	})
 }
+
+func TestTransliteratedLetters(t *testing.T) {
+	t.Run("given letters that do not decompose, then each is spelled in ASCII", func(t *testing.T) {
+		const letters = "đ ð Đ Ð ø Ø ł Ł ħ Ħ ı ß ẞ æ Æ œ Œ þ Þ"
+		const want = "d d D D o O l L h H i ss SS ae AE oe OE th Th"
+		if got := RemoveDiacritics(letters); got != want {
+			t.Errorf("RemoveDiacritics = %q, want %q", got, want)
+		}
+	})
+}

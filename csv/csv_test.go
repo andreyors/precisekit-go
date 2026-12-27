@@ -3,6 +3,7 @@ package csv
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"reflect"
 	"runtime"
 	"slices"
@@ -259,4 +260,23 @@ func TestRecordCells(t *testing.T) {
 			t.Errorf("a header alone has no cells: %v, %v", got, err)
 		}
 	})
+}
+
+func TestCellTypesOutsideTheRecording(t *testing.T) {
+	type pair struct{ a, b int }
+	for _, c := range []struct {
+		value any
+		want  string
+	}{
+		{float32(-0.5), "-0.5"},
+		{int64(math.MinInt64), "-9223372036854775808"},
+		{map[string]any{"a": 1}, "[object Object]"},
+		{[]any{map[string]any{}, int64(2)}, `"[object Object],2"`},
+		{uint8(200), "200"},
+		{pair{1, 2}, "{1 2}"},
+	} {
+		if got, err := EscapeCell(c.value, Options{}); err != nil || got != c.want {
+			t.Errorf("EscapeCell(%T %v) = %q, %v; want %q", c.value, c.value, got, err, c.want)
+		}
+	}
 }

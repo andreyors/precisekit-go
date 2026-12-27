@@ -169,3 +169,27 @@ func TestOrder(t *testing.T) {
 		}
 	})
 }
+
+func TestLongKey(t *testing.T) {
+	t.Run("given a key longer than the lowering buffer, then it still matches in either case", func(t *testing.T) {
+		key := strings.Repeat("Secret", 20)
+		got, err := Fields(map[string]any{key: "x"}, Options{Keys: []string{strings.ToUpper(key)}})
+		if want := map[string]any{key: "[REDACTED]"}; err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Fields = %v, %v", got, err)
+		}
+	})
+}
+
+func TestRejectedUnderMap(t *testing.T) {
+	t.Run("given a value inside a map that cannot be walked, then no copy is returned", func(t *testing.T) {
+		in := map[string]any{"user": map[string]any{"pin": struct{}{}}}
+		for name, o := range map[string]Options{
+			"replacement": {Keys: []string{"password"}},
+			"mask":        {Keys: []string{"password"}, Mask: func(any, string) string { return "" }},
+		} {
+			if got, err := Fields(in, o); got != nil || !errors.Is(err, errs.ErrInvalidArgType) {
+				t.Errorf("%s: Fields = %v, %v", name, got, err)
+			}
+		}
+	})
+}

@@ -276,3 +276,12 @@ func TestFilenameReplacementIsLiteral(t *testing.T) {
 		}
 	}
 }
+
+func TestFilenameFallbackWhenNothingSurvives(t *testing.T) {
+	t.Run("given a length that leaves only dots, then the whole short fallback", func(t *testing.T) {
+		got, err := SanitizeFilename("con", FilenameOptions{Replacement: new("..."), Fallback: "ab", MaxLength: 3})
+		if err != nil || got != "ab" {
+			t.Errorf("SanitizeFilename = %q, %v", got, err)
+		}
+	})
+}
