@@ -36,10 +36,43 @@ func GraphemeLen(s string) int {
 	if s == "" {
 		return 0
 	}
-	// There is a boundary between printable ASCII and any ASCII that follows it.
-	if c := s[0]; c >= ' ' && c < 0x7f && (len(s) == 1 || s[1] < utf8.RuneSelf) {
-		return 1
+	if n := shortLen(s); n > 0 {
+		return n
 	}
+	return ruleLen(s)
+}
+
+// SkipGraphemes returns the length in bytes of the first n grapheme clusters of s, and how
+// many there are: fewer than n when s ends first.
+func SkipGraphemes(s string, n int) (end, count int) {
+	for ; count < n && end < len(s); count++ {
+		rest := s[end:]
+		size := shortLen(rest)
+		if size == 0 {
+			size = ruleLen(rest)
+		}
+		end += size
+	}
+	return end, count
+}
+
+// shortLen returns the length of the first cluster of s, which is not empty, when its bytes
+// alone decide it: printable ASCII or U+0080 to U+02FF, followed by no byte of 0xcc or
+// more. No code point below U+0300 extends a cluster or is Prepend, and 0xcc is the first
+// byte of U+0300. It returns 0 when the rules have to decide.
+func shortLen(s string) int {
+	if c := s[0]; c >= ' ' && c < 0x7f {
+		if len(s) == 1 || s[1] < 0xcc {
+			return 1
+		}
+	} else if c >= 0xc2 && c < 0xcc && len(s) > 1 && s[1]&0xc0 == 0x80 && (len(s) == 2 || s[2] < 0xcc) {
+		return 2
+	}
+	return 0
+}
+
+// ruleLen is GraphemeLen of a string that is not empty, by the rules.
+func ruleLen(s string) int {
 	r, n := utf8.DecodeRuneInString(s)
 	var state cluster
 	state.add(property(graphemeTable, r))

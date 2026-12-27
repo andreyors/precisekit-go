@@ -13,10 +13,8 @@ import (
 // skip returns the offset in text that follows the n grapheme clusters after offset from,
 // and how many there were: fewer than n when the text ends first.
 func skip(text string, from, n int) (end, count int) {
-	for end = from; count < n && end < len(text); count++ {
-		end += uni.GraphemeLen(text[end:])
-	}
-	return end, count
+	end, count = uni.SkipGraphemes(text[from:], n)
+	return from + end, count
 }
 
 func checkLength(n int, name string) error {
