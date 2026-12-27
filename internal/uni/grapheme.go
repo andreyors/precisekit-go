@@ -36,6 +36,11 @@ func GraphemeLen(s string) int {
 	if s == "" {
 		return 0
 	}
+	// The commonest case of shortLen, tested first: a call of one ASCII character is
+	// measurably slower through its result.
+	if c := s[0]; c >= ' ' && c < 0x7f && (len(s) == 1 || s[1] < 0xcc) {
+		return 1
+	}
 	if n := shortLen(s); n > 0 {
 		return n
 	}
