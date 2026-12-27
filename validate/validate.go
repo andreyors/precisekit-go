@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/internal/uni"
 	"github.com/andreyors/precisekit-go/internal/whatwg"
@@ -33,19 +34,36 @@ const MaxPunycodeHost = 1 << 16
 // end with a hyphen.
 func IsEmail(s string) bool {
 	local, domain, found := strings.Cut(s, "@")
-	if !found || length(s) > maxEmail || strings.Contains(domain, "@") || strings.ContainsFunc(s, uni.IsSpace) {
+	if !found || longer(s, maxEmail) || strings.Contains(domain, "@") || hasSpace(s) {
 		return false
 	}
 	// The last label needs two code points and something before its dot.
 	dot := strings.LastIndexByte(domain, '.')
-	if local == "" || dot < 1 || len([]rune(domain[dot+1:])) < 2 {
+	if local == "" || dot < 1 || utf8.RuneCountInString(domain[dot+1:]) < 2 {
 		return false
 	}
-	return length(local) <= maxLocalPart &&
+	return !longer(local, maxLocalPart) &&
 		!strings.HasPrefix(local, ".") && !strings.HasSuffix(local, ".") && !strings.Contains(local, "..") &&
 		!strings.HasPrefix(domain, ".") && !strings.HasPrefix(domain, "-") && !strings.Contains(domain, ".-") && !strings.Contains(domain, "..") &&
 		!strings.HasSuffix(domain, "-") && !strings.Contains(domain, "-.")
 }
+
+// hasSpace reports whether s has a space. It reads ASCII by the byte.
+func hasSpace(s string) bool {
+	for i := range len(s) {
+		switch c := s[i]; {
+		case c >= utf8.RuneSelf:
+			return strings.ContainsFunc(s[i:], uni.IsSpace)
+		case c == ' ' || c-'\t' <= '\r'-'\t':
+			return true
+		}
+	}
+	return false
+}
+
+// longer reports whether s has more than limit UTF-16 code units. It never has more of them
+// than bytes, so a short string is not counted.
+func longer(s string, limit int) bool { return len(s) > limit && length(s) > limit }
 
 // length counts the UTF-16 code units of s.
 func length(s string) int {
@@ -107,6 +125,13 @@ func IsUUIDVersion(s string, wanted int) bool {
 	return ok && got == wanted
 }
 
+// hexDigit marks the ASCII hexadecimal digits.
+var hexDigit = [256]bool{
+	'0': true, '1': true, '2': true, '3': true, '4': true, '5': true, '6': true, '7': true, '8': true, '9': true,
+	'a': true, 'b': true, 'c': true, 'd': true, 'e': true, 'f': true,
+	'A': true, 'B': true, 'C': true, 'D': true, 'E': true, 'F': true,
+}
+
 // version returns the version digit of a UUID.
 func version(s string) (int, bool) {
 	const length, versionAt, variantAt = 36, 14, 19
@@ -124,11 +149,13 @@ func version(s string) (int, bool) {
 				return 0, false
 			}
 		case i == variantAt:
-			if !strings.ContainsRune("89abAB", rune(c)) {
+			switch c {
+			case '8', '9', 'a', 'b', 'A', 'B':
+			default:
 				return 0, false
 			}
 		default:
-			if !strings.ContainsRune("0123456789abcdefABCDEF", rune(c)) {
+			if !hexDigit[c] {
 				return 0, false
 			}
 		}
