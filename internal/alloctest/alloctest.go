@@ -28,12 +28,16 @@ const (
 )
 
 // Check fails when a call allocates more often than recorded (by more than 5% above 20), or
-// more than 25% more bytes. It skips the race detector, which changes what allocates, and
-// 32-bit targets, whose sizes are not recorded.
+// more than 25% more bytes. It skips the race detector and coverage
+// instrumentation, which change what allocates, and 32-bit targets, whose sizes are not
+// recorded.
 func Check(t *testing.T, cases ...Case) {
 	t.Helper()
 	if raceEnabled {
 		t.Skip("the race detector changes allocations")
+	}
+	if testing.CoverMode() != "" {
+		t.Skip("coverage instrumentation changes allocations")
 	}
 	if strconv.IntSize != 64 {
 		t.Skip("allocations are recorded on 64-bit targets")
