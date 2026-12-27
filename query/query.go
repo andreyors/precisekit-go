@@ -114,6 +114,19 @@ func Build(fields ...Field) (string, error) {
 	return out.String(), nil
 }
 
+// maxKeptInput is the longest input that a result of Parse may keep alive. It is past the
+// usual URL limits of servers, so that an ordinary query is never copied.
+const maxKeptInput = 16 << 10
+
+// detach copies a part of a long input that is less than half of it. A longer part keeps at
+// most twice its own size, which is not worth a copy.
+func detach(part string, input int) string {
+	if input > maxKeptInput && len(part) < input/2 {
+		return strings.Clone(part)
+	}
+	return part
+}
+
 // Parse reads a query string. One leading "?" is dropped.
 func Parse(s string) (map[string][]string, error) {
 	s = strings.TrimPrefix(jsdata.DecodeUTF8(s), "?")
@@ -129,7 +142,16 @@ func Parse(s string) (map[string][]string, error) {
 			return nil, err
 		}
 		// A list of its own for every name, so that keeping one keeps no other value.
-		values[name] = append(values[name], value)
+		values[name] = append(values[name], detach(value, len(s)))
 	}
-	return values, nil
+	if len(s) <= maxKeptInput {
+		return values, nil
+	}
+	// Names are copied at the end: a repeated name would put its own substring back as the
+	// key of the entry.
+	owned := make(map[string][]string, len(values))
+	for name, list := range values {
+		owned[detach(name, len(s))] = list
+	}
+	return owned, nil
 }
