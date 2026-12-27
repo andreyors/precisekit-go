@@ -25,8 +25,8 @@ func TestAllocsDate(t *testing.T) {
 	year := date.Interval{Start: x, End: u}
 	alloctest.Check(t,
 		alloctest.Case{Name: "ParseISO/date", Allocs: 0, Bytes: 0, Run: func() { date.ParseISO("2024-06-15", loc) }},
-		alloctest.Case{Name: "ParseISO/utc", Allocs: 1, Bytes: 8, Run: func() { date.ParseISO("2024-06-15T12:34:56.789Z", loc) }},
-		alloctest.Case{Name: "ParseISO/offset", Allocs: 1, Bytes: 8, Run: func() { date.ParseISO("2024-06-15T12:34:56+07:00", loc) }},
+		alloctest.Case{Name: "ParseISO/utc", Allocs: 0, Bytes: 0, Run: func() { date.ParseISO("2024-06-15T12:34:56.789Z", loc) }},
+		alloctest.Case{Name: "ParseISO/offset", Allocs: 0, Bytes: 0, Run: func() { date.ParseISO("2024-06-15T12:34:56+07:00", loc) }},
 		alloctest.Case{Name: "ParseISO/local", Allocs: 0, Bytes: 0, Run: func() { date.ParseISO("2024-06-15 12:34:56", loc) }},
 		alloctest.Case{Name: "ParseISO/week", Allocs: 0, Bytes: 0, Run: func() { date.ParseISO("2024-W24-6", loc) }},
 		alloctest.Case{Name: "ParseISO/invalid", Allocs: 3, Bytes: 128, Run: func() { date.ParseISO("not a date", loc) }},

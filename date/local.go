@@ -3,7 +3,6 @@ package date
 import (
 	"fmt"
 	"math/bits"
-	"strconv"
 	"strings"
 	"time"
 
@@ -431,6 +430,15 @@ func digits(s string) int {
 
 func allDigits(s string) bool { return digits(s) == len(s) }
 
+// atoi reads a few ASCII digits, already checked to be that. No digits read as 0.
+func atoi(s string) int {
+	n := 0
+	for i := range len(s) {
+		n = n*10 + int(s[i]-'0')
+	}
+	return n
+}
+
 // splitYear cuts the year off a date. It is four digits or a sign and six, and anything may
 // follow; or it is a century, two digits or a sign and four, and nothing follows.
 func splitYear(text string) (year int, rest string, ok bool) {
@@ -442,13 +450,16 @@ func splitYear(text string) (year int, rest string, ok bool) {
 	full, century := 4+2*sign, 2+2*sign
 	switch {
 	case n >= full:
-		year, _ = strconv.Atoi(text[:sign+full])
-		return year, text[sign+full:], true
+		year, rest = atoi(text[sign:sign+full]), text[sign+full:]
 	case n == century && len(text) == sign+century:
-		year, _ = strconv.Atoi(text)
-		return year * 100, "", true
+		year = atoi(text[sign:]) * 100
+	default:
+		return 0, "", false
 	}
-	return 0, "", false
+	if sign == 1 && text[0] == '-' {
+		year = -year
+	}
+	return year, rest, true
 }
 
 // number reads an optional field of a date, which counts as 1 when absent.
@@ -456,8 +467,7 @@ func number(s string) int {
 	if s == "" {
 		return 1
 	}
-	n, _ := strconv.Atoi(s)
-	return n
+	return atoi(s)
 }
 
 // dayFields reads what follows the year, after an optional hyphen: nothing, DDD, MM, MMDD,
@@ -579,18 +589,22 @@ func parseClock(text string) (ms int64, more, ok bool) {
 	var rest uint64 // parts of fractionScale of a millisecond
 	tail := false   // a digit that is not zero follows those counted
 	for i, unit := range [...]uint64{3_600_000, 60_000, 1000} {
-		fraction := parts[i].fraction
-		whole[i], _ = strconv.Atoi(parts[i].whole) // absent is 0
+		whole[i] = atoi(parts[i].whole) // absent is 0
 		ms += int64(whole[i]) * int64(unit)
-		var scaled uint64
-		for n := range fractionDigits {
-			scaled *= 10
-			if n < len(fraction) {
-				scaled += uint64(fraction[n] - '0')
-			}
+		fraction := parts[i].fraction
+		if fraction == "" {
+			continue
 		}
 		if len(fraction) > fractionDigits {
 			tail = tail || strings.Trim(fraction[fractionDigits:], "0") != ""
+			fraction = fraction[:fractionDigits]
+		}
+		var scaled uint64
+		for n := range len(fraction) {
+			scaled = scaled*10 + uint64(fraction[n]-'0')
+		}
+		for range fractionDigits - len(fraction) {
+			scaled *= 10
 		}
 		high, low := bits.Mul64(scaled, unit)
 		quotient, remainder := bits.Div64(high, low, fractionScale)
@@ -622,8 +636,7 @@ func parseOffset(text string) (int64, bool) {
 			return 0, false
 		}
 	}
-	hours, _ := strconv.Atoi(text[1:3])
-	minutes, _ := strconv.Atoi(rest) // absent is 0
+	hours, minutes := atoi(text[1:3]), atoi(rest) // absent is 0
 	ms := int64(hours)*3_600_000 + int64(minutes)*60_000
 	if text[0] == '+' {
 		ms = -ms
@@ -631,68 +644,63 @@ func parseOffset(text string) (int64, bool) {
 	return ms, hours <= 23 && minutes <= 59
 }
 
-// parseISO splits s and reads it. offset is nil for text that names no zone.
-func parseISO(s string) (wall int64, offset *int64, ok bool) {
-	dateText, timeText := s, ""
-	if at := strings.IndexAny(s, "T "); at >= 0 {
-		dateText, timeText = s[:at], s[at+1:]
+// parseISO splits s and reads it. zoned is false for text that names no zone, and offset is
+// then 0. It splits at single bytes and leaves it to the readers of the pieces to refuse what
+// is left in them: a second break, a colon in the date, or anything after its Z.
+func parseISO(s string) (wall, offset int64, zoned, ok bool) {
+	at := 0
+	for at < len(s) && s[at] != 'T' && s[at] != ' ' {
+		at++
 	}
-	if strings.ContainsAny(timeText, "T ") || strings.Contains(dateText, ":") {
-		return 0, nil, false
-	}
-	if at := strings.IndexAny(dateText, "Zz"); at >= 0 {
-		dateText = dateText[:at]
-		timeText = s[at:]
-	}
-	// The zone runs from the first Z or sign to the end, on one line.
-	zoneText := ""
-	if at := strings.IndexAny(timeText, "Z+-"); at >= 0 && !strings.ContainsAny(timeText[at:], "\n\r\u2028\u2029") {
-		timeText, zoneText = timeText[:at], timeText[at:]
+	dateText, timeText, zoneText := s[:at], "", ""
+	if at < len(s) {
+		timeText = s[at+1:]
+		// The zone runs from the first Z or sign to the end.
+		for i := range len(timeText) {
+			if c := timeText[i]; c == 'Z' || c == '+' || c == '-' {
+				timeText, zoneText = timeText[:i], timeText[i:]
+				break
+			}
+		}
+	} else if at > 0 && s[at-1] == 'Z' { // a date may end in Z
+		dateText, zoneText = s[:at-1], "Z"
 	}
 	year, dayText, ok := splitYear(dateText)
 	if !ok {
-		return 0, nil, false
+		return 0, 0, false, false
 	}
 	day, ok := parseDay(dayText, year)
 	if !ok {
-		return 0, nil, false
+		return 0, 0, false, false
 	}
 	wall = int64(day) * 86_400_000
 	var more bool
 	if timeText != "" {
 		clock, cut, ok := parseClock(timeText)
 		if !ok {
-			return 0, nil, false
+			return 0, 0, false, false
 		}
 		wall, more = wall+clock, cut
 	}
 	if zoneText != "" {
-		ms, ok := parseOffset(zoneText)
-		if !ok {
-			return 0, nil, false
+		if offset, zoned = parseOffset(zoneText); !zoned {
+			return 0, 0, false, false
 		}
-		offset = &ms
 	}
 	// The original cuts what lies below a millisecond toward 1970.
-	total := wall
-	if offset != nil {
-		total += *offset
-	}
-	if more && total < 0 {
+	if more && wall+offset < 0 {
 		wall++
 	}
-	return wall, offset, true
+	return wall, offset, zoned, true
 }
 
 // ParseISO reads an ISO 8601 date or date and time. Text without an offset is read in loc.
 func ParseISO(s string, loc *time.Location) (time.Time, error) {
-	wall, offset, ok := parseISO(s)
-	if offset != nil {
-		wall += *offset
-	}
+	wall, offset, zoned, ok := parseISO(s)
+	wall += offset // 0 when the text names no zone
 	if ok = ok && wall >= -limitMillis && wall <= limitMillis; ok {
 		t := time.UnixMilli(wall).In(loc)
-		if offset == nil {
+		if !zoned {
 			// The original sets the date on 1970-01-01 and the clock afterwards.
 			at := t.UTC()
 			year, month, day := at.Date()

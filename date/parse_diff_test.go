@@ -27,6 +27,15 @@ var (
 	isoOffset = regexpOf(`^([+-])(\d{2})(?::?(\d{2}))?$`)
 )
 
+// number reads an optional field of a date, which counts as 1 when absent.
+func regexpNumber(s string) int {
+	if s == "" {
+		return 1
+	}
+	n, _ := strconv.Atoi(s)
+	return n
+}
+
 // parseDay returns the day since 1970 that text names within year.
 func regexpParseDay(text string, year int) (int, bool) {
 	m := isoDay().FindStringSubmatch(text)
@@ -34,9 +43,9 @@ func regexpParseDay(text string, year int) (int, bool) {
 		return 0, false
 	}
 	leap := year%400 == 0 || (year%4 == 0 && year%100 != 0)
-	ordinal, month, day := number(m[1]), number(m[2]), number(m[3])
+	ordinal, month, day := regexpNumber(m[1]), regexpNumber(m[2]), regexpNumber(m[3])
 	if m[4] != "" {
-		week, weekday := number(m[4]), number(m[5])
+		week, weekday := regexpNumber(m[4]), regexpNumber(m[5])
 		// 28 December is always in the last week of its year.
 		_, weeks := time.Date(year, time.December, 28, 0, 0, 0, 0, time.UTC).ISOWeek()
 		if week < 1 || week > weeks || weekday < 1 || weekday > 7 {
@@ -181,10 +190,15 @@ func regexpParseISO(s string) (wall int64, offset *int64, ok bool) {
 
 func sameISO(t *testing.T, s string) {
 	t.Helper()
-	wall, offset, ok := parseISO(s)
+	wall, offset, zoned, ok := parseISO(s)
 	wantWall, wantOffset, wantOK := regexpParseISO(s)
-	if wall != wantWall || ok != wantOK || (offset == nil) != (wantOffset == nil) || offset != nil && *offset != *wantOffset {
-		t.Fatalf("parseISO(%q) = %d, %v, %v, want %d, %v, %v", s, wall, offset, ok, wantWall, wantOffset, wantOK)
+	var want int64
+	if wantOffset != nil {
+		want = *wantOffset
+	}
+	if wall != wantWall || ok != wantOK || zoned != (wantOffset != nil) || offset != want {
+		t.Fatalf("parseISO(%q) = %d, %d, %v, %v, want %d, %d, %v, %v",
+			s, wall, offset, zoned, ok, wantWall, want, wantOffset != nil, wantOK)
 	}
 }
 
@@ -223,10 +237,15 @@ func TestISOReadersAgainstPatterns(t *testing.T) {
 			}
 		})
 	})
+	t.Run("given every short mix of breaks, zones and line ends, then the readers agree with the patterns", func(t *testing.T) {
+		words([]string{"2024", "-06", "-15", "T", " ", "Z", "z", ":", "+07", "00", "\n", "\u2029", "\xe2\x80"}, 5, "",
+			func(s string) { sameISO(t, s) })
+	})
 }
 
 func FuzzISOReaders(f *testing.F) {
-	for _, s := range []string{"2024-06-15T12:34:56.789Z", "+002024W246 1234,5-07:00", "20240615T123456123456+0700", "24.000000", "12.345656:00"} {
+	for _, s := range []string{"2024-06-15T12:34:56.789Z", "+002024W246 1234,5-07:00", "20240615T123456123456+0700", "24.000000", "12.345656:00",
+		"-000000-01-01Z", "-0001 12", "20Z", "2024-06-15Zz", "2024-06-15z", "2024:Z", "2024-06-15T12+07:00\u2028", "2024-06-15T12Z\xe2\x80", "2024-06-15T12 T"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
