@@ -37,10 +37,12 @@ func Reverse(text string) string {
 	return string(out)
 }
 
-// FirstChar returns the first character of text, or "" when text is empty.
+// FirstChar returns the first character of text, or "" when text is empty. It shares memory
+// with text, as in package strings.
 func FirstChar(text string) string { return text[:uni.GraphemeLen(text)] }
 
-// LastChar returns the last character of text, or "" when text is empty.
+// LastChar returns the last character of text, or "" when text is empty. It shares memory
+// with text, as in package strings.
 func LastChar(text string) string {
 	// There is a boundary between ASCII and printable ASCII that follows it.
 	if n := len(text); n > 0 && text[n-1] >= ' ' && text[n-1] < 0x7f && (n == 1 || text[n-2] < utf8.RuneSelf) {

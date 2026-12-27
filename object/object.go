@@ -260,7 +260,8 @@ func DeepMerge(target, source map[string]any) (map[string]any, error) {
 	return merge(target, source)
 }
 
-// ParsePath splits "a.b[0]" into its keys.
+// ParsePath splits "a.b[0]" into its keys. They may share memory with path, as in package
+// strings; strings.Clone keeps one without the rest.
 func ParsePath(path string) []string {
 	out := strings.FieldsFunc(path, func(r rune) bool { return r == '.' || r == '[' || r == ']' })
 	if out == nil {

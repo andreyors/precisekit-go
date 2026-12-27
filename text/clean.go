@@ -10,7 +10,8 @@ import (
 )
 
 // Strip removes white space, as ECMAScript defines it, from both ends. To strip a set of
-// code points use strings.Trim.
+// code points use strings.Trim. Like LStrip and RStrip, it returns a slice of text;
+// strings.Clone keeps the result without the rest.
 func Strip(text string) string { return strings.TrimFunc(text, uni.IsSpace) }
 
 // LStrip removes white space from the beginning.
