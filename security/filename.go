@@ -142,7 +142,12 @@ func SanitizeFilename(name string, o FilenameOptions) (string, error) {
 		return "", fmt.Errorf("%w: MaxLength must be positive, received %d", errs.ErrOutOfRange, maxLength)
 	}
 
-	cleaned := strings.TrimFunc(clean(jsdata.DecodeUTF8(name), replacement), dotOrSpace)
+	full := clean(jsdata.DecodeUTF8(name), replacement)
+	cleaned := strings.TrimFunc(full, dotOrSpace)
+	// Copied when most of it was trimmed away, as a slice would keep all of it.
+	if len(cleaned) < len(full)/2 {
+		cleaned = strings.Clone(cleaned)
+	}
 
 	if cleaned == "" {
 		cleaned = fallback
@@ -167,7 +172,8 @@ func SanitizeFilename(name string, o FilenameOptions) (string, error) {
 		}
 	}
 	if short := strings.TrimRightFunc(firstRunes(cleaned, maxLength), dotOrSpace); short != "" {
-		return short, nil
+		// Copied, as a slice would keep all of the long name; so is the fallback below.
+		return strings.Clone(short), nil
 	}
-	return firstRunes(fallback, maxLength), nil
+	return strings.Clone(firstRunes(fallback, maxLength)), nil
 }
