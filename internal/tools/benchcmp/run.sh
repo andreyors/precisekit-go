@@ -36,7 +36,8 @@ else
 	packages=()
 	while IFS= read -r package; do
 		packages+=("$package")
-	done < <(cd "$tmp/head" && grep -rl --include='*_test.go' '^func Benchmark' . | sed 's|^\./||; s|/[^/]*$||; s|.*_test\.go$|.|' | sort -u)
+	# The tool has no benchmarks, only test input that looks like one.
+	done < <(cd "$tmp/head" && grep -rl --include='*_test.go' --exclude-dir=benchcmp '^func Benchmark' . | sed 's|^\./||; s|/[^/]*$||; s|.*_test\.go$|.|' | sort -u)
 fi
 
 # Base gets head's tests, their data and the packages that only tests use.
