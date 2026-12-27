@@ -99,24 +99,11 @@ func SafeToBigInt(s string) (*big.Int, bool) {
 	if digits == "" || strings.Trim(digits, "0123456789") != "" {
 		return nil, false
 	}
-	n := parseDigits(digits)
+	n := dectext.Int(digits, "")
 	if text[0] == '-' {
 		n.Neg(n)
 	}
 	return n, true
-}
-
-// parseDigits reads a run of decimal digits. SetString alone takes quadratic time, so a
-// long run is read in halves, which costs as much as multiplying them.
-func parseDigits(digits string) *big.Int {
-	if len(digits) <= 2000 {
-		n, _ := new(big.Int).SetString(digits, 10) // only digits
-		return n
-	}
-	low := len(digits) / 2
-	n := parseDigits(digits[:len(digits)-low])
-	n.Mul(n, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(low)), nil))
-	return n.Add(n, parseDigits(digits[len(digits)-low:]))
 }
 
 // SafeToDecimalString normalizes a number to plain decimal notation, ignoring white space

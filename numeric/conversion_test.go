@@ -97,6 +97,27 @@ func TestSafeToBigIntLong(t *testing.T) {
 	})
 }
 
+func TestSafeToBigIntZeros(t *testing.T) {
+	t.Run("given leading and inner zeros around the halving lengths, when read, then the value is exact", func(t *testing.T) {
+		for _, n := range []int{1, 19, 20, 1999, 2000, 2001, 4001, 8001, 20_011} {
+			for _, digits := range []string{
+				strings.Repeat("0", n),
+				strings.Repeat("0", n) + "1",
+				"1" + strings.Repeat("0", n),
+				"1" + strings.Repeat("0", n) + "1",
+				strings.Repeat("9081726354", n/10+1)[:n],
+			} {
+				for _, sign := range []string{"", "+", "-"} {
+					want, _ := new(big.Int).SetString(sign+digits, 10)
+					if got, ok := SafeToBigInt(sign + digits); !ok || got.Cmp(want) != 0 {
+						t.Fatalf("SafeToBigInt(%s%.20s..., %d digits) is wrong", sign, digits, len(digits))
+					}
+				}
+			}
+		}
+	})
+}
+
 // Reading digit by digit took about 17 s for this on the machine where halving took 2 s.
 func BenchmarkSafeToBigIntLong(b *testing.B) {
 	text := strings.Repeat("9", 4_000_000)
