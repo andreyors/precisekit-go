@@ -3,6 +3,7 @@ package object
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"math/big"
 	"reflect"
@@ -994,4 +995,77 @@ func TestNestingLimit(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDeleteCrossings(t *testing.T) {
+	type leaf struct{ a int }
+	t.Run("given a root or a child that is no map or slice, then it is an argument type error", func(t *testing.T) {
+		for _, c := range []struct {
+			v    any
+			path []string
+		}{
+			{leaf{1}, []string{"a"}},
+			{[]string{"x"}, []string{"0"}},
+			{object{"a": object{"b": leaf{1}}}, []string{"a", "b", "a"}},
+			{[]any{leaf{1}}, []string{"0", "a"}},
+		} {
+			if got, err := Delete(c.v, c.path); !errors.Is(err, errs.ErrInvalidArgType) || got != nil {
+				t.Errorf("Delete(%#v, %q) = %v, %v", c.v, c.path, got, err)
+			}
+		}
+	})
+	t.Run("given a path through a slice, then only the containers on it are copied", func(t *testing.T) {
+		in := []any{object{"a": 1, "b": 2}, "keep"}
+		got, err := Delete(in, []string{"0", "a"})
+		if err != nil || !reflect.DeepEqual(got, []any{object{"b": 2}, "keep"}) {
+			t.Errorf("Delete = %v, %v", got, err)
+		}
+		if !reflect.DeepEqual(in, []any{object{"a": 1, "b": 2}, "keep"}) {
+			t.Errorf("Delete changed its input to %v", in)
+		}
+	})
+}
+
+func TestParsePathOfNoKeys(t *testing.T) {
+	for _, path := range []string{"", ".", "[]", "..[.]"} {
+		if got := ParsePath(path); got == nil || len(got) != 0 {
+			t.Errorf("ParsePath(%q) = %#v, want an empty slice", path, got)
+		}
+	}
+}
+
+func TestCloneNilEmptyAndTyped(t *testing.T) {
+	t.Run("given nil and empty containers, then each keeps its kind and nilness", func(t *testing.T) {
+		for _, in := range []any{object(nil), []any(nil), []any{}, []string(nil), map[string]int(nil), []error{nil}} {
+			if got := Clone(in); !reflect.DeepEqual(got, in) {
+				t.Errorf("Clone(%#v) = %#v", in, got)
+			}
+		}
+	})
+	t.Run("given a slice held twice, then its copy is held twice", func(t *testing.T) {
+		shared := []any{1}
+		got := Clone([]any{shared, shared}).([]any)
+		first, second := got[0].([]any), got[1].([]any)
+		if &first[0] != &second[0] || &first[0] == &shared[0] {
+			t.Errorf("Clone = %v", got)
+		}
+		typed := []int{1}
+		copies := Clone([][]int{typed, typed}).([][]int)
+		if &copies[0][0] != &copies[1][0] || &copies[0][0] == &typed[0] {
+			t.Errorf("Clone = %v", copies)
+		}
+	})
+	t.Run("given decoded containers and interfaces inside typed ones, then they are copied", func(t *testing.T) {
+		inner := object{"a": 1}
+		maps := Clone([]object{inner}).([]object)
+		values := Clone([]fmt.Stringer{nil, big.NewInt(3)}).([]fmt.Stringer)
+		lists := Clone(map[string][]any{"l": {inner}}).(map[string][]any)
+		inner["a"] = 2
+		if maps[0]["a"] != 1 || lists["l"][0].(object)["a"] != 1 {
+			t.Errorf("Clone shares a map: %v, %v", maps, lists)
+		}
+		if values[0] != nil || values[1].String() != "3" {
+			t.Errorf("Clone = %v", values)
+		}
+	})
 }

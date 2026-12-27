@@ -223,3 +223,12 @@ func TestEndOfDayOfARepeatedHour(t *testing.T) {
 	end, err := EndOfDay(utc("2010-11-06T12:00:00Z"), "America/Goose_Bay")
 	expect(t, end, err, "2010-11-07T03:59:59.999Z")
 }
+
+func TestDayBoundsOfAYearPastTheCalendar(t *testing.T) {
+	past := time.Date(10000, 6, 15, 12, 0, 0, 0, time.UTC)
+	for name, f := range map[string]func(time.Time, string) (time.Time, error){"StartOfDay": StartOfDay, "EndOfDay": EndOfDay} {
+		if got, err := f(past, "Asia/Bangkok"); !errors.Is(err, errs.ErrOutOfRange) || !got.IsZero() {
+			t.Errorf("%s: %v, %v", name, got, err)
+		}
+	}
+}

@@ -96,3 +96,16 @@ func TestSumMinMaxSizeLimits(t *testing.T) {
 		}
 	})
 }
+
+func TestBadInputToListsAndShares(t *testing.T) {
+	bad := money.Options{}
+	_, err := money.Sum(decs(t, "1"), bad)
+	check(t, 0, err, 0, errs.ErrOutOfRange)
+	_, err = money.Max(nil, bad)
+	check(t, 0, err, 0, errs.ErrOutOfRange)
+	// An amount finer than a cent has no shares without a rounding mode.
+	_, err = money.Allocate(dec(t, "1.001"), decs(t, "1", "1"), usd)
+	check(t, 0, err, 0, errs.ErrOutOfRange)
+	_, err = money.Split(dec(t, "1.001"), 2, usd)
+	check(t, 0, err, 0, errs.ErrOutOfRange)
+}
