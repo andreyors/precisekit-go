@@ -140,3 +140,18 @@ func TestTransliteratedLetters(t *testing.T) {
 		}
 	})
 }
+
+func TestClustersAroundASCII(t *testing.T) {
+	t.Run("given ASCII next to characters that join it, when masked and truncated, then clusters stay whole", func(t *testing.T) {
+		// CR LF, a combining mark, ZWJ, a variation selector, Prepend and a spacing mark.
+		for _, cluster := range []string{"\r\n", "e\u0301", "a\u200d", "1\ufe0f", "\u0600a", "a\u0903", "é\u0308", "©\u200d😀", "\u00ad"} {
+			s := "xé" + cluster + "ü y"
+			if got, err := Mask(s, 2, 3, "*"); err != nil || got != "xé*ü y" {
+				t.Errorf("Mask(%+q) = %+q, %v", s, got, err)
+			}
+			if got, err := Truncate(s, 3, "", false); err != nil || got != "xé"+cluster {
+				t.Errorf("Truncate(%+q) = %+q, %v", s, got, err)
+			}
+		}
+	})
+}
