@@ -61,3 +61,65 @@ func TestIllFormedReplacement(t *testing.T) {
 		}
 	})
 }
+
+func TestTruncatedFilenameStorage(t *testing.T) {
+	const size = 1 << 19
+	for _, c := range []struct {
+		name, want string
+		input      func() (string, security.FilenameOptions)
+	}{
+		{"given a long name without an extension, when truncated, then the name is not kept",
+			strings.Repeat("x", 255),
+			func() (string, security.FilenameOptions) {
+				return strings.Repeat("x", size), security.FilenameOptions{}
+			}},
+		{"given a long multi-byte name, when truncated, then the name is not kept",
+			strings.Repeat("é€😀", 85),
+			func() (string, security.FilenameOptions) {
+				return strings.Repeat("é€😀", size/9), security.FilenameOptions{}
+			}},
+		{"given a long fallback of dots and no name, when truncated, then the fallback is not kept",
+			strings.Repeat(".", 255),
+			func() (string, security.FilenameOptions) {
+				return "", security.FilenameOptions{Fallback: strings.Repeat(".", size) + "x."}
+			}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			held := heaptest.Held(func() any {
+				got, err := security.SanitizeFilename(c.input())
+				if err != nil || got != c.want {
+					t.Fatalf("%.40q, %v, want %.40q", got, err, c.want)
+				}
+				return got
+			})
+			if held > 64<<10 {
+				t.Errorf("the result keeps %d bytes", held)
+			}
+		})
+	}
+}
+
+func TestTrimmedFilenameStorage(t *testing.T) {
+	const size = 1 << 19
+	for _, c := range []struct{ name, input, want string }{
+		{"given a name before a long run of dots, when trimmed, then the dots are not kept", "a.", "a"},
+		{"given a multi-byte name after a long run of dots, when trimmed, then the dots are not kept", ".é€😀", "é€😀"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			held := heaptest.Held(func() any {
+				name := c.input + strings.Repeat(".", size)
+				if c.input[0] == '.' {
+					name = strings.Repeat(".", size) + c.input
+				}
+				got, err := security.SanitizeFilename(name, security.FilenameOptions{})
+				if err != nil || got != c.want {
+					t.Fatalf("%.40q, %v, want %q", got, err, c.want)
+				}
+				return got
+			})
+			if held > 64<<10 {
+				t.Errorf("the result keeps %d bytes", held)
+			}
+		})
+	}
+}
