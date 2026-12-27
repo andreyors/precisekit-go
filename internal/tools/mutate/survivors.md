@@ -371,9 +371,6 @@ are not machine-checked. `internal/numarg`, `internal/paritytest`, `internal/tra
 | `numeric/conversion.go:55:11` | `0` → `1` | value returned beside an error |
 | `numeric/conversion.go:76:10` | `0` → `1` | value returned beside ok=false |
 | `numeric/conversion.go:86:10` | `0` → `1` | value returned beside ok=false |
-| `numeric/conversion.go:112:17` | `<=` → `<` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:112:20` | `2000` → `2001` | text cannot start with "e"; a different split or threshold computes the same number |
-| `numeric/conversion.go:116:23` | `2` → `3` | text cannot start with "e"; a different split or threshold computes the same number |
 | `numeric/factorial.go:22:10` | `0` → `1` | multiplying by 1 changes nothing |
 | `numeric/factorial.go:33:10` | `0` → `1` | value returned beside an error |
 | `numeric/factorial.go:44:31` | `1` → `2` | multiplying by 1 changes nothing |
