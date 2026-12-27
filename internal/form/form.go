@@ -9,24 +9,8 @@ import (
 	"github.com/andreyors/precisekit-go/internal/jsdata"
 )
 
-// Pair is one decoded name and value.
-type Pair struct{ Name, Value string }
-
-// Parse splits s into pairs after dropping one leading "?". s must be valid UTF-8.
-func Parse(s string) []Pair {
-	s = strings.TrimPrefix(s, "?")
-	if s == "" {
-		return nil
-	}
-	pairs := make([]Pair, 0, strings.Count(s, "&")+1)
-	for name, value := range All(s) {
-		pairs = append(pairs, Pair{name, value})
-	}
-	return pairs
-}
-
-// All yields the decoded pairs of s, which must be valid UTF-8 and is taken as it is, a
-// leading "?" included.
+// All yields the decoded names and values of s, which must be valid UTF-8 and is taken as
+// it is, a leading "?" included.
 func All(s string) iter.Seq2[string, string] {
 	return func(yield func(string, string) bool) {
 		for part := range strings.SplitSeq(s, "&") {
