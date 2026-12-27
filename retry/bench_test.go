@@ -49,3 +49,20 @@ func BenchmarkBackoff(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkFallback(b *testing.B) {
+	succeed := func() (int, error) { return 1, nil }
+	fail := func() (int, error) { return 0, errBench }
+	fallback := func(error) (int, error) { return 2, nil }
+	for _, c := range []struct {
+		name string
+		fn   func() (int, error)
+	}{{"success", succeed}, {"fallback", fail}} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_, _ = retry.Fallback(c.fn, fallback, retry.FallbackOptions{})
+			}
+		})
+	}
+}

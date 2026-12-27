@@ -147,6 +147,25 @@ func BenchmarkCurrencies(b *testing.B) {
 	})
 }
 
+func BenchmarkStyles(b *testing.B) {
+	ratio, v := benchValue(b, "0.12345"), benchValue(b, "1234567.891")
+	for name, f := range map[string]func() error{
+		"percent": func() error { _, err := FormatPercent(ratio, "en-US", Options{}); return err },
+		"unit": func() error {
+			_, err := FormatUnit(v, "kilometer-per-hour", "en-US", Options{})
+			return err
+		},
+		"compact":        func() error { _, err := FormatCompactNumber(v, "en-US", Options{}); return err },
+		"currencyName":   func() error { _, err := CurrencyName("EUR", "en-US"); return err },
+		"currencyDigits": func() error { _, err := CurrencyDigits("JPY"); return err },
+		"normalize":      func() error { _, err := NormalizeCurrency("eur"); return err },
+		"bytesBig":       func() error { _, err := ParseBytesBig("1.5 YiB", 0); return err },
+		"validDate":      func() error { IsValidDate(sample); return nil },
+	} {
+		b.Run(name, func(b *testing.B) { bench(b, f) })
+	}
+}
+
 // BenchmarkFirstUse reads and decodes the data of a locale.
 func BenchmarkFirstUse(b *testing.B) {
 	defer useTestData()

@@ -1,6 +1,7 @@
 package decimal
 
 import (
+	"math/big"
 	"strings"
 	"testing"
 )
@@ -108,6 +109,87 @@ func BenchmarkJSON(b *testing.B) {
 			for b.Loop() {
 				var out Decimal
 				if err := out.UnmarshalJSON(data); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkConstruct(b *testing.B) {
+	n, _ := new(big.Int).SetString("-123456789012345678901234567890", 10)
+	ops := []struct {
+		name string
+		op   func() error
+	}{
+		{"new", func() error { _, err := New(n, -4); return err }},
+		{"fromBig", func() error { _, err := FromBig(n); return err }},
+		{"fromFloat", func() error { _, err := FromFloat(-1234567.89); return err }},
+		{"gcd", func() error { _, err := GCD(FromInt(1234567890), FromInt(987654321)); return err }},
+		{"lcm", func() error { _, err := LCM(FromInt(1234567890), FromInt(987654321)); return err }},
+		{"parseRoundingMode", func() error { _, err := ParseRoundingMode("half-even"); return err }},
+	}
+	for _, o := range ops {
+		b.Run(o.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if err := o.op(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkAccessors(b *testing.B) {
+	for _, in := range benchInputs {
+		d := benchDecimal(b, in.text)
+		ops := []struct {
+			name string
+			op   func()
+		}{
+			{"abs", func() { _ = d.Abs() }},
+			{"equal", func() { _ = d.Equal(d) }},
+			{"sign", func() { _ = d.Sign() }},
+			{"signbit", func() { _ = d.Signbit() }},
+			{"isZero", func() { _ = d.IsZero() }},
+			{"isInteger", func() { _ = d.IsInteger() }},
+			{"exponent", func() { _ = d.Exponent() }},
+			{"bigInt", func() { _ = d.BigInt() }},
+			{"coefficient", func() { _, _ = d.Coefficient() }},
+		}
+		for _, o := range ops {
+			b.Run(o.name+"/"+in.name, func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					o.op()
+				}
+			})
+		}
+	}
+}
+
+func BenchmarkEncoding(b *testing.B) {
+	d := benchDecimal(b, "-1234567.89")
+	text := []byte("-1234567.89")
+	var out Decimal
+	ops := []struct {
+		name string
+		op   func() error
+	}{
+		{"marshalText", func() error { _, err := d.MarshalText(); return err }},
+		{"unmarshalText", func() error { return out.UnmarshalText(text) }},
+		{"value", func() error { _, err := d.Value(); return err }},
+		{"scan/string", func() error { return out.Scan("-1234567.89") }},
+		{"scan/bytes", func() error { return out.Scan(text) }},
+		{"scan/int64", func() error { return out.Scan(int64(-1234567)) }},
+		{"scan/float64", func() error { return out.Scan(-1234567.89) }},
+	}
+	for _, o := range ops {
+		b.Run(o.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if err := o.op(); err != nil {
 					b.Fatal(err)
 				}
 			}

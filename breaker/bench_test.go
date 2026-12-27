@@ -51,3 +51,31 @@ func BenchmarkDo(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkStatus(b *testing.B) {
+	br := newBreaker(b, 5)
+	b.Run("State", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			_ = br.State()
+		}
+	})
+	b.Run("Snapshot", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			_ = br.Snapshot()
+		}
+	})
+	b.Run("FailureCount", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			_ = br.FailureCount()
+		}
+	})
+	b.Run("Reset", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			br.Reset()
+		}
+	})
+}

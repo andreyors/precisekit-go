@@ -25,6 +25,9 @@ func BenchmarkIsURLPunycode(b *testing.B) {
 func BenchmarkIsUUID(b *testing.B) {
 	bench(b, func() { validate.IsUUID("f47ac10b-58cc-4372-a567-0e02b2c3d479") })
 }
+func BenchmarkIsUUIDVersion(b *testing.B) {
+	bench(b, func() { validate.IsUUIDVersion("f47ac10b-58cc-4372-a567-0e02b2c3d479", 4) })
+}
 func BenchmarkIsValidLuhn(b *testing.B) {
 	bench(b, func() { validate.IsValidLuhn("4532 0151 1283 0366") })
 }

@@ -68,3 +68,40 @@ func BenchmarkNewBucket(b *testing.B) {
 		_, _ = limit.NewBucket(options)
 	}
 }
+
+// BenchmarkStatus reads and clears limiters with nobody waiting.
+func BenchmarkStatus(b *testing.B) {
+	concurrency, err := limit.NewConcurrency(1)
+	if err != nil {
+		b.Fatal(err)
+	}
+	rate, err := limit.NewRate(limit.DefaultRateOptions(10, time.Hour))
+	if err != nil {
+		b.Fatal(err)
+	}
+	bucket, err := limit.NewBucket(limit.DefaultBucketOptions(10, 1, time.Second))
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		op   func()
+	}{
+		{"Concurrency/Active", func() { _ = concurrency.Active() }},
+		{"Concurrency/Pending", func() { _ = concurrency.Pending() }},
+		{"Concurrency/Clear", func() { _ = concurrency.Clear(nil) }},
+		{"Rate/Remaining", func() { _ = rate.Remaining() }},
+		{"Rate/Pending", func() { _ = rate.Pending() }},
+		{"Rate/Clear", func() { _ = rate.Clear(nil) }},
+		{"Bucket/Available", func() { _ = bucket.Available() }},
+		{"Bucket/Pending", func() { _ = bucket.Pending() }},
+		{"Bucket/Clear", func() { _ = bucket.Clear(nil) }},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				c.op()
+			}
+		})
+	}
+}

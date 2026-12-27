@@ -31,6 +31,17 @@ func BenchmarkSanitizeURLForLogging(b *testing.B) {
 func BenchmarkIsSafeRelativePath(b *testing.B) {
 	bench(b, func() { security.IsSafeRelativePath("uploads/2026/12/invoice-000123.pdf") })
 }
+func BenchmarkSafeRedirectTarget(b *testing.B) {
+	o := security.RedirectOptions{AllowedOrigins: []string{"https://app.example.com", "https://pay.example.com"}}
+	b.Run("accepted", func(b *testing.B) {
+		bench(b, func() {
+			_, _ = security.SafeRedirectTarget("https://pay.example.com/checkout/return?id=42", "/home", o)
+		})
+	})
+	b.Run("fallback", func(b *testing.B) {
+		bench(b, func() { _, _ = security.SafeRedirectTarget("https://evil.example.net/phish", "/home", o) })
+	})
+}
 func BenchmarkIsSafeRedirectURL(b *testing.B) {
 	o := security.RedirectOptions{AllowedOrigins: []string{"https://app.example.com", "https://pay.example.com"}}
 	b.Run("path", func(b *testing.B) {
