@@ -44,3 +44,19 @@ func BenchmarkFormatRow(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkEscapeCell(b *testing.B) {
+	for _, c := range []struct {
+		name  string
+		value any
+	}{{"plain", "Somchai Jaidee"}, {"quoted", `a "quoted", cell`}, {"formula", "=HYPERLINK(1)"}, {"number", 1500.25}} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := csv.EscapeCell(c.value, csv.Options{}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

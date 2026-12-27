@@ -81,3 +81,19 @@ func BenchmarkRange(b *testing.B) {
 	b.Run("int", func(b *testing.B) { bench(b, func() { _, _ = collection.Range(0, 1000) }) })
 	b.Run("decimal", func(b *testing.B) { bench(b, func() { _, _ = collection.Range(0, 100, 0.1) }) })
 }
+func BenchmarkUniqueBy(b *testing.B) {
+	bench(b, func() { collection.UniqueBy(ints, func(v int) int { return v % 16 }) })
+}
+func BenchmarkUnion(b *testing.B) {
+	bench(b, func() { collection.Union(strs[:500], strs[250:]) })
+}
+func BenchmarkPartition(b *testing.B) {
+	bench(b, func() { collection.Partition(ints, func(v int) bool { return v%2 == 0 }) })
+}
+func BenchmarkFindIndexes(b *testing.B) {
+	bench(b, func() { collection.FindIndexes(ints, func(v int) bool { return v%16 == 0 }) })
+}
+func BenchmarkKeyBy(b *testing.B) {
+	bench(b, func() { collection.KeyBy(ints, func(v int) int { return v % 16 }) })
+}
+func BenchmarkZip(b *testing.B) { bench(b, func() { collection.Zip(ints, strs) }) }

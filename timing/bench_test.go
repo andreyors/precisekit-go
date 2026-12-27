@@ -55,3 +55,42 @@ func BenchmarkTimeout(b *testing.B) {
 	fn := func(context.Context) (int, error) { return 1, nil }
 	serialAndParallel(b, "fast", func() { _, _ = timing.Timeout(ctx, time.Hour, fn) })
 }
+
+func BenchmarkDebouncerFlush(b *testing.B) {
+	d, err := timing.NewDebouncer(identity, time.Hour, timing.DefaultDebounceOptions())
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer d.Cancel()
+	b.Run("idle", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			d.Flush()
+		}
+	})
+	b.Run("pending", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			d.Call(1)
+			d.Flush()
+		}
+	})
+}
+
+// BenchmarkWait measures the shortest wait, one millisecond, and a context that is already
+// cancelled.
+func BenchmarkWait(b *testing.B) {
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	for _, c := range []struct {
+		name string
+		ctx  context.Context
+	}{{"shortest", context.Background()}, {"cancelled", cancelled}} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = timing.Wait(c.ctx, 0)
+			}
+		})
+	}
+}

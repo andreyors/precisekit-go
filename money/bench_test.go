@@ -1,6 +1,7 @@
 package money
 
 import (
+	"math/big"
 	"strconv"
 	"testing"
 
@@ -30,12 +31,19 @@ func BenchmarkMoney(b *testing.B) {
 	}
 	few := []decimal.Decimal{decimal.FromInt(50), decimal.FromInt(30), decimal.FromInt(20)}
 	years := decimal.FromInt(5)
+	units := big.NewInt(123456789)
 	monthly := 12
 	ops := []struct {
 		name string
 		op   func() error
 	}{
 		{"add", func() error { _, err := Add(x, y, usd); return err }},
+		{"min100", func() error { _, err := Min(amounts, usd); return err }},
+		{"abs", func() error { _, err := Abs(x, usd); return err }},
+		{"negate", func() error { _, err := Negate(x, usd); return err }},
+		{"isZero", func() error { _, err := IsZero(x, usd); return err }},
+		{"isNegative", func() error { _, err := IsNegative(x, usd); return err }},
+		{"fromMinorUnits", func() error { _, err := FromMinorUnits(units, usd); return err }},
 		{"subtract", func() error { _, err := Subtract(x, y, usd); return err }},
 		{"compare", func() error { _, err := Compare(x, y, usd); return err }},
 		{"isPositive", func() error { _, err := IsPositive(x, usd); return err }},
@@ -59,6 +67,66 @@ func BenchmarkMoney(b *testing.B) {
 		}},
 		{"amortize360", func() error { _, err := AmortizeLoan(x, rate, 360, usd); return err }},
 		{"format", func() error { _, err := Format(x, FormatOptions{Options: usd}); return err }},
+	}
+	for _, o := range ops {
+		b.Run(o.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if err := o.op(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkHelper(b *testing.B) {
+	defaults := FormatOptions{Options: Options{Currency: "usd"}}
+	h, err := NewHelper(defaults)
+	if err != nil {
+		b.Fatal(err)
+	}
+	x, y := benchDecimal(b, "-1234567.89"), benchDecimal(b, "98765.4")
+	rate, used, total := benchDecimal(b, "0.0725"), decimal.FromInt(5), decimal.FromInt(30)
+	units := big.NewInt(-123456789)
+	few := []decimal.Decimal{decimal.FromInt(50), decimal.FromInt(30), decimal.FromInt(20)}
+	// Round needs a rounding mode, which the other methods must do without.
+	mode := decimal.HalfEven
+	rounding, err := NewHelper(FormatOptions{Options: Options{Currency: "usd", Rounding: &mode}})
+	if err != nil {
+		b.Fatal(err)
+	}
+	ops := []struct {
+		name string
+		op   func() error
+	}{
+		{"new", func() error { _, err := NewHelper(defaults); return err }},
+		{"currency", func() error { _ = h.Currency(); return nil }},
+		{"fractionDigits", func() error { _ = h.FractionDigits(); return nil }},
+		{"defaults", func() error { _ = h.Defaults(); return nil }},
+		{"toMinorUnits", func() error { _, err := h.ToMinorUnits(x); return err }},
+		{"fromMinorUnits", func() error { _, err := h.FromMinorUnits(units); return err }},
+		{"add", func() error { _, err := h.Add(x, y); return err }},
+		{"subtract", func() error { _, err := h.Subtract(x, y); return err }},
+		{"sum", func() error { _, err := h.Sum(few); return err }},
+		{"compare", func() error { _, err := h.Compare(x, y); return err }},
+		{"multiply", func() error { _, err := h.Multiply(x, rate); return err }},
+		{"allocate", func() error { _, err := h.Allocate(x, few); return err }},
+		{"split", func() error { _, err := h.Split(x, 10); return err }},
+		{"prorate", func() error { _, err := h.Prorate(x, used, total); return err }},
+		{"percentageOf", func() error { _, err := h.PercentageOf(x, rate); return err }},
+		{"calculateTax", func() error { _, err := h.CalculateTax(x, rate, Inclusive); return err }},
+		{"applyDiscount", func() error { _, err := h.ApplyDiscount(y, Discount{Percentage, used}); return err }},
+		{"abs", func() error { _, err := h.Abs(x); return err }},
+		{"negate", func() error { _, err := h.Negate(x); return err }},
+		{"min", func() error { _, err := h.Min(few); return err }},
+		{"max", func() error { _, err := h.Max(few); return err }},
+		{"isZero", func() error { _, err := h.IsZero(x); return err }},
+		{"isPositive", func() error { _, err := h.IsPositive(x); return err }},
+		{"isNegative", func() error { _, err := h.IsNegative(x); return err }},
+		{"convert", func() error { _, err := h.Convert(x, rate, "JPY"); return err }},
+		{"round", func() error { _, err := rounding.Round(x); return err }},
+		{"format", func() error { _, err := h.Format(x); return err }},
 	}
 	for _, o := range ops {
 		b.Run(o.name, func(b *testing.B) {

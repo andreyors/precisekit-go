@@ -15,6 +15,8 @@ func BenchmarkTimezone(b *testing.B) {
 		"LocationLower":   func() { timezone.Location("europe/berlin") },
 		"LocationOffset":  func() { timezone.Location("+07:00") },
 		"LocationUnknown": func() { timezone.Location("Mars/Base") },
+		"IsTimeZone":      func() { timezone.IsTimeZone("Europe/Berlin") },
+		"IsNotTimeZone":   func() { timezone.IsTimeZone("Mars/Base") },
 		"ParseWall":       func() { timezone.ParseWall("2024-06-15T12:34:56.789") },
 		"ZonedTimeToUTC":  func() { timezone.ZonedTimeToUTC(wall, "Europe/Berlin", timezone.Compatible) },
 		"UTCToZonedParts": func() { timezone.UTCToZonedParts(t, "Europe/Berlin") },

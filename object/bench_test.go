@@ -79,3 +79,29 @@ func BenchmarkSetGet(b *testing.B) {
 		_, _ = object.Delete(out, path)
 	}
 }
+func BenchmarkHas(b *testing.B) {
+	a := tree(20)
+	path := object.ParsePath("item3.tags[1]")
+	b.ReportAllocs()
+	for b.Loop() {
+		object.Has(a, path)
+	}
+}
+func BenchmarkIsEmpty(b *testing.B) {
+	a := tree(20)
+	b.ReportAllocs()
+	for b.Loop() {
+		object.IsEmpty(a)
+	}
+}
+func BenchmarkPick(b *testing.B) {
+	sizes(b, func(a, _ map[string]any) { object.Pick(a, "item0", "item100", "missing") })
+}
+func BenchmarkOmit(b *testing.B) {
+	sizes(b, func(a, _ map[string]any) { object.Omit(a, "item0", "item100", "missing") })
+}
+func BenchmarkPickBy(b *testing.B) {
+	sizes(b, func(a, _ map[string]any) {
+		object.PickBy(a, func(_ any, k string) bool { return k != "item0" })
+	})
+}

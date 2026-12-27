@@ -14,6 +14,9 @@ var inputs = []struct{ name, s string }{
 	{"large", strings.Repeat("The quickBrown fox, crème brûlée! ", 300)},
 }
 
+// escaped is what EscapeHTML writes for a short piece of markup.
+const escaped = "&lt;a href=&quot;/x?a=1&amp;b=2&quot;&gt;Tom&#39;s page&lt;/a&gt;"
+
 func each(b *testing.B, f func(string)) {
 	for _, in := range inputs {
 		b.Run(in.name, func(b *testing.B) {
@@ -50,3 +53,24 @@ func BenchmarkCountWords(b *testing.B) {
 	each(b, func(s string) { _, _ = text.CountWords(s) })
 }
 func BenchmarkEscapeHTML(b *testing.B) { each(b, func(s string) { text.EscapeHTML(s) }) }
+func BenchmarkPascalCase(b *testing.B) { each(b, func(s string) { text.PascalCase(s) }) }
+func BenchmarkKebabCase(b *testing.B)  { each(b, func(s string) { text.KebabCase(s) }) }
+func BenchmarkSnakeCase(b *testing.B)  { each(b, func(s string) { text.SnakeCase(s) }) }
+func BenchmarkTitleCase(b *testing.B)  { each(b, func(s string) { text.TitleCase(s) }) }
+func BenchmarkStrip(b *testing.B)      { each(b, func(s string) { text.Strip(s) }) }
+func BenchmarkLStrip(b *testing.B)     { each(b, func(s string) { text.LStrip(s) }) }
+func BenchmarkRStrip(b *testing.B)     { each(b, func(s string) { text.RStrip(s) }) }
+func BenchmarkFirstChar(b *testing.B)  { each(b, func(s string) { text.FirstChar(s) }) }
+func BenchmarkUnescapeHTML(b *testing.B) {
+	for _, c := range []struct{ name, s string }{
+		{"plain", inputs[0].s},
+		{"escaped", escaped},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				text.UnescapeHTML(c.s)
+			}
+		})
+	}
+}

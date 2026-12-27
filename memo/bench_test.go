@@ -71,3 +71,50 @@ func BenchmarkAsyncCacheTTL(b *testing.B) {
 	}
 	serialAndParallel(b, "hit", func(i int) { _, _ = hit.Get(ctx, i&511, loadContext) })
 }
+
+// BenchmarkMaintenance reads and empties the caches. Delete is measured with the Get that
+// puts the key back.
+func BenchmarkMaintenance(b *testing.B) {
+	ctx := context.Background()
+	cache, err := memo.NewCache[int, int](1024)
+	if err != nil {
+		b.Fatal(err)
+	}
+	async, err := memo.NewAsyncCache[int, int](1024, memo.Forever)
+	if err != nil {
+		b.Fatal(err)
+	}
+	var group memo.Group[int, int]
+	for _, c := range []struct {
+		name string
+		op   func()
+	}{
+		{"Cache/Len", func() { _ = cache.Len() }},
+		{"Cache/GetDelete", func() {
+			_, _ = cache.Get(1, load)
+			cache.Delete(1)
+		}},
+		{"Cache/GetClear", func() {
+			_, _ = cache.Get(1, load)
+			cache.Clear()
+		}},
+		{"AsyncCache/Len", func() { _ = async.Len() }},
+		{"AsyncCache/GetDelete", func() {
+			_, _ = async.Get(ctx, 1, loadContext)
+			async.Delete(1)
+		}},
+		{"AsyncCache/GetClear", func() {
+			_, _ = async.Get(ctx, 1, loadContext)
+			async.Clear()
+		}},
+		{"Group/InFlight", func() { _ = group.InFlight() }},
+		{"Group/Clear", func() { group.Clear() }},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				c.op()
+			}
+		})
+	}
+}
