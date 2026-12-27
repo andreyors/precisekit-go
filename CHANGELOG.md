@@ -5,6 +5,10 @@
 - Small results no longer keep large storage alive: short names and values that `query.Parse`
   reads from a long query, names that `security.SanitizeFilename` shortens or trims, and the
   `csv.Parse` row after a very wide one.
+- Faster, with the same results: long input to `decimal.Parse` and `numeric.SafeToBigInt` (600,000
+  digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
+  `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
+  ASCII and Latin text.
 
 ## v0.2.0 (2026-12-26)
 
