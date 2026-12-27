@@ -415,7 +415,11 @@ func (f *numberFormat) currencyName(code, category string, one, abbreviated bool
 }
 
 func (f *numberFormat) symbol(code, display string) string {
-	currency := f.data.Currencies.Of(code)
+	return currencySymbol(f.data, code, display)
+}
+
+func currencySymbol(numbers *data.NumberData, code, display string) string {
+	currency := numbers.Currencies.Of(code)
 	switch display {
 	case "symbol":
 		return cmp.Or(currency.Symbol, code)

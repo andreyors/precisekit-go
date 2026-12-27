@@ -63,8 +63,8 @@ func TestAllocsLocale(t *testing.T) {
 			_, _ = locale.FormatInTimeZone(at, "Asia/Bangkok", "th-TH", locale.InZoneOptions{DateStyle: "full", TimeStyle: "full"})
 		}},
 		alloctest.Case{Name: "CountryCurrencies", Allocs: 1, Bytes: 32, Run: func() { _, _ = locale.CountryCurrencies("ZW") }},
-		alloctest.Case{Name: "CurrencySymbol", Allocs: 1, Bytes: 352, Run: func() { _, _ = locale.CurrencySymbol("EUR", "en-US", "") }},
-		alloctest.Case{Name: "CurrencyName", Allocs: 1, Bytes: 352, Run: func() { _, _ = locale.CurrencyName("EUR", "en-US") }},
+		alloctest.Case{Name: "CurrencySymbol", Allocs: 0, Bytes: 0, Run: func() { _, _ = locale.CurrencySymbol("EUR", "en-US", "") }},
+		alloctest.Case{Name: "CurrencyName", Allocs: 0, Bytes: 0, Run: func() { _, _ = locale.CurrencyName("EUR", "en-US") }},
 		alloctest.Case{Name: "CurrencyDigits", Allocs: 0, Bytes: 0, Run: func() { _, _ = locale.CurrencyDigits("JPY") }},
 		alloctest.Case{Name: "NormalizeCurrency", Allocs: 1, Bytes: 8, Run: func() { _, _ = locale.NormalizeCurrency("eur") }},
 		alloctest.Case{Name: "IsSupportedCurrency", Allocs: 0, Bytes: 0, Run: func() { locale.IsSupportedCurrency("ZWG") }},

@@ -60,12 +60,12 @@ func currencyDigits(code string) int {
 }
 
 // localeCurrencies formats by the currency data of a locale.
-func localeCurrencies(locale string) (*numberFormat, error) {
+func localeCurrencies(locale string) (numberFormat, error) {
 	found, err := localeData(locale)
 	if err != nil {
-		return nil, err
+		return numberFormat{}, err
 	}
-	return &numberFormat{data: &found.Numbers}, nil
+	return numberFormat{data: &found.Numbers}, nil
 }
 
 // CurrencySymbol returns the symbol of a currency in a locale. display is "symbol" (the
@@ -75,19 +75,22 @@ func CurrencySymbol(code, locale, display string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	f, err := localeCurrencies(locale)
+	// Not by localeCurrencies: clearing and copying a whole number format takes longer than
+	// finding the symbol.
+	found, err := localeData(locale)
 	if err != nil {
 		return "", err
 	}
 	switch display {
 	case "", "symbol":
-		return f.symbol(code, "symbol"), nil
+		return currencySymbol(&found.Numbers, code, "symbol"), nil
 	case "narrowSymbol":
-		return f.symbol(code, "narrowSymbol"), nil
+		return currencySymbol(&found.Numbers, code, "narrowSymbol"), nil
 	case "code":
 		return code, nil
 	case "name":
 		// The name as it follows a two.
+		f := numberFormat{data: &found.Numbers}
 		return f.currencyName(code, f.plural(operands{i: 2}), false, false), nil
 	}
 	return "", badOption("currencyDisplay", display)
