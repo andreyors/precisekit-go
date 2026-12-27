@@ -19,6 +19,10 @@ const (
 	defaultMaxBytes = 1 << 20
 	defaultMaxRows  = 100_000
 	bom             = "\ufeff"
+	// A row is given the slots of the row before it. It is copied to its own size when more
+	// than maxSpareCells of them (1 KiB) and more than half of them are unused: less is not
+	// worth a copy, and append alone leaves no more than that.
+	maxSpareCells = 64
 )
 
 // DefaultMaxCells is how many cells, rows times distinct header names, ParseRecords
@@ -219,7 +223,9 @@ func limit(name string, value, fallback int) (int, error) {
 	return value, nil
 }
 
-// Parse splits input into rows of fields. A quote may appear only in a quoted field.
+// Parse splits input into rows of fields. A quote may appear only in a quoted field. An
+// unquoted field shares memory with input, as in package strings; strings.Clone keeps one
+// without the rest.
 func Parse(input string, o ParseOptions) ([][]string, error) {
 	delimiter, err := delimiterOf(o.Delimiter)
 	if err != nil {
@@ -247,14 +253,19 @@ func Parse(input string, o ParseOptions) ([][]string, error) {
 	quoted := false
 	commit := func() error {
 		empty := !quoted && len(row) == 1 && row[0] == ""
+		// The next row is likely to be as wide as this one.
+		width = len(row)
 		if !o.SkipEmptyLines || !empty {
 			if len(rows) >= maxRows {
 				return fmt.Errorf("%w: input exceeds MaxRows (%d)", errs.ErrOutOfRange, maxRows)
 			}
+			if spare := cap(row) - len(row); spare > maxSpareCells && spare > len(row) {
+				own := make([]string, len(row))
+				copy(own, row)
+				row = own
+			}
 			rows = append(rows, row)
 		}
-		// The next row is likely to be as wide as this one.
-		width = len(row)
 		row, quoted = nil, false
 		return nil
 	}
