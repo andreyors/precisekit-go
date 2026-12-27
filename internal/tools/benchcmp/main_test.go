@@ -65,6 +65,8 @@ func TestCompare(t *testing.T) {
 		{"first allocation", nil, one(100, 0), one(100, 1), 1, "allocs/op 0 -> 1"},
 		{"allocations jitter by one", nil, one(100, 20, 21, 20), one(100, 21, 21, 20), 0, "0 failed"},
 		{"allocations up by two", nil, one(100, 20, 22, 20), one(100, 22), 1, "allocs/op 20 -> 22"},
+		{"large counts jitter by more", nil, one(100, 72000, 72006, 72000), one(100, 72004, 72004, 72000), 0, "0 failed"},
+		{"large count up", nil, one(100, 72000, 72010, 72000), one(100, 72010), 1, "allocs/op 72000 -> 72010"},
 		{"fewer allocations", nil, one(100, 3), one(100, 2), 0, "0 failed"},
 		{"report only", nil, stream(100, 1), stream(900, 9), 0, "report only"},
 		{"report list is a flag", []string{"-report", ""}, stream(100, 1), stream(900, 1), 1, "1 failed"},
