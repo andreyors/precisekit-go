@@ -83,3 +83,22 @@ func BenchmarkScalar(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkSumFineScale sums two-decimal amounts of which the first is far finer.
+func BenchmarkSumFineScale(b *testing.B) {
+	for _, places := range []int{6, 200, 2000} {
+		values := make([]decimal.Decimal, 10_000)
+		for i := range values {
+			values[i] = mustParse(strconv.Itoa((i*7919)%1000) + ".25")
+		}
+		values[0] = mustParse("1e-" + strconv.Itoa(places))
+		b.Run(strconv.Itoa(places), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := Sum(values); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
