@@ -60,4 +60,8 @@ func TestShortResults(t *testing.T) {
 		short(t, "Slugify", "ab-cd", long("ab cd", "&", ""), text.Slugify)
 		short(t, "NormalizeWhitespace", "ab cd", long("ab cd", " ", ""), text.NormalizeWhitespace)
 	})
+	t.Run("given text of mostly entities, when unescaped, then no spare storage is kept", func(t *testing.T) {
+		long := func() string { return strings.Repeat("&quot;", size/6) }
+		short(t, "UnescapeHTML", strings.Repeat(`"`, size/6), long, text.UnescapeHTML)
+	})
 }

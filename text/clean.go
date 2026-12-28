@@ -176,10 +176,7 @@ func Slugify(text string) string {
 	return fit.String(&out)
 }
 
-var (
-	htmlEscapes   = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
-	htmlUnescapes = strings.NewReplacer("&amp;", "&", "&lt;", "<", "&gt;", ">", "&quot;", `"`, "&#39;", "'", "&#x27;", "'")
-)
+var htmlEscapes = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
 
 // EscapeHTML escapes & < > " ' so that text can be placed inside HTML content or
 // attributes.
@@ -188,8 +185,60 @@ func EscapeHTML(text string) string { return htmlEscapes.Replace(text) }
 // UnescapeHTML reverses EscapeHTML in one pass, so "&amp;lt;" becomes "&lt;". It knows
 // only the entities EscapeHTML writes, and &#x27;.
 func UnescapeHTML(text string) string {
-	if strings.IndexByte(text, '&') < 0 {
+	at := strings.IndexByte(text, '&')
+	if at < 0 {
 		return text
 	}
-	return htmlUnescapes.Replace(text)
+	var out strings.Builder
+	done := 0 // text[:done] is in out, unescaped
+	for {
+		char, size := entity(text[at:])
+		if size == 0 {
+			at++
+		} else {
+			if done == 0 {
+				out.Grow(len(text))
+			}
+			out.WriteString(text[done:at])
+			out.WriteByte(char)
+			at += size
+			done = at
+		}
+		// Entities and stray ampersands often follow one another: no search for those.
+		if at < len(text) && text[at] == '&' {
+			continue
+		}
+		next := strings.IndexByte(text[at:], '&')
+		if next < 0 {
+			break
+		}
+		at += next
+	}
+	if done == 0 {
+		return text
+	}
+	out.WriteString(text[done:])
+	return fit.String(&out)
+}
+
+// entity returns the character that the entity at the start of text stands for, and the
+// length of the entity, which is 0 if UnescapeHTML knows none there.
+func entity(text string) (byte, int) {
+	switch {
+	case len(text) < len("&lt;") || text[1] == '&':
+		return 0, 0
+	case strings.HasPrefix(text, "&amp;"):
+		return '&', len("&amp;")
+	case strings.HasPrefix(text, "&lt;"):
+		return '<', len("&lt;")
+	case strings.HasPrefix(text, "&gt;"):
+		return '>', len("&gt;")
+	case strings.HasPrefix(text, "&quot;"):
+		return '"', len("&quot;")
+	case strings.HasPrefix(text, "&#39;"):
+		return '\'', len("&#39;")
+	case strings.HasPrefix(text, "&#x27;"):
+		return '\'', len("&#x27;")
+	}
+	return 0, 0
 }

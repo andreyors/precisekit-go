@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Faster, with the same results and fewer allocations: `text.UnescapeHTML` on text that holds `&`,
+  most of all long text with few entities.
 
 ## v0.2.0 (2026-12-26)
 
