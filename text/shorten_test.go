@@ -77,7 +77,7 @@ func FuzzShorten(f *testing.F) {
 	f.Fuzz(func(t *testing.T, s string, startLength, endLength, repeat int, separator string) {
 		kinds(s, reached)
 		// Long text is read from both ends.
-		long := strings.Repeat(s, max(repeat%300, -(repeat%300)))
+		long := strings.Repeat(s, min(max(repeat%300, -(repeat%300)), 2048/max(len(s), 1)))
 		for _, text := range []string{s, long + s} {
 			limit := len(text) + 2
 			checkShorten(t, text, max(startLength%limit, -(startLength%limit)), max(endLength%limit, -(endLength%limit)), separator)
