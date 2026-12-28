@@ -7,8 +7,8 @@
   `csv.Parse` row after a very wide one.
 - Faster, with the same results: long input to `decimal.Parse` and `numeric.SafeToBigInt` (600,000
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
-  `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
-  ASCII and Latin text.
+  `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol` and `CountryCurrencies`,
+  `date.ParseISO`, and `text` functions on ASCII and Latin text.
 
 ## v0.2.0 (2026-12-26)
 
