@@ -2,6 +2,7 @@ package locale
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,6 +67,10 @@ func BenchmarkFormatBytes(b *testing.B) {
 	})
 	b.Run("iec", func(b *testing.B) {
 		bench(b, func() error { _, err := FormatBytes(v, BytesOptions{Base: 1024}); return err })
+	})
+	long := benchValue(b, strings.Repeat("7", 300_000))
+	b.Run("iec-300k-digits", func(b *testing.B) {
+		bench(b, func() error { _, err := FormatBytes(long, BytesOptions{Base: 1024}); return err })
 	})
 }
 

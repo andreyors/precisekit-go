@@ -77,7 +77,7 @@ func FormatBytes(value decimal.Decimal, options BytesOptions) (string, error) {
 		unit := s.shift(3 * i)
 		if step == 1024 && i > 0 {
 			// 1/1024^i is 5^10i / 10^10i.
-			product, _ := new(big.Int).SetString(s.digits, 10)
+			product := wholeNumber(new(big.Int), s.digits)
 			product.Mul(product, new(big.Int).Exp(big.NewInt(5), big.NewInt(int64(10*i)), nil))
 			unit = scaled{product.String(), s.places + 10*i}
 		}
@@ -105,6 +105,18 @@ func FormatBytes(value decimal.Decimal, options BytesOptions) (string, error) {
 		}
 	}
 	return f.numberOf(amount, false).text + " " + units[index], nil
+}
+
+// wholeNumber reads the digits of a scaled, into z when they are few. SetString allocates
+// quadratically on a long text and decimal.Parse does not, but Parse costs more on a short one.
+func wholeNumber(z *big.Int, digits string) *big.Int {
+	if len(digits) <= 1000 {
+		z.SetString(digits, 10)
+		return z
+	}
+	// newScaled keeps the digits, which have no leading zeros, within the limits of Parse.
+	d, _ := decimal.Parse(digits)
+	return d.BigInt()
 }
 
 // splitSize separates the number of a size from its unit.
