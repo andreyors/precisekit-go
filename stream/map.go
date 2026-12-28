@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"iter"
 	"sync"
+	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -40,10 +41,14 @@ func MapUnordered[T, R any](ctx context.Context, source iter.Seq2[T, error], con
 	return mapping(ctx, source, concurrency, false, fn)
 }
 
-// buffered is the most messages that wait for the consumer without blocking their sender, so
-// that a call does not have to meet the consumer to return. It bounds what is allocated for a
-// large concurrency; how far the source is read ahead is up to the gate alone.
-const buffered = 64
+// Up to maxBuffered messages, of bufferedBytes in all, wait for the consumer without
+// blocking their sender, so that a call does not have to meet the consumer to return. The
+// buffer is allocated for every run, hence both bounds; larger messages are not buffered. How
+// far the source is read ahead is up to the gate alone.
+const (
+	maxBuffered   = 64
+	bufferedBytes = 4096
+)
 
 // message is what the reader of the source and the calls of fn send to the consumer.
 type message[R any] struct {
@@ -129,7 +134,7 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 		}
 		inner, cancel := context.WithCancel(ctx)
 		taken := &gate{limit: concurrency, granted: make(chan struct{}, 1)}
-		messages := make(chan message[R], min(concurrency, buffered))
+		messages := make(chan message[R], min(concurrency, maxBuffered, bufferedBytes/int(unsafe.Sizeof(message[R]{}))))
 		read := make(chan struct{})     // closed when source is no longer read
 		finished := make(chan struct{}) // closed when the calls of fn have returned too
 		go func() {
