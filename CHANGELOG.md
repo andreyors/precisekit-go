@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `object.Omit` on large maps is faster, with the same result: it no longer sorts the keys,
+  and sizes the result once.
 
 ## v0.2.0 (2026-12-26)
 
