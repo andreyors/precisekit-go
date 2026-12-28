@@ -24,8 +24,8 @@ const (
 )
 
 // MaxPunycodeHost is the longest serialised host with an "xn--" label that IsURL accepts.
-// Checking such labels takes time that grows with the square of their length. A DNS name has
-// at most 253 bytes, but a Unicode host that URL parsing takes can encode to more than this,
+// It bounds the work of checking such labels, which decodes and encodes them again. A DNS name
+// has at most 253 bytes, but a Unicode host that URL parsing takes can encode to more than this,
 // through characters such as U+3316 that map to several, and IsURL then refuses it.
 const MaxPunycodeHost = 1 << 16
 

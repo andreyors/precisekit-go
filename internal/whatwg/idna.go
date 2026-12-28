@@ -60,8 +60,8 @@ func toASCII(domain string) (string, bool) {
 }
 
 // ValidDomain reports whether every label of a serialised domain passes UTS #46, "xn--"
-// labels included. Parse does not check an ASCII domain, because Node does not. The time
-// grows with the square of the length, so the caller bounds it.
+// labels included. Parse does not check an ASCII domain, because Node does not. The caller
+// bounds the length.
 func ValidDomain(domain string) bool {
 	_, ok := toASCII(domain)
 	return ok
