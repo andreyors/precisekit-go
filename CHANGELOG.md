@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `locale.Load` fetches up to 16 locales at a time instead of one by one: with 200 ms added to
+  every data file, 20 locales take 0.4 s instead of 4 s. The error is still that of the first
+  failing tag. A source set with `SetSource` is now called concurrently by a single `Load`; after
+  a failure, some tags behind the failed one may have been fetched.
 - Small results no longer keep large storage alive: short names and values that `query.Parse`
   reads from a long query, names that `security.SanitizeFilename` shortens or trims, and the
   `csv.Parse` row after a very wide one.

@@ -95,6 +95,12 @@ func Tags() []string {
 	return tags
 }
 
+// Loaded reports whether Get has the data of a tag, in its canonical spelling, in memory.
+func Loaded(tag string) bool {
+	_, ok := current.Load().tags.Load(tag)
+	return ok
+}
+
 // Get returns the data of a tag, reading it on first use. The data is shared: do not change it.
 func Get(ctx context.Context, tag string) (*data.Locale, error) {
 	s := current.Load()

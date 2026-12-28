@@ -27,7 +27,10 @@ and a failure is not remembered: the next call tries again.
 
 The first use of a locale therefore can block and can fail. `Load(ctx, tags...)` does it ahead
 of time, at start-up for example, with a context of your own; the formatting functions take
-none. Data that cannot be obtained is `ErrDataUnavailable`, which wraps the cause:
+none. `Load` fetches up to 16 locales at a time. It reports the first tag, in argument order,
+that fails; after a failure it starts no further tag and cancels the context of the fetches for
+later ones, and it returns when all of them have ended. Some later tags may have been loaded all
+the same. Data that cannot be obtained is `ErrDataUnavailable`, which wraps the cause:
 
 ```go
 if err := locale.Load(ctx, "fr-FR", "ja-JP"); errors.Is(err, locale.ErrDataUnavailable) {
@@ -37,7 +40,8 @@ if err := locale.Load(ctx, "fr-FR", "ja-JP"); errors.Is(err, locale.ErrDataUnava
 
 `SetSource` replaces the download, and the cache with it. A source gets the name of a file in
 the [`localedata`](../../localedata) directory, which several locales may share; its bytes are
-checked like downloaded ones, so take them from the tag of your version. `SetSource(nil)`
+checked like downloaded ones, so take them from the tag of your version. A source must be safe
+to call from several goroutines: one `Load` calls it concurrently, too. `SetSource(nil)`
 restores the download. To stay off the network, copy the data files, `*.json.gz`, into a
 `localedata` directory of your program and embed them. Leave the directory's `go.mod` behind:
 `go:embed` refuses the files of another module.
