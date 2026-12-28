@@ -2,6 +2,7 @@ package decimal
 
 import (
 	"math/big"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -205,5 +206,26 @@ func BenchmarkEncoding(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkSqrtLarge takes roots at high precision and of long operands.
+func BenchmarkSqrtLarge(b *testing.B) {
+	run := func(name, text string, precision int) {
+		b.Run(name, func(b *testing.B) {
+			d := benchDecimal(b, text)
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := d.Sqrt(precision); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+	for _, precision := range []int{10, 40, 100, 1000, 10000} {
+		run("precision"+strconv.Itoa(precision), "2", precision)
+	}
+	for _, digits := range []int{6, 100, 1000, 10000, 100000, 300000} {
+		run("digits"+strconv.Itoa(digits), strings.Repeat("7", digits), DefaultPrecision)
 	}
 }
