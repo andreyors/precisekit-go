@@ -1069,3 +1069,25 @@ func TestCloneNilEmptyAndTyped(t *testing.T) {
 		}
 	})
 }
+
+// Omit must give what picking every other key gives, whatever order it walks the map in.
+func TestOmitMatchesPickBy(t *testing.T) {
+	large := map[string]int{"": 0, "0": 1, "10": 2, "2": 3, "01": 4, "__proto__": 5, "constructor": 6}
+	for i := range 2000 {
+		large["key-"+strconv.Itoa(i)] = i
+	}
+	for _, m := range []map[string]int{nil, {}, {"a": 1}, large} {
+		for _, names := range [][]string{nil, {"a"}, {"", "10", "__proto__", "key-1", "key-1", "missing"}, jsdata.Keys(m)} {
+			before := len(m)
+			want := PickBy(m, func(_ int, k string) bool { return !slices.Contains(names, k) })
+			got := Omit(m, names...)
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("Omit of %d keys without %d names = %d keys, want %d", len(m), len(names), len(got), len(want))
+			}
+			got["new"] = 1
+			if len(m) != before {
+				t.Errorf("Omit of %d keys shares its result with the input", before)
+			}
+		}
+	}
+}
