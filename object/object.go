@@ -227,37 +227,45 @@ func DeepMerge(target, source map[string]any) (map[string]any, error) {
 	open := map[uintptr]bool{}
 	// The keys of a map are walked in no order: neither the result nor the one error
 	// depends on it.
-	var merge func(target, source map[string]any) (map[string]any, error)
-	merge = func(target, source map[string]any) (map[string]any, error) {
-		out := make(map[string]any, max(len(target), len(source)))
-		for _, from := range [...]map[string]any{target, source} {
-			if len(from) == 0 {
+	var add func(out, from map[string]any) error
+	add = func(out, from map[string]any) error {
+		if len(from) == 0 {
+			return nil
+		}
+		id := reflect.ValueOf(from).Pointer()
+		if open[id] {
+			return fmt.Errorf("%w: deepMerge inputs must not contain circular references", errs.ErrInvalidArgValue)
+		}
+		open[id] = true
+		for k, value := range from {
+			if unsafeKey(k) {
 				continue
 			}
-			id := reflect.ValueOf(from).Pointer()
-			if open[id] {
-				return nil, fmt.Errorf("%w: deepMerge inputs must not contain circular references", errs.ErrInvalidArgValue)
-			}
-			open[id] = true
-			for k, value := range from {
-				if unsafeKey(k) {
-					continue
+			if child, ok := value.(map[string]any); ok {
+				// A map already in out was made here, so it is merged into, not copied.
+				merged, _ := out[k].(map[string]any)
+				if merged == nil || len(child) > len(merged) {
+					grown := make(map[string]any, len(child))
+					maps.Copy(grown, merged)
+					merged = grown
 				}
-				if child, ok := value.(map[string]any); ok {
-					existing, _ := out[k].(map[string]any)
-					merged, err := merge(existing, child)
-					if err != nil {
-						return nil, err
-					}
-					value = merged
+				if err := add(merged, child); err != nil {
+					return err
 				}
-				out[k] = value
+				value = merged
 			}
-			delete(open, id)
+			out[k] = value
 		}
-		return out, nil
+		delete(open, id)
+		return nil
 	}
-	return merge(target, source)
+	out := make(map[string]any, max(len(target), len(source)))
+	for _, from := range [...]map[string]any{target, source} {
+		if err := add(out, from); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // ParsePath splits "a.b[0]" into its keys. They may share memory with path, as in package
