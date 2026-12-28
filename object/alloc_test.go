@@ -33,7 +33,7 @@ func TestAllocsObject(t *testing.T) {
 		alloctest.Case{Name: "Has", Run: func() { object.Has(small, path) }},
 		alloctest.Case{Name: "IsEmpty", Run: func() { object.IsEmpty(small) }},
 		alloctest.Case{Name: "Pick", Run: func() { object.Pick(a, "item0", "item100", "missing") }},
-		alloctest.Case{Name: "Omit", Allocs: 14, Bytes: 22328, Run: func() { object.Omit(a, "item0", "item100", "missing") }},
+		alloctest.Case{Name: "Omit", Allocs: 3, Bytes: 9512, Run: func() { object.Omit(a, "item0", "item100", "missing") }},
 		alloctest.Case{Name: "PickBy", Allocs: 14, Bytes: 22328, Run: func() { object.PickBy(a, func(_ any, k string) bool { return k != "item0" }) }},
 	)
 }

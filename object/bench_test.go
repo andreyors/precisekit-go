@@ -100,6 +100,20 @@ func BenchmarkPick(b *testing.B) {
 func BenchmarkOmit(b *testing.B) {
 	sizes(b, func(a, _ map[string]any) { object.Omit(a, "item0", "item100", "missing") })
 }
+func BenchmarkOmitLarge(b *testing.B) {
+	for _, n := range []int{10, 1000, 100_000} {
+		m := make(map[string]int, n)
+		for i := range n {
+			m["key-"+strconv.Itoa(i)] = i
+		}
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				object.Omit(m, "key-1")
+			}
+		})
+	}
+}
 func BenchmarkPickBy(b *testing.B) {
 	sizes(b, func(a, _ map[string]any) {
 		object.PickBy(a, func(_ any, k string) bool { return k != "item0" })

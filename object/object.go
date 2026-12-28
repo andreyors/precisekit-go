@@ -86,7 +86,15 @@ func Omit[V any](m map[string]V, names ...string) map[string]V {
 	for _, k := range names {
 		drop[k] = true
 	}
-	return PickBy(m, func(_ V, k string) bool { return !drop[k] })
+	// Never more than the result holds: at most len(drop) keys are left out.
+	out := make(map[string]V, max(0, len(m)-len(drop)))
+	// Nothing sees the order of this walk, unlike PickBy's: there is no predicate.
+	for k, v := range m {
+		if !drop[k] {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // PickBy copies the entries the predicate accepts.
