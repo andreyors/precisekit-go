@@ -82,7 +82,12 @@ func TestMedianKeepsTheElementOfAStableSort(t *testing.T) {
 		}
 		checkMedian(t, values)
 		slices.SortFunc(values, decimal.Decimal.Cmp)
-		checkMedian(t, values) // sorted, ties in any order
+		checkMedian(t, values)        // sorted, ties in any order
+		for range 1 + r.IntN(1+n/6) { // a few values appended to a sorted run
+			values = append(values, values[r.IntN(n)])
+			checkMedian(t, values)
+		}
+		values = values[:n]
 		slices.Reverse(values)
 		checkMedian(t, values)
 		if n > 1 {

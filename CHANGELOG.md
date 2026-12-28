@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `numeric.Median` of 16 or more values selects instead of sorting, returning the same value as
+  before: much faster and with less memory on unordered and sorted input. Sorted input with one
+  value moved away from the end can be about twice as slow as before.
 
 ## v0.2.0 (2026-12-26)
 
