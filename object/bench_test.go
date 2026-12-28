@@ -47,6 +47,7 @@ func BenchmarkClone(b *testing.B) { sizes(b, func(a, _ map[string]any) { object.
 func BenchmarkDeepMerge(b *testing.B) {
 	sizes(b, func(a, c map[string]any) { _, _ = object.DeepMerge(a, c) })
 }
+
 // BenchmarkDeepMergeDepth merges two chains of maps with 100 leaves at the bottom.
 func BenchmarkDeepMergeDepth(b *testing.B) {
 	chain := func(depth int) map[string]any {
