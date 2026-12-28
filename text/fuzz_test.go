@@ -4,6 +4,7 @@ package text
 // target names.
 
 import (
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -167,4 +168,43 @@ func FuzzCountWords(f *testing.F) {
 			t.Errorf("CountWords(%q) + CountWords(%q) = %d + %d, joined %d, %v", a, b, first, second, joined, err)
 		}
 	})
+}
+
+// replaced is how UnescapeHTML was first written, kept as its reference.
+var replaced = strings.NewReplacer("&amp;", "&", "&lt;", "<", "&gt;", ">", "&quot;", `"`, "&#39;", "'", "&#x27;", "'")
+
+func FuzzUnescapeHTML(f *testing.F) {
+	for _, s := range []string{
+		"&amp;&lt;&gt;&quot;&#39;&#x27;", "&amp;lt;", "&&amp;&", "a&am", "&AMP; &#X27; &apos;",
+		"Tom &amp; Jerry", "é&lt;é", "👩‍👩‍👧 &gt;", "\xff&quot;\xfe", "&\xffamp;",
+	} {
+		f.Add(s)
+	}
+	reached := allKinds(f)
+	f.Fuzz(func(t *testing.T, s string) {
+		kinds(s, reached)
+		if got, want := UnescapeHTML(s), replaced.Replace(s); got != want {
+			t.Errorf("UnescapeHTML(%q) = %q, want %q", s, got, want)
+		}
+	})
+}
+
+// Random text rarely spells an entity, so this one is made of their parts.
+func TestUnescapeHTMLMatchesReference(t *testing.T) {
+	parts := []string{
+		"&", "&", "&", "amp", "lt", "gt", "quot", "#39", "#x27", ";", ";", "&amp;", "&lt;", "&gt;", "&quot;",
+		"&#39;", "&#x27;", "a", " ", "é", "ไ", "🇹🇭", "\xff", "\xc3",
+	}
+	random := rand.New(rand.NewPCG(1, 2))
+	var in strings.Builder
+	for range 100_000 {
+		in.Reset()
+		for range random.IntN(16) {
+			in.WriteString(parts[random.IntN(len(parts))])
+		}
+		s := in.String()
+		if got, want := UnescapeHTML(s), replaced.Replace(s); got != want {
+			t.Fatalf("UnescapeHTML(%q) = %q, want %q", s, got, want)
+		}
+	}
 }

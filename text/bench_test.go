@@ -65,6 +65,19 @@ func BenchmarkUnescapeHTML(b *testing.B) {
 	for _, c := range []struct{ name, s string }{
 		{"plain", inputs[0].s},
 		{"escaped", escaped},
+		{"empty", ""},
+		{"1", "&"},
+		{"10", "Tom &amp; J"},
+		{"short", "Tom &amp; Jerry"},
+		{"100", strings.Repeat("The quick brown fox. ", 4) + "&lt;b&gt; and more."},
+		{"thai", "ภาษาไทย &amp; ภาษาอื่น"},
+		{"emoji", "👩‍👩‍👧 &lt;3 👩‍👩‍👧"},
+		{"flags", "🇹🇭&gt;🇻🇳&gt;🇺🇸"},
+		{"unknown", "a & b &nbsp; &apos; c"},
+		{"ampersands", strings.Repeat("&", 100)},
+		{"sparse4k", strings.Repeat(strings.Repeat("The quick brown fox. ", 10)+"&lt;", 20)},
+		{"dense4k", strings.Repeat("&lt;a&gt;", 450)},
+		{"one100k", strings.Repeat("The quick brown fox. ", 5000) + "&amp;"},
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
