@@ -61,6 +61,53 @@ func SkipGraphemes(s string, n int) (end, count int) {
 	return end, count
 }
 
+// reach is how far LastBoundary looks back. Ordinary text has a boundary every few bytes;
+// only a run such as one of flags, which has to be split from its beginning, has none, and
+// reading it here first would be work done for nothing.
+const reach = 64
+
+// LastBoundary returns the last offset, at most i, where a cluster of s starts whatever
+// precedes it, so that s can be split from there on; 0, the start of s, when there is none
+// in the reach bytes up to i. i is less than len(s).
+func LastBoundary(s string, i int) int {
+	// A byte that can start a code point is never inside one.
+	stop := i - reach
+	for i > 0 && !utf8.RuneStart(s[i]) {
+		i--
+	}
+	if i <= 0 {
+		return 0
+	}
+	r, _ := utf8.DecodeRuneInString(s[i:])
+	next := property(graphemeTable, r)
+	for i > 0 && i >= stop {
+		r, size := utf8.DecodeLastRuneInString(s[:i])
+		previous := property(graphemeTable, r)
+		if breaksAlways(previous, next) {
+			return i
+		}
+		i -= size
+		next = previous
+	}
+	return 0
+}
+
+// breaksAlways reports whether there is a boundary between two code points, whatever
+// precedes them.
+func breaksAlways(previous, next byte) bool {
+	// What came before matters to GB9c, GB11, GB12 and GB13 only. The last two also keep
+	// two regional indicators together when nothing came before.
+	if incb := previous >> 4 & 3; next>>4&3 == incbConsonant && (incb == incbExtend || incb == incbLinker) {
+		return false
+	}
+	if previous&0x0f == gbZWJ && next&pictographic != 0 {
+		return false
+	}
+	var state cluster
+	state.add(previous)
+	return state.breaksBefore(next)
+}
+
 // shortLen returns the length of the first cluster of s, which is not empty, when its bytes
 // alone decide it: printable ASCII or U+0080 to U+02FF, followed by no byte of 0xcc or
 // more. No code point below U+0300 extends a cluster or is Prepend, and 0xcc is the first

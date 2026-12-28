@@ -80,5 +80,44 @@ func TestGraphemeShortcuts(t *testing.T) {
 
 func FuzzGraphemeShortcuts(f *testing.F) {
 	// Short, because sameClusters is quadratic.
-	fuzzStrings(f, func(t *testing.T, s string) { sameClusters(t, s[:min(len(s), 64)]) })
+	fuzzStrings(f, func(t *testing.T, s string) {
+		s = s[:min(len(s), 64)]
+		sameClusters(t, s)
+		sameBoundaries(t, s)
+	})
+}
+
+func TestLastBoundary(t *testing.T) {
+	t.Run("given two code points of every kind, when looked back, then a cluster starts there whatever precedes", func(t *testing.T) {
+		var kinds []string
+		seen := map[byte]bool{}
+		for r := range rune(utf8.MaxRune + 1) {
+			if value := property(graphemeTable, r); !seen[value] && utf8.ValidRune(r) {
+				seen[value] = true
+				kinds = append(kinds, string(r))
+			}
+		}
+		kinds = append(kinds, "\x80", "\xe2\x80", "\xff")
+		for _, a := range kinds {
+			for _, b := range kinds {
+				for _, c := range kinds {
+					sameBoundaries(t, a+b+c+a)
+				}
+			}
+		}
+	})
+}
+
+// sameBoundaries checks that what LastBoundary gives is where a cluster of s starts.
+func sameBoundaries(t testing.TB, s string) {
+	starts := map[int]bool{}
+	for end := 0; end < len(s); end += general(s[end:]) {
+		starts[end] = true
+	}
+	for i := range len(s) {
+		got := LastBoundary(s, i)
+		if got > i || !starts[got] && got != 0 {
+			t.Fatalf("LastBoundary(%+q, %d) = %d", s, i, got)
+		}
+	}
 }

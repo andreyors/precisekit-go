@@ -90,6 +90,36 @@ func Truncate(text string, maxLength int, ellipsis string, preserveWords bool) (
 	return prefix + ellipsis, nil
 }
 
+// shortRest is the number of bytes up to which looking for a boundary from the end costs
+// more than reading all of it.
+const shortRest = 128
+
+// tailStart returns where the last n characters of text begin, but not before head, which
+// is where one begins. It reads text from the end, in pieces that start where a character
+// starts whatever precedes it, so that no byte is split into characters twice from the back.
+func tailStart(text string, head, n int) int {
+	if n >= len(text)-head {
+		return head
+	}
+	for end := len(text); n > 0; {
+		from := head
+		// Look back a few bytes for every character still missing.
+		if end-head > shortRest && n < (end-head)/8 {
+			from += uni.LastBoundary(text[head:], end-head-8*n)
+		}
+		_, count := uni.SkipGraphemes(text[from:end], math.MaxInt)
+		if count >= n {
+			start, _ := skip(text, from, count-n)
+			return start
+		}
+		if from == head {
+			return head
+		}
+		end, n = from, n-count
+	}
+	return len(text)
+}
+
 // Shorten keeps startLength characters from the beginning of text and endLength from its
 // end, with separator between them. Text that would not get shorter is returned as is.
 func Shorten(text string, startLength, endLength int, separator string) (string, error) {
@@ -99,16 +129,20 @@ func Shorten(text string, startLength, endLength int, separator string) (string,
 	if err := checkLength(endLength, "endLength"); err != nil {
 		return "", err
 	}
-	_, length := skip(text, 0, math.MaxInt)
-	// Subtract instead of adding, so that large lengths cannot overflow.
-	if startLength >= length {
-		return text, nil
-	}
-	if _, n := skip(separator, 0, math.MaxInt); n >= length-startLength-endLength {
+	// A character takes at least one byte. Subtract, so that large lengths cannot overflow.
+	if endLength >= len(text)-startLength {
 		return text, nil
 	}
 	head, _ := skip(text, 0, startLength)
-	tail, _ := skip(text, head, length-startLength-endLength)
+	if head == len(text) {
+		return text, nil
+	}
+	tail := tailStart(text, head, endLength)
+	// The text gets shorter only when more characters are left out than separator has.
+	_, n := skip(separator, 0, math.MaxInt)
+	if end, _ := skip(text[:tail], head, n); end == tail {
+		return text, nil
+	}
 	out := text[:head] + separator + text[tail:]
 	if separator == "" && (head == 0 || tail == len(text)) {
 		// Nothing was joined, so out is still a slice of text.

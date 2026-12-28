@@ -1,6 +1,7 @@
 package text_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -47,6 +48,36 @@ func BenchmarkTruncate(b *testing.B) {
 }
 func BenchmarkShorten(b *testing.B) {
 	each(b, func(s string) { _, _ = text.Shorten(s, 8, 8, "…") })
+}
+
+// BenchmarkShortenLengths covers text of 0 bytes to 100 KB, and an end part that is most of
+// a text of flags, the clusters that can only be split from their beginning.
+func BenchmarkShortenLengths(b *testing.B) {
+	for _, kind := range []struct{ name, unit string }{
+		{"ascii", "a"}, {"thai", "ที่นี่ "}, {"emoji", "👩‍👩‍👧"}, {"flags", "🇹🇭"},
+	} {
+		for _, size := range []int{0, 1, 10, 100, 1000, 100000} {
+			// Cut at size bytes, in the middle of a character where it falls there.
+			s := strings.Repeat(kind.unit, size/len(kind.unit)+1)[:size]
+			b.Run(fmt.Sprintf("%s/%d", kind.name, size), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					_, _ = text.Shorten(s, 8, 8, "…")
+				}
+			})
+		}
+	}
+	for _, size := range []int{100, 1000, 100000} {
+		for _, unit := range []string{"a", "🇹🇭"} {
+			s := strings.Repeat(unit, size/len(unit))
+			end := len(s) / len(unit) / 2
+			b.Run(fmt.Sprintf("half/%s/%d", unit, size), func(b *testing.B) {
+				for b.Loop() {
+					_, _ = text.Shorten(s, 8, end, "…")
+				}
+			})
+		}
+	}
 }
 func BenchmarkMask(b *testing.B) { each(b, func(s string) { _, _ = text.Mask(s, 2, 2, "*") }) }
 func BenchmarkCountWords(b *testing.B) {

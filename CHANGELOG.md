@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `text.Shorten` is faster on long text, with the same results: it reads what it keeps and about as
+  much as the separator holds, not the whole text (100 KB of Thai takes microseconds, not
+  milliseconds). A long run of flags is still read from its beginning.
 
 ## v0.2.0 (2026-12-26)
 
