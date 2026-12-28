@@ -2,6 +2,7 @@ package locale
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -216,6 +217,23 @@ func BenchmarkRetained(b *testing.B) {
 			b.ReportMetric(float64(time.Since(start).Microseconds())/5, "gc-µs")
 			b.ReportMetric(float64(bytes), "retained-B")
 			b.ReportMetric(float64(objects), "retained-objects")
+		})
+	}
+}
+
+// BenchmarkCheckText covers input longer than maxInput bytes, the only kind that is counted.
+func BenchmarkCheckText(b *testing.B) {
+	for _, c := range []struct{ name, text string }{
+		{"accepted three-byte", strings.Repeat("๑", maxInput)},
+		{"refused 700k", strings.Repeat("1", 700_000)},
+		{"refused three-byte", strings.Repeat("๑", maxInput+1)},
+		{"refused 10M", strings.Repeat("1", 10_000_000)},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = checkText(c.text, "en-US")
+			}
 		})
 	}
 }

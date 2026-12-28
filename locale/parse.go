@@ -81,10 +81,25 @@ func checkText(text, locale string) error {
 	if locale == "" {
 		return fmt.Errorf("locale: locale must not be empty: %w", errs.ErrInvalidArgType)
 	}
-	if len(text) > maxInput && len(utf16.Encode([]rune(text))) > maxInput {
+	if len(text) > maxInput && longer(text, maxInput) {
 		return outOfRange("localized input is too long")
 	}
 	return nil
+}
+
+// longer reports whether text has more than limit UTF-16 units.
+func longer(text string, limit int) bool {
+	// A unit takes at most three bytes, so most of the over-long text needs no count.
+	if len(text) > 3*limit {
+		return true
+	}
+	units := 0
+	for _, r := range text {
+		if units += utf16.RuneLen(r); units > limit {
+			return true
+		}
+	}
+	return false
 }
 
 func parse(text, locale string, options Options) (decimal.Decimal, error) {
