@@ -1,6 +1,8 @@
 package locale
 
 import (
+	"context"
+	"os"
 	"runtime"
 	"testing"
 	"time"
@@ -216,6 +218,62 @@ func BenchmarkRetained(b *testing.B) {
 			b.ReportMetric(float64(time.Since(start).Microseconds())/5, "gc-µs")
 			b.ReportMetric(float64(bytes), "retained-B")
 			b.ReportMetric(float64(objects), "retained-objects")
+		})
+	}
+}
+
+// coldTags are locales with a data file each, none of it built in.
+var coldTags = []string{
+	"fr-FR", "ja-JP", "uk-UA", "it-IT", "es-ES", "pt-BR", "nl-NL", "pl-PL", "sv-SE", "da-DK",
+	"fi-FI", "nb", "cs-CZ", "hu-HU", "el-GR", "tr-TR", "ko-KR", "vi-VN", "id-ID", "he-IL",
+}
+
+// BenchmarkLoad reads the data files from disk. The cold cases forget them before each call;
+// "network" adds 200ms to every file, as a slow download would.
+func BenchmarkLoad(b *testing.B) {
+	defer SetSource(nil)
+	source := func(delay time.Duration) Source {
+		return func(_ context.Context, name string) ([]byte, error) {
+			time.Sleep(delay)
+			return os.ReadFile("../localedata/" + name)
+		}
+	}
+	load := func(b *testing.B, tags []string) {
+		if err := Load(context.Background(), tags...); err != nil {
+			b.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name  string
+		tags  []string
+		delay time.Duration
+	}{
+		{"cold-1", coldTags[:1], 0},
+		{"cold-20", coldTags, 0},
+		{"network-1", coldTags[:1], 200 * time.Millisecond},
+		{"network-20", coldTags, 200 * time.Millisecond},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				b.StopTimer()
+				SetSource(source(c.delay))
+				b.StartTimer()
+				load(b, c.tags)
+			}
+		})
+	}
+	for _, c := range []struct {
+		name string
+		tags []string
+	}{{"warm-1", coldTags[:1]}, {"warm-20", coldTags}} {
+		b.Run(c.name, func(b *testing.B) {
+			SetSource(source(0))
+			load(b, c.tags)
+			b.ReportAllocs()
+			for b.Loop() {
+				load(b, c.tags)
+			}
 		})
 	}
 }
