@@ -51,17 +51,17 @@ func (r *Rate) Do(ctx context.Context, fn func() error) error {
 	r.mu.Lock()
 	now := jstimer.Now()
 	r.prune(now)
-	if len(r.queue) == 0 && len(r.starts) < r.options.Limit {
+	if r.queue.n == 0 && len(r.starts) < r.options.Limit {
 		r.starts = append(r.starts, now)
 		r.mu.Unlock()
 		return fn()
 	}
-	if len(r.queue) >= r.options.MaxQueue {
+	if r.queue.n >= r.options.MaxQueue {
 		r.mu.Unlock()
 		return fmt.Errorf("%w: MaxQueue (%d) exceeded", errs.ErrQueueFull, r.options.MaxQueue)
 	}
 	w := newWaiter(ctx, 0)
-	r.queue = append(r.queue, w)
+	r.queue.push(w)
 	r.schedule()
 	r.mu.Unlock()
 	if err := await(&r.mu, &r.queue, w, r.stopIfIdle); err != nil {
@@ -83,13 +83,13 @@ func (r *Rate) prune(now time.Time) {
 func (r *Rate) schedule() {
 	now := jstimer.Now()
 	r.prune(now)
-	for len(r.queue) > 0 && len(r.starts) < r.options.Limit {
+	for r.queue.n > 0 && len(r.starts) < r.options.Limit {
 		if !r.queue.rejected() {
 			r.starts = append(r.starts, now)
 			r.queue.pop().leave(nil)
 		}
 	}
-	if len(r.queue) == 0 {
+	if r.queue.n == 0 {
 		r.stopIfIdle()
 	} else if r.timer == nil {
 		r.timer = time.AfterFunc(jstimer.Delay(r.options.Window-jstimer.Between(r.starts[0], now)), func() {
@@ -102,7 +102,7 @@ func (r *Rate) schedule() {
 }
 
 func (r *Rate) stopIfIdle() {
-	if len(r.queue) == 0 && r.timer != nil {
+	if r.queue.n == 0 && r.timer != nil {
 		r.timer.Stop()
 		r.timer = nil
 	}
@@ -112,7 +112,7 @@ func (r *Rate) stopIfIdle() {
 func (r *Rate) Pending() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return len(r.queue)
+	return r.queue.n
 }
 
 // Remaining returns how many more functions may start in the current window.

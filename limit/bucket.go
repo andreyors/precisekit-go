@@ -93,16 +93,16 @@ func (b *Bucket) Do(ctx context.Context, cost float64, fn func() error) error {
 	}
 	b.mu.Lock()
 	b.refill()
-	if len(b.queue) == 0 && b.take(cost) {
+	if b.queue.n == 0 && b.take(cost) {
 		b.mu.Unlock()
 		return fn()
 	}
-	if len(b.queue) >= b.options.MaxQueue {
+	if b.queue.n >= b.options.MaxQueue {
 		b.mu.Unlock()
 		return fmt.Errorf("%w: token bucket queue is full (MaxQueue %d)", errs.ErrQueueFull, b.options.MaxQueue)
 	}
 	w := newWaiter(ctx, cost)
-	b.queue = append(b.queue, w)
+	b.queue.push(w)
 	b.schedule()
 	b.mu.Unlock()
 	// A cheaper caller behind the one that left may be able to start now.
@@ -121,7 +121,7 @@ func (b *Bucket) TryAcquire(cost float64) (bool, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.refill()
-	return len(b.queue) == 0 && b.take(cost), nil
+	return b.queue.n == 0 && b.take(cost), nil
 }
 
 func (b *Bucket) take(cost float64) bool {
@@ -145,20 +145,20 @@ func (b *Bucket) refill() {
 func (b *Bucket) schedule() {
 	b.stopTimer()
 	b.refill()
-	for len(b.queue) > 0 {
+	for b.queue.n > 0 {
 		if b.queue.rejected() {
 			continue
 		}
-		if !b.take(b.queue[0].cost) {
+		if !b.take(b.queue.head.cost) {
 			break
 		}
 		b.queue.pop().leave(nil)
 	}
-	if len(b.queue) == 0 {
+	if b.queue.n == 0 {
 		return
 	}
 	// Whole milliseconds, at least one and at most the longest timer of the original.
-	needed := b.queue[0].cost - b.tokens
+	needed := b.queue.head.cost - b.tokens
 	ms := math.Ceil(needed / b.options.RefillTokens * (float64(b.options.RefillInterval) / float64(time.Millisecond)))
 	wait := time.Duration(min(max(1, ms), math.MaxInt32)) * time.Millisecond
 	b.timer = time.AfterFunc(wait, func() {
@@ -187,7 +187,7 @@ func (b *Bucket) Available() float64 {
 func (b *Bucket) Pending() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return len(b.queue)
+	return b.queue.n
 }
 
 // Clear turns away every waiting caller with reason, context.Canceled when nil, and returns

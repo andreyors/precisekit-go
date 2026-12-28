@@ -36,7 +36,7 @@ func (c *Concurrency) Do(ctx context.Context, fn func() error) error {
 		c.mu.Unlock()
 	} else {
 		w := newWaiter(ctx, 0)
-		c.queue = append(c.queue, w)
+		c.queue.push(w)
 		c.mu.Unlock()
 		if err := await(&c.mu, &c.queue, w, func() {}); err != nil {
 			return err
@@ -50,7 +50,7 @@ func (c *Concurrency) release() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.active--
-	for c.active < c.limit && len(c.queue) > 0 {
+	for c.active < c.limit && c.queue.n > 0 {
 		if !c.queue.rejected() {
 			c.active++
 			c.queue.pop().leave(nil)
@@ -69,7 +69,7 @@ func (c *Concurrency) Active() int {
 func (c *Concurrency) Pending() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return len(c.queue)
+	return c.queue.n
 }
 
 // Clear turns away every waiting caller with reason, context.Canceled when nil, and returns

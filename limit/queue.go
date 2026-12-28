@@ -6,7 +6,6 @@ package limit
 import (
 	"context"
 	"math"
-	"slices"
 	"sync"
 )
 
@@ -20,6 +19,8 @@ type waiter struct {
 	cost  float64
 	err   error
 	ready chan struct{} // of no size, so the channel needs no buffer of its own
+
+	prev, next *waiter // its neighbours while queued, nil once it has left
 }
 
 func newWaiter(ctx context.Context, cost float64) *waiter {
@@ -32,19 +33,51 @@ func (w *waiter) leave(err error) {
 	w.ready <- struct{}{}
 }
 
-// queue holds the callers that wait. The owner's mutex guards it.
-type queue []*waiter
+// queue holds the callers that wait, linked so that any of them can leave without a search.
+// The owner's mutex guards it.
+type queue struct {
+	head, tail *waiter
+	n          int
+}
+
+func (q *queue) push(w *waiter) {
+	if q.tail == nil {
+		q.head = w
+	} else {
+		w.prev, q.tail.next = q.tail, w
+	}
+	q.tail = w
+	q.n++
+}
+
+// holds reports whether w, which was pushed to q, is still in it.
+func (q *queue) holds(w *waiter) bool { return w.prev != nil || q.head == w }
+
+// remove takes out w, which q holds.
+func (q *queue) remove(w *waiter) {
+	if w.prev == nil {
+		q.head = w.next
+	} else {
+		w.prev.next = w.next
+	}
+	if w.next == nil {
+		q.tail = w.prev
+	} else {
+		w.next.prev = w.prev
+	}
+	w.prev, w.next = nil, nil
+	q.n--
+}
 
 func (q *queue) pop() *waiter {
-	w := (*q)[0]
-	(*q)[0] = nil
-	*q = (*q)[1:]
+	w := q.head
+	q.remove(w)
 	return w
 }
 
 // rejected takes the head off the queue and turns it away if its context is cancelled.
 func (q *queue) rejected() bool {
-	w := (*q)[0]
+	w := q.head
 	if w.ctx.Err() == nil {
 		return false
 	}
@@ -57,11 +90,10 @@ func (q *queue) clear(reason error) int {
 	if reason == nil {
 		reason = context.Canceled
 	}
-	count := len(*q)
-	for _, w := range *q {
-		w.leave(reason)
+	count := q.n
+	for q.n > 0 {
+		q.pop().leave(reason)
 	}
-	*q = nil
 	return count
 }
 
@@ -75,8 +107,8 @@ func await(mu *sync.Mutex, q *queue, w *waiter, removed func()) error {
 	case <-w.ctx.Done():
 	}
 	mu.Lock()
-	if i := slices.Index(*q, w); i >= 0 {
-		*q = slices.Delete(*q, i, i+1)
+	if q.holds(w) {
+		q.remove(w)
 		removed()
 		mu.Unlock()
 		return context.Cause(w.ctx)
