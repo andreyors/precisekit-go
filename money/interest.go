@@ -220,7 +220,7 @@ func AmortizeLoan(principal, annualRate decimal.Decimal, months int, o Options) 
 		return Loan{}, err
 	}
 	payment := new(big.Int)
-	interest := func(*big.Int) (*big.Int, error) { return new(big.Int), nil }
+	interest := noInterest
 	if units.Sign() != 0 {
 		if payment, interest, err = terms(units, digits, annualRate, months, o.mode()); err != nil {
 			return Loan{}, err
@@ -241,11 +241,18 @@ func checkRate(rate decimal.Decimal) error {
 	return nil
 }
 
-// terms returns the monthly payment and the interest of a month on a balance.
+// noInterest is the interest of a month at no rate, or on nothing.
+func noInterest(*big.Int) (*big.Int, error) { return zero, nil }
+
+// zero is shared and read only.
+var zero = new(big.Int)
+
+// terms returns the monthly payment and the interest of a month on a balance. The interest
+// is read only and holds until the next call.
 func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode decimal.RoundingMode) (*big.Int, func(*big.Int) (*big.Int, error), error) {
 	if rate.IsZero() {
 		payment, err := rounded(units, big.NewInt(int64(months)), &mode)
-		return payment, func(*big.Int) (*big.Int, error) { return new(big.Int), nil }, err
+		return payment, noInterest, err
 	}
 	if err := checkGrowth(rate, months); err != nil {
 		return nil, nil, err
@@ -272,9 +279,10 @@ func terms(units *big.Int, digits int, rate decimal.Decimal, months int, mode de
 	payment, err := monthlyPayment(units, digits, rate, months, mode)
 	num, den := fraction(rate)
 	den.Mul(den, big.NewInt(12))
-	owed := new(big.Int) // rounded does not keep it
+	// One set of integers serves every month.
+	owed, interest, rest := new(big.Int), new(big.Int), new(big.Int)
 	return payment, func(balance *big.Int) (*big.Int, error) {
-		return rounded(owed.Mul(balance, num), den, &mode)
+		return roundedTo(interest, rest, owed.Mul(balance, num), den, &mode)
 	}, err
 }
 
@@ -377,6 +385,12 @@ func schedule(units, payment *big.Int, digits, months int, interestOn func(*big.
 	rows := make([]Installment, months)
 	// fromUnits copies, so one integer of each serves every month.
 	paid, total := new(big.Int), new(big.Int)
+	// Most months pay exactly the monthly payment, and a Decimal never changes: one serves
+	// all of them and the loan.
+	monthly, err := fromUnits(payment, digits)
+	if err != nil {
+		return Loan{}, err
+	}
 	for i := range rows {
 		interest, err := interestOn(balance)
 		if err != nil {
@@ -396,18 +410,23 @@ func schedule(units, payment *big.Int, digits, months int, interestOn func(*big.
 		totalInterest.Add(totalInterest, interest)
 		row := &rows[i]
 		row.Period = i + 1
+		if total.Cmp(payment) == 0 {
+			row.Payment = monthly
+		} else if row.Payment, err = fromUnits(total, digits); err != nil {
+			return Loan{}, err
+		}
 		for _, part := range [...]struct {
 			to    *decimal.Decimal
 			units *big.Int
-		}{{&row.Payment, total}, {&row.Principal, paid}, {&row.Interest, interest}, {&row.Balance, balance}} {
+		}{{&row.Principal, paid}, {&row.Interest, interest}, {&row.Balance, balance}} {
 			if *part.to, err = fromUnits(part.units, digits); err != nil {
 				return Loan{}, err
 			}
 		}
 	}
-	totals, err := allFromUnits(digits, units, payment, totalPayment, totalInterest)
+	totals, err := allFromUnits(digits, units, totalPayment, totalInterest)
 	if err != nil {
 		return Loan{}, err
 	}
-	return Loan{totals[0], totals[1], totals[2], totals[3], rows}, nil
+	return Loan{totals[0], monthly, totals[1], totals[2], rows}, nil
 }

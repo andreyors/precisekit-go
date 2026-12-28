@@ -183,8 +183,20 @@ func rounded(n, d *big.Int, mode *decimal.RoundingMode) (*big.Int, error) {
 	if n.IsInt64() && d.IsInt64() {
 		return roundedInt(n.Int64(), d.Int64(), mode)
 	}
+	return roundedTo(new(big.Int), new(big.Int), n, d, mode)
+}
+
+// roundedTo is rounded into q, with r to work in, for callers that reuse both.
+func roundedTo(q, r, n, d *big.Int, mode *decimal.RoundingMode) (*big.Int, error) {
+	if n.IsInt64() && d.IsInt64() {
+		whole, err := quoInt(n.Int64(), d.Int64(), mode)
+		if err != nil {
+			return nil, err
+		}
+		return q.SetInt64(whole), nil
+	}
 	negative := n.Sign() < 0
-	q, r := new(big.Int).QuoRem(n, d, new(big.Int))
+	q.QuoRem(n, d, r)
 	if r.Sign() != 0 {
 		if mode == nil {
 			return nil, inexact()
@@ -208,10 +220,24 @@ func inexact() error {
 
 // roundedInt is rounded for integers of 64 bits.
 func roundedInt(n, d int64, mode *decimal.RoundingMode) (*big.Int, error) {
+	q, err := quoInt(n, d, mode)
+	if err != nil {
+		return nil, err
+	}
+	if q == 0 && n != 0 && uint64(d) <= uint64(^big.Word(0)) {
+		// Long division by one word leaves empty storage, not none, and ToMinorUnits hands
+		// it out.
+		return new(big.Int).SetBits([]big.Word{}), nil
+	}
+	return big.NewInt(q), nil
+}
+
+// quoInt is the rounded quotient of two integers of 64 bits, for a positive d.
+func quoInt(n, d int64, mode *decimal.RoundingMode) (int64, error) {
 	q, r := n/d, n%d
 	if r != 0 {
 		if mode == nil {
-			return nil, inexact()
+			return 0, inexact()
 		}
 		r = max(r, -r)
 		if roundsAway(*mode, n < 0, cmp.Compare(r, d-r), q&1 != 0) {
@@ -222,12 +248,7 @@ func roundedInt(n, d int64, mode *decimal.RoundingMode) (*big.Int, error) {
 			}
 		}
 	}
-	if q == 0 && n != 0 && uint64(d) <= uint64(^big.Word(0)) {
-		// Long division by one word leaves empty storage, not none, and ToMinorUnits hands
-		// it out.
-		return new(big.Int).SetBits([]big.Word{}), nil
-	}
-	return big.NewInt(q), nil
+	return q, nil
 }
 
 // roundsAway reports whether a magnitude with a remainder grows by one. half compares the
