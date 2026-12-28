@@ -1,6 +1,7 @@
 package text_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -72,5 +73,41 @@ func BenchmarkUnescapeHTML(b *testing.B) {
 				text.UnescapeHTML(c.s)
 			}
 		})
+	}
+}
+
+// BenchmarkLastCharLengths is the cost by length, and of the text that LastChar has to
+// read far back: a run of indicators or one long cluster.
+func BenchmarkLastCharLengths(b *testing.B) {
+	for _, c := range []struct{ name, unit string }{
+		{"ascii", "a quick fox "},
+		{"accents", "crème brûlée "},
+		{"thai", "ภาษาไทย"},
+		{"cjk", "中文字符"},
+		{"hindi", "नमस्ते "},
+		{"hangul", "한국어 "},
+		{"emoji", "😀👩‍👩‍👧"},
+		{"flags", "🇹🇭🇻🇳"},
+		{"marks", "a\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301"},
+		{"onecluster", "\u0301"},
+		{"joined", "👩\u200d"},
+		{"invalid", "\xff\x80"},
+		{"family", "👨\u200d👩\u200d👧\u200d👦"},
+	} {
+		for _, size := range []int{1, 10, 25, 100, 100_000} {
+			// Whole units while they fit, then whole code points of the next one.
+			s := strings.Repeat(c.unit, size/len(c.unit))
+			for _, r := range c.unit {
+				if len(s) >= size {
+					break
+				}
+				s += string(r)
+			}
+			b.Run(fmt.Sprintf("%s/%d", c.name, size), func(b *testing.B) {
+				for b.Loop() {
+					text.LastChar(s)
+				}
+			})
+		}
 	}
 }

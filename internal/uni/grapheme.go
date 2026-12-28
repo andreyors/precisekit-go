@@ -61,6 +61,74 @@ func SkipGraphemes(s string, n int) (end, count int) {
 	return end, count
 }
 
+// LastGraphemeLen reads a string of up to shortText bytes from its start: that is no
+// slower than looking for a boundary from its end, and often faster. It also gives up the
+// search after maxBack bytes, so that one huge cluster is not read twice.
+const (
+	shortText = 32
+	maxBack   = 64
+)
+
+// LastGraphemeLen returns the length in bytes of the last cluster of s, or 0 for an empty
+// string. In a long string it mostly reads only the end.
+func LastGraphemeLen(s string) int {
+	i := 0
+	if len(s) > shortText {
+		i = anchor(s)
+	}
+	n := 0
+	for ; i < len(s); i += n {
+		n = GraphemeLen(s[i:])
+	}
+	return n
+}
+
+// anchor returns a boundary of s, which is not empty, at or before the start of its last
+// cluster. It walks back to two code points that the rules separate whatever precedes
+// them, and returns 0 when it finds none near the end.
+func anchor(s string) int {
+	r, size := utf8.DecodeLastRuneInString(s)
+	i, next := len(s)-size, property(graphemeTable, r)
+	for i > 0 && len(s)-i <= maxBack {
+		r, size := utf8.DecodeLastRuneInString(s[:i])
+		prev := property(graphemeTable, r)
+		switch {
+		case prev&0x0f == gbRegional && next&0x0f == gbRegional:
+			// GB12, GB13 pair a run of indicators from its start: count those before i.
+			count := 1
+			for endsInRegional(s[:i-4*count]) {
+				count++
+			}
+			if count%2 == 0 {
+				return i
+			}
+			i -= 4
+			if count > 1 {
+				return i
+			}
+			next = prev
+			continue
+		// GB9c and GB11 look further back than prev.
+		case next>>4&3 == incbConsonant && (prev>>4&3 == incbExtend || prev>>4&3 == incbLinker):
+		case next&pictographic != 0 && prev&0x0f == gbZWJ:
+		default:
+			var state cluster
+			state.add(prev)
+			if state.breaksBefore(next) {
+				return i
+			}
+		}
+		i, next = i-size, prev
+	}
+	return 0
+}
+
+// endsInRegional reports whether s ends in a regional indicator, U+1F1E6 to U+1F1FF.
+func endsInRegional(s string) bool {
+	n := len(s)
+	return n >= 4 && s[n-4:n-1] == "\xf0\x9f\x87" && s[n-1] >= 0xa6 && s[n-1] <= 0xbf
+}
+
 // shortLen returns the length of the first cluster of s, which is not empty, when its bytes
 // alone decide it: printable ASCII or U+0080 to U+02FF, followed by no byte of 0xcc or
 // more. No code point below U+0300 extends a cluster or is Prepend, and 0xcc is the first
