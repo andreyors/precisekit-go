@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Much faster, with the same results: long internationalised host names, which a hostile URL can
+  hold, in `validate.IsURL`, `security.IsSafeRedirectURL`, `security.SafeRedirectTarget` and URL
+  redaction in logs.
 
 ## v0.2.0 (2026-12-26)
 
