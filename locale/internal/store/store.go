@@ -106,6 +106,9 @@ func Get(ctx context.Context, tag string) (*data.Locale, error) {
 	if !ok {
 		return nil, fmt.Errorf("locale: unsupported locale %.40q: %w", tag, errs.ErrInvalidArgValue)
 	}
+	if l, ok := s.tags.Load(e.tag); ok {
+		return l.(*data.Locale), nil
+	}
 	mu.Lock()
 	for {
 		if l, ok := s.tags.Load(e.tag); ok {
