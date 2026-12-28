@@ -80,6 +80,12 @@ func BenchmarkFlattenDeep(b *testing.B) { bench(b, func() { _, _ = collection.Fl
 func BenchmarkRange(b *testing.B) {
 	b.Run("int", func(b *testing.B) { bench(b, func() { _, _ = collection.Range(0, 1000) }) })
 	b.Run("decimal", func(b *testing.B) { bench(b, func() { _, _ = collection.Range(0, 100, 0.1) }) })
+	// A step of 1/3 has no short decimal, so the items do not fit the scaled integers.
+	for _, items := range []int{3, 300, 30_000} {
+		b.Run("third/"+strconv.Itoa(items), func(b *testing.B) {
+			bench(b, func() { _, _ = collection.Range(0, float64(items)/3, 1.0/3) })
+		})
+	}
 }
 func BenchmarkUniqueBy(b *testing.B) {
 	bench(b, func() { collection.UniqueBy(ints, func(v int) int { return v % 16 }) })
