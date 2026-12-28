@@ -206,6 +206,9 @@ func (c *cloner) reflect(v reflect.Value) reflect.Value {
 		if v.Kind() == reflect.Slice {
 			out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
 			c.reflected[id] = out
+			if v.Len() == 0 {
+				return out
+			}
 			// Only elements of these kinds can be changed by c.reflect.
 			switch v.Type().Elem().Kind() {
 			case reflect.Interface, reflect.Pointer, reflect.Map, reflect.Slice:
