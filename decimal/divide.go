@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/bits"
 	"strconv"
 	"strings"
 
@@ -87,18 +88,63 @@ func (d Decimal) Sqrt(precision int) (Decimal, error) {
 	if rootDigits := (digitCount(c) + 1) / 2; rootDigits <= precision {
 		shift := precision - rootDigits
 		scaled := new(big.Int).Mul(c, pow10(2*shift))
-		r := new(big.Int).Sqrt(scaled)
+		r := isqrt(scaled)
 		if scaled.Sub(scaled, new(big.Int).Mul(r, r)).Cmp(r) > 0 {
 			r.Add(r, pow10(0))
 		}
 		root, err = settle(false, r, half-shift)
-	} else if root, err = settle(false, new(big.Int).Sqrt(c), half); err == nil {
-		root, err = root.significant(precision)
+	} else {
+		// The root of c / 100^k is the root of c without its last k digits, and one digit
+		// past the precision settles a half-up, so the rest of c is not worked on.
+		if k := rootDigits - precision - 1; k > 0 {
+			c, half = new(big.Int).Quo(c, pow10(2*k)), half+k
+		}
+		if root, err = settle(false, isqrt(c), half); err == nil {
+			root, err = root.significant(precision)
+		}
 	}
 	if err != nil {
 		return Decimal{}, err
 	}
 	return root.withoutZeros(), nil
+}
+
+// isqrt returns floor(sqrt(n)) for n >= 0. It starts from the root of the leading 64 bits
+// and doubles the bits of the root with each Newton step, which reads only as many leading
+// bits of n as it needs, so that only the last step is as wide as n. big.Int.Sqrt runs every
+// step at full width.
+func isqrt(n *big.Int) *big.Int {
+	if n.IsUint64() {
+		return newUint(sqrtUint(n.Uint64()))
+	}
+	// The root has c+1 bits. After a step a is within one of the root of n >> 2(c-d), which
+	// holds its leading d+1 bits; the first d is the largest one below 32.
+	c := uint(n.BitLen()-1) / 2
+	s := bits.Len(c / 32)
+	d := c >> s
+	t := new(big.Int).Rsh(n, 2*(c-d))
+	a := newUint(sqrtUint(t.Uint64()))
+	q, rem := new(big.Int), new(big.Int)
+	for s > 0 {
+		s--
+		e := d
+		d = c >> s
+		q.QuoRem(t.Rsh(n, 2*c-e-d+1), a, rem)
+		a.Lsh(a, d-e-1).Add(a, q)
+	}
+	if t.Mul(a, a).Cmp(n) > 0 {
+		a.Sub(a, pow10(0))
+	}
+	return a
+}
+
+// sqrtUint returns floor(sqrt(u)). The float64 root is never below it, and at most one above.
+func sqrtUint(u uint64) uint64 {
+	r := min(uint64(math.Sqrt(float64(u))), math.MaxUint32)
+	if r*r > u {
+		r--
+	}
+	return r
 }
 
 // withoutZeros moves trailing zeros of the coefficient into the exponent, so that they do
