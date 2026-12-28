@@ -40,6 +40,11 @@ func MapUnordered[T, R any](ctx context.Context, source iter.Seq2[T, error], con
 	return mapping(ctx, source, concurrency, false, fn)
 }
 
+// buffered is the most messages that wait for the consumer without blocking their sender, so
+// that a call does not have to meet the consumer to return. It bounds what is allocated for a
+// large concurrency; how far the source is read ahead is up to the gate alone.
+const buffered = 64
+
 // message is what the reader of the source and the calls of fn send to the consumer.
 type message[R any] struct {
 	index  int // of the result, or the number of items when done
@@ -124,7 +129,7 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 		}
 		inner, cancel := context.WithCancel(ctx)
 		taken := &gate{limit: concurrency, granted: make(chan struct{}, 1)}
-		messages := make(chan message[R])
+		messages := make(chan message[R], min(concurrency, buffered))
 		read := make(chan struct{})     // closed when source is no longer read
 		finished := make(chan struct{}) // closed when the calls of fn have returned too
 		go func() {
@@ -228,6 +233,9 @@ func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source i
 		if err != nil {
 			taken.fail(caller, err)
 			send(ctx, messages, message[R]{failed: true})
+			// The yield of the source returns once the consumer has seen the failure and
+			// cancelled ctx, not as soon as the message is buffered.
+			<-ctx.Done()
 			return
 		}
 		// Not calls.Go, which would cost a second allocation for every item.
