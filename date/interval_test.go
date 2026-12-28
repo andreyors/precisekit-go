@@ -229,3 +229,21 @@ func BenchmarkIntervalDays(b *testing.B) {
 		}
 	}
 }
+
+// Days this close to a transition are shifted one by one, after a look at the zone period.
+func BenchmarkIntervalDaysAtTransition(b *testing.B) {
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		b.Fatal(err)
+	}
+	from := time.Date(2024, 3, 9, 0, 0, 0, 0, loc)
+	for _, count := range []int{1, 3} {
+		i := Interval{from, from.AddDate(0, 0, count-1)}
+		b.Run(fmt.Sprintf("n=%d", count), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				daysSink, _ = i.Days(1)
+			}
+		})
+	}
+}
