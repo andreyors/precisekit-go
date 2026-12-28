@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `locale.FormatBytes` with `Base: 1024` allocates far less on numbers of more than a thousand
+  digits (300,000 digits: under 5% of the memory), with the same results.
 
 ## v0.2.0 (2026-12-26)
 
