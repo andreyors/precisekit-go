@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.1 (2026-12-28)
 
 - Small results no longer keep large storage alive: short names and values that `query.Parse`
   reads from a long query, names that `security.SanitizeFilename` shortens or trims, and the
@@ -28,8 +28,10 @@
   - A debouncer with a call pending from outside a `testing/synctest` bubble does not move to the
     bubble's fake clock.
 
-## v0.1.0 (2026-12-25)
+## v0.1.0 (2026-12-25, never tagged)
 
-First release: a Go port of [precisekit](https://github.com/PhanHoangQuocTu/precisekit) 1.3.3
+There is no `v0.1.0` tag; `v0.2.0` is the first tagged release.
+
+The first version: a Go port of [precisekit](https://github.com/PhanHoangQuocTu/precisekit) 1.3.3
 (commit `6867b6a`). [docs/api](docs/api/README.md) maps each upstream export to Go and lists
 the fixed upstream bugs, the differences and the size limits.

@@ -43,8 +43,9 @@ constants such as `object.MaxWork`. [CHANGELOG.md](CHANGELOG.md) records the cha
 ## Examples
 
 The snippets follow [example_test.go](example_test.go), which `go test` compiles and runs;
-they leave out some error handling to stay short. Most packages have further examples in
-their own `example_test.go`.
+they leave out some error handling to stay short. `date`, `decimal`, `limit`, `locale`,
+`money`, `retry`, `stream` and `timezone` have further examples in their own
+`example_test.go`.
 
 Exact decimals, where `float64` would print `0.30000000000000004`:
 
@@ -108,7 +109,13 @@ value, err := retry.Do(context.Background(), options, func(context.Context) (str
 Every locale that Node has data for is supported, in any letter case; any other tag is an
 error. `en-US`, `de-DE` and `th-TH` are built in. **The data of another locale is downloaded from
 this repository on first use** and cached; [docs/api/locale.md](docs/api/locale.md#loading-network-access-and-offline-use)
-says how to load it ahead, mirror it or stay offline. An empty `Locale` field in an options struct means `en-US`; functions that take the
+says how to load it ahead, mirror it or stay offline.
+
+A download has one origin and is not retried, so do not leave it to the first request: call
+`locale.Load` at start-up for the locales you use, or give `locale.SetSource` your own copy of
+the data.
+
+An empty `Locale` field in an options struct means `en-US`; functions that take the
 locale as an argument reject `""`.
 
 Time zones come from the operating system's database. A program for a host without one has to
