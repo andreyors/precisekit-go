@@ -17,6 +17,7 @@ Copyright © 2015-2024 Unicode, Inc.
 Covers:
 - locale/internal/data/dates.go, numbers.go and zones.go (names, symbols and number formats
   of ICU and CLDR, recorded from Intl)
+- locale/internal/store/builtin.go and builtin/*.json.gz (the same data for en-US, de-DE and th-TH)
 
 Country/currency data is derived from Unicode CLDR 48.2.0:
 https://raw.githubusercontent.com/unicode-org/cldr-json/48.2.0/cldr-json/cldr-core/supplemental/currencyData.json

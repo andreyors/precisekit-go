@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- The first use of a built-in locale (`en-US`, `de-DE`, `th-TH`) takes microseconds instead of about
+  2 ms, with the same results: its data is compiled into the binary instead of being decompressed and
+  decoded. A program that uses `locale` grows by about 0.5 MB.
 
 ## v0.2.0 (2026-12-26)
 

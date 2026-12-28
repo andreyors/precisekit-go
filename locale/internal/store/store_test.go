@@ -7,11 +7,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -20,6 +22,7 @@ import (
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
 
 func pack(body string) []byte {
@@ -165,12 +168,37 @@ func TestBuiltIn(t *testing.T) {
 		SetSource(nil)
 		count(t, requests, 0)
 	})
-	t.Run("Given the embedded files, When hashed, Then they are the ones the index names", func(t *testing.T) {
-		source := Verified(func(_ context.Context, name string) ([]byte, error) { return embedded.ReadFile("embedded/" + name) })
-		for _, name := range []string{"en-US.json.gz", "de-DE.json.gz", "th-TH.json.gz"} {
-			if _, err := source(t.Context(), name); err != nil {
-				t.Error(err)
+	t.Run("Given the files the values were made from, When hashed and decoded, Then they are what the index names and the values hold", func(t *testing.T) {
+		source := Verified(func(_ context.Context, name string) ([]byte, error) { return os.ReadFile("builtin/" + name) })
+		files, err := filepath.Glob("builtin/*.json.gz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		names := make([]string, len(files))
+		for i, file := range files {
+			names[i] = filepath.Base(file)
+			raw, err := source(t.Context(), names[i])
+			if err != nil {
+				t.Fatal(err)
 			}
+			r, err := gzip.NewReader(bytes.NewReader(raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := data.Decode(text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(builtin(names[i]), want) {
+				t.Errorf("builtin.go differs from %s: run node pack.mjs in locale/gen", file)
+			}
+		}
+		if want := []string{"de-DE.json.gz", "en-US.json.gz", "th-TH.json.gz"}; !slices.Equal(names, want) {
+			t.Errorf("built-in files %v, want %v", names, want)
 		}
 	})
 }

@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"compress/gzip"
 	"context"
-	"embed"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -17,9 +16,6 @@ import (
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/locale/internal/data"
 )
-
-//go:embed embedded
-var embedded embed.FS
 
 // entry is one locale of the index.
 type entry struct{ tag, file string }
@@ -162,16 +158,17 @@ func failed(tag string, cause error) error {
 	return fmt.Errorf("locale: data of %q: %w: %w", tag, ErrUnavailable, cause)
 }
 
-// read returns the decoded data of a file, built in or from the source.
+// read returns the data of a file, built in or decoded from the source.
 func read(ctx context.Context, source Source, name string) (*data.Locale, error) {
-	raw, err := embedded.ReadFile("embedded/" + name)
+	if l := builtin(name); l != nil {
+		return l, nil
+	}
+	if source == nil {
+		source = download
+	}
+	raw, err := source(ctx, name)
 	if err != nil {
-		if source == nil {
-			source = download
-		}
-		if raw, err = source(ctx, name); err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 	if len(raw) > maxFile {
 		return nil, fmt.Errorf("%s: larger than %d bytes", name, maxFile)

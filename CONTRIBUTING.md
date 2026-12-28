@@ -45,7 +45,9 @@ named and counted exclusion in the parity test, and a line in the package's page
 cd locale/gen && node pack.mjs
 ```
 
-It writes the built-in locales to `locale/internal/store/embedded`, every other one to
+It writes the built-in locales to `locale/internal/store/builtin` and, as Go values that need no
+decoding, to `locale/internal/store/builtin.go` (`go run ./static` rewrites that file alone; a test
+fails when the two differ). Every other locale goes to
 `localedata` (a module of its own, so that the data is not part of the module that users
 download) and the index of file names and SHA-256 sums to `locale/internal/store/index.go`.
 Locales with identical data share a file. `node pack.mjs <dir> <tag>...` writes single files
