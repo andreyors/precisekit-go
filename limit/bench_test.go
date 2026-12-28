@@ -2,6 +2,9 @@ package limit_test
 
 import (
 	"context"
+	"math/rand/v2"
+	"runtime"
+	"strconv"
 	"testing"
 	"time"
 
@@ -103,5 +106,122 @@ func BenchmarkStatus(b *testing.B) {
 				c.op()
 			}
 		})
+	}
+}
+
+// leaving is a context that is cancelled as soon as a queued caller looks at Done, so Do
+// joins the queue and leaves it again on the calling goroutine.
+type leaving struct {
+	context.Context
+	done chan struct{}
+	err  error
+}
+
+func (c *leaving) Err() error { return c.err }
+
+func (c *leaving) Done() <-chan struct{} {
+	c.err = context.Canceled
+	return c.done
+}
+
+// fullLimiters returns limiters that make every further caller wait.
+func fullLimiters(b *testing.B) []fullLimiter {
+	b.Helper()
+	concurrency, err := limit.NewConcurrency(1)
+	if err != nil {
+		b.Fatal(err)
+	}
+	release := make(chan struct{})
+	b.Cleanup(func() { close(release) })
+	go concurrency.Do(context.Background(), func() error { <-release; return nil })
+	for concurrency.Active() != 1 {
+		runtime.Gosched()
+	}
+	rate, err := limit.NewRate(limit.DefaultRateOptions(1, time.Hour))
+	if err != nil {
+		b.Fatal(err)
+	}
+	_ = rate.Do(context.Background(), nothing)
+	bucket, err := limit.NewBucket(limit.DefaultBucketOptions(1, 1, time.Hour))
+	if err != nil {
+		b.Fatal(err)
+	}
+	_ = bucket.Do(context.Background(), 1, nothing)
+	return []fullLimiter{
+		{"Concurrency", concurrency.Do, concurrency.Pending, concurrency.Clear},
+		{"Rate", rate.Do, rate.Pending, rate.Clear},
+		{"Bucket", func(ctx context.Context, fn func() error) error { return bucket.Do(ctx, 1, fn) }, bucket.Pending, bucket.Clear},
+	}
+}
+
+type fullLimiter struct {
+	name    string
+	do      func(context.Context, func() error) error
+	pending func() int
+	clear   func(error) int
+}
+
+// join starts a caller and returns once it is queued behind n others.
+func (l fullLimiter) join(ctx context.Context, n int, left chan<- struct{}) {
+	go func() {
+		_ = l.do(ctx, nothing)
+		left <- struct{}{}
+	}()
+	for l.pending() != n+1 {
+		runtime.Gosched()
+	}
+}
+
+// BenchmarkCancelLast has one caller join a queue of the given length and leave it again.
+func BenchmarkCancelLast(b *testing.B) {
+	for _, n := range []int{1, 10, 1000} {
+		for _, l := range fullLimiters(b) {
+			b.Run(l.name+"/queued="+strconv.Itoa(n), func(b *testing.B) {
+				left := make(chan struct{}, n)
+				for i := range n - 1 {
+					l.join(context.Background(), i, left)
+				}
+				ctx := &leaving{Context: context.Background(), done: make(chan struct{})}
+				close(ctx.done)
+				b.ReportAllocs()
+				for b.Loop() {
+					ctx.err = nil
+					_ = l.do(ctx, nothing)
+				}
+				l.clear(nil)
+				for range n - 1 {
+					<-left
+				}
+			})
+		}
+	}
+}
+
+// BenchmarkCancelAll cancels every queued caller, one at a time in random order, as
+// per-request deadlines do. Only the cancellations are timed.
+func BenchmarkCancelAll(b *testing.B) {
+	for _, n := range []int{1, 10, 1000, 100000} {
+		for _, l := range fullLimiters(b) {
+			b.Run(l.name+"/queued="+strconv.Itoa(n), func(b *testing.B) {
+				left := make(chan struct{})
+				cancels := make([]context.CancelFunc, n)
+				random := rand.New(rand.NewPCG(1, 2))
+				for b.Loop() {
+					b.StopTimer()
+					for i := range n {
+						ctx, cancel := context.WithCancel(context.Background())
+						cancels[i] = cancel
+						l.join(ctx, i, left)
+					}
+					order := random.Perm(n)
+					b.StartTimer()
+					for _, i := range order {
+						cancels[i]()
+						<-left
+					}
+				}
+				b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(n), "ns/waiter")
+			})
+		}
 	}
 }
