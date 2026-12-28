@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Faster, with the same results: `decimal.Decimal.Exponent`, and `Cmp` of values with different
+  exponents, on coefficients of 100 digits or more (a 100,000-digit one no longer builds a power
+  of ten to be counted), and `Pow` with a precision of 100 digits or more.
 
 ## v0.2.0 (2026-12-26)
 

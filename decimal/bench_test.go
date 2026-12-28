@@ -2,6 +2,7 @@ package decimal
 
 import (
 	"math/big"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -201,6 +202,54 @@ func BenchmarkEncoding(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				if err := o.op(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// Long coefficients: the leading digit is counted without building a power of ten.
+func BenchmarkLongExponent(b *testing.B) {
+	for _, n := range []int{50, 98, 101, 200, 1000, 10000, 100000} {
+		x := benchDecimal(b, strings.Repeat("123456789", n/9+1)[:n])
+		y := benchDecimal(b, "1"+strings.Repeat("7", n-1)+"e-2")
+		b.Run("exponent/"+strconv.Itoa(n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				x.Exponent()
+			}
+		})
+		b.Run("cmp/"+strconv.Itoa(n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				x.Cmp(y)
+			}
+		})
+	}
+}
+
+// Next to a power of ten the leading bits cannot settle the count.
+func BenchmarkNearPowerOfTenExponent(b *testing.B) {
+	for _, n := range []int{101, 1000, 10000} {
+		x := benchDecimal(b, "1"+strings.Repeat("0", n-1)+"1")
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				x.Exponent()
+			}
+		})
+	}
+}
+
+func BenchmarkLongPow(b *testing.B) {
+	base := benchDecimal(b, "1.0002")
+	for _, c := range []struct{ exponent, precision int }{{100, 40}, {1000, 40}, {100, 100}, {100, 1000}, {100, 10000}, {10000, 1000}} {
+		exponent := FromInt(int64(c.exponent))
+		b.Run(strconv.Itoa(c.exponent)+"-p"+strconv.Itoa(c.precision), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := base.Pow(exponent, c.precision); err != nil {
 					b.Fatal(err)
 				}
 			}

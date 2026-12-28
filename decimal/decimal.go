@@ -9,6 +9,7 @@ package decimal
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"math/big"
 	"math/bits"
 	"strconv"
@@ -71,6 +72,24 @@ func digitCount(n *big.Int) int {
 			count++
 		}
 		return count
+	}
+	// The logarithm of the leading 64 bits settles the count unless n is next to a power of
+	// ten, and spares building one. Below 330 bits pow10 is a table lookup.
+	if length := n.BitLen(); length >= 330 {
+		words := n.Bits()
+		last := len(words) - 1
+		var top uint64
+		for i := range 64 / bits.UintSize {
+			top |= uint64(words[last-i]) << (64 - (i+1)*bits.UintSize)
+		}
+		zeros := bits.LeadingZeros(uint(words[last]))
+		top = top<<zeros | uint64(words[last-64/bits.UintSize])>>(bits.UintSize-zeros)
+		lg := math.Log10(float64(top)) + float64(length-64)*(math.Ln2/math.Ln10)
+		// The error of lg grows with it and stays far below this margin.
+		margin := lg * 1e-14
+		if whole, frac := math.Modf(lg); frac > margin && frac < 1-margin {
+			return int(whole) + 1
+		}
 	}
 	// 2^(bits-1) <= n, so this never exceeds the true count and is at most one short.
 	count := int(float64(n.BitLen()-1)*0.30102999566398114) + 1
