@@ -331,16 +331,39 @@ func clipRows(rows [][]string) [][]string {
 	return rows
 }
 
+// The first shortField bytes of an unquoted field are read one by one, which is the fastest
+// for the usual field. Each search after them covers at most maxFieldChunk bytes.
+const (
+	shortField    = 128
+	maxFieldChunk = 4096
+)
+
 // fieldLen is the length of the unquoted field that starts s: up to the delimiter, a line
 // ending or a quote.
 func fieldLen(s string, delimiter rune) int {
 	if delimiter < utf8.RuneSelf {
 		// No byte of a longer character is below RuneSelf.
 		d := byte(delimiter)
-		for i := range len(s) {
-			if c := s[i]; c == d || c == '\n' || c == '\r' || c == '"' {
+		head := s[:min(len(s), shortField)]
+		for i := range len(head) {
+			if c := head[i]; c == d || c == '\n' || c == '\r' || c == '"' {
 				return i
 			}
+		}
+		// A longer field is searched in chunks that double, so that a byte which comes late
+		// or never is not looked for far past the end of the field.
+		for at, size := len(head), shortField; at < len(s); size = min(2*size, maxFieldChunk) {
+			chunk := s[at:min(len(s), at+size)]
+			n := len(chunk)
+			for _, c := range [...]byte{d, '\n', '\r', '"'} {
+				if i := strings.IndexByte(chunk[:n], c); i >= 0 {
+					n = i
+				}
+			}
+			if n < len(chunk) {
+				return at + n
+			}
+			at += n
 		}
 		return len(s)
 	}
