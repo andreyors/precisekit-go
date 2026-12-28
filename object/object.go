@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/jsdata"
@@ -285,13 +286,33 @@ func own(v any, key string) (any, bool) {
 			return v[i], true
 		}
 	case string:
-		units := utf16.Encode([]rune(v))
 		if key == "length" {
-			return len(units), true
+			n := 0
+			for _, r := range v {
+				n += utf16.RuneLen(r)
+			}
+			return n, true
 		}
-		if i, ok := jsdata.Index(key); ok && i < int64(len(units)) {
-			return string(utf16.Decode(units[i : i+1])), true
+		// A string has no more UTF-16 units than bytes.
+		if i, ok := jsdata.Index(key); ok && i < int64(len(v)) {
+			return unitAt(v, int(i))
 		}
+	}
+	return nil, false
+}
+
+// unitAt returns the UTF-16 unit i of s as a string, reading no further than it. Half of a
+// surrogate pair is no text and reads as U+FFFD.
+func unitAt(s string, i int) (any, bool) {
+	for _, r := range s {
+		n := utf16.RuneLen(r)
+		if i < n {
+			if n == 2 {
+				r = utf8.RuneError
+			}
+			return string(r), true // a copy: a slice of s would keep all of s
+		}
+		i -= n
 	}
 	return nil, false
 }
