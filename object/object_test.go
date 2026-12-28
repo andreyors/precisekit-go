@@ -1069,3 +1069,116 @@ func TestCloneNilEmptyAndTyped(t *testing.T) {
 		}
 	})
 }
+
+// A named slice type is compared element by element through reflection: the unnamed
+// types with direct loops must give the same answer and take the same work.
+func TestEqualPlainSlicesMatchReflection(t *testing.T) {
+	type (
+		byteList []byte
+		intList  []int
+		textList []string
+	)
+	long := strings.Repeat("a", 640)
+	other := long[:639] + "b"
+	// nested puts v below that many lists.
+	nested := func(levels int, v any) any {
+		for range levels {
+			v = []any{v}
+		}
+		return v
+	}
+	same := []byte("shared")
+	pairs := []struct {
+		name         string
+		plain, named [2]any
+	}{}
+	add := func(name string, a, b, namedA, namedB any) {
+		pairs = append(pairs, struct {
+			name         string
+			plain, named [2]any
+		}{name, [2]any{a, b}, [2]any{namedA, namedB}})
+	}
+	for _, c := range [][2][]byte{
+		{nil, nil}, {nil, {}}, {{}, {}}, {{1}, {1, 2}}, {{1, 2, 3}, {1, 2, 3}},
+		{{9, 2, 3}, {1, 2, 3}}, {{1, 2, 9}, {1, 2, 3}}, {same, same}, {same[:3], same},
+	} {
+		add(fmt.Sprintf("bytes %v %v", c[0], c[1]), c[0], c[1], byteList(c[0]), byteList(c[1]))
+	}
+	for _, c := range [][2][]int{
+		{nil, {}}, {{1}, {1, 2}}, {{1, -2, 3}, {1, -2, 3}}, {{9, 2, 3}, {1, 2, 3}}, {{1, 2, 9}, {1, 2, 3}},
+	} {
+		add(fmt.Sprintf("ints %v %v", c[0], c[1]), c[0], c[1], intList(c[0]), intList(c[1]))
+	}
+	for i, c := range [][2][]string{
+		{nil, {}}, {{"a"}, {"a", "b"}}, {{"a", "b"}, {"a", "b"}}, {{"x", "b"}, {"a", "b"}},
+		{{long, long}, {strings.Clone(long), strings.Clone(long)}}, {{long, "a"}, {other, "a"}}, {{"a", long}, {"a", other}},
+	} {
+		add(fmt.Sprintf("strings %d", i), c[0], c[1], textList(c[0]), textList(c[1]))
+	}
+	// A pair met twice is compared once.
+	twice := []string{"a", "b"}
+	add("met twice", []any{twice, twice}, []any{slices.Clone(twice), slices.Clone(twice)},
+		[]any{textList(twice), textList(twice)}, []any{textList{"a", "b"}, textList{"a", "b"}})
+	// The two lists here are never equal to each other: plain and named differ in type.
+	if Equal([]byte{1}, byteList{1}) || Equal([]int{1}, intList{1}) || Equal([]string{"a"}, textList{"a"}) {
+		t.Error("a named slice equals an unnamed one")
+	}
+
+	compare := func(t *testing.T, plain, named [2]any, budget int) {
+		t.Helper()
+		got, gotLeft := false, budget
+		got = equalWithin(plain[0], plain[1], &gotLeft)
+		want, wantLeft := false, budget
+		want = equalWithin(named[0], named[1], &wantLeft)
+		if got != want || gotLeft != wantLeft {
+			t.Fatalf("budget %d: %v with %d left, want %v with %d left", budget, got, gotLeft, want, wantLeft)
+		}
+	}
+	for _, c := range pairs {
+		t.Run(c.name, func(t *testing.T) {
+			for budget := -1; budget <= 400; budget++ {
+				compare(t, c.plain, c.named, budget)
+			}
+			compare(t, c.plain, c.named, math.MaxInt)
+		})
+	}
+	// The elements of a []string are one level deeper than the list; numbers are not.
+	a, b := []string{"a", "b"}, []string{"a", "c"}
+	for _, c := range [][2][2]any{
+		{{a, slices.Clone(a)}, {textList(a), textList(slices.Clone(a))}},
+		{{a, b}, {textList(a), textList(b)}},
+		{{[]string{}, []string{}}, {textList{}, textList{}}},
+		{{[]int{1}, []int{1}}, {intList{1}, intList{1}}},
+		{{[]byte{1}, []byte{1}}, {byteList{1}, byteList{1}}},
+	} {
+		for _, levels := range []int{MaxNesting - 2, MaxNesting - 1, MaxNesting} {
+			plain := [2]any{nested(levels, c[0][0]), nested(levels, c[0][1])}
+			named := [2]any{nested(levels, c[1][0]), nested(levels, c[1][1])}
+			compare(t, plain, named, math.MaxInt)
+		}
+	}
+}
+
+func BenchmarkEqualPlainSlices(b *testing.B) {
+	for _, n := range []int{1, 100, 10_000, 1_000_000} {
+		text := make([]string, n)
+		for i := range text {
+			text[i] = strconv.Itoa(i)
+		}
+		for _, c := range []struct {
+			name string
+			a, b any
+		}{
+			{"bytes", make([]byte, n), make([]byte, n)},
+			{"ints", make([]int, n), make([]int, n)},
+			{"strings", text, slices.Clone(text)},
+		} {
+			b.Run(fmt.Sprintf("%s/%d", c.name, n), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					Equal(c.a, c.b)
+				}
+			})
+		}
+	}
+}
