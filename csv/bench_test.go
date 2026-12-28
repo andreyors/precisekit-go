@@ -37,7 +37,7 @@ func BenchmarkParseFields(b *testing.B) {
 				b.ReportAllocs()
 				b.SetBytes(int64(len(input)))
 				for b.Loop() {
-					if _, err := csv.Parse(input, csv.ParseOptions{}); err != nil {
+					if _, err := csv.Parse(input, csv.ParseOptions{MaxRows: 1 << 20}); err != nil {
 						b.Fatal(err)
 					}
 				}
