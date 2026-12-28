@@ -27,5 +27,6 @@ func TestAllocsCollection(t *testing.T) {
 		alloctest.Case{Name: "FlattenDeep", Allocs: 9, Bytes: 9328, Run: func() { _, _ = collection.FlattenDeep(nested) }},
 		alloctest.Case{Name: "Range/int", Allocs: 1, Bytes: 8192, Run: func() { _, _ = collection.Range(0, 1000) }},
 		alloctest.Case{Name: "Range/decimal", Allocs: 1, Bytes: 8192, Run: func() { _, _ = collection.Range(0, 100, 0.1) }},
+		alloctest.Case{Name: "Range/third", Allocs: 43, Bytes: 3776, Run: func() { _, _ = collection.Range(0, 100, 1.0/3) }},
 	)
 }

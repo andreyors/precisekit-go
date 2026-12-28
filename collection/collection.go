@@ -558,6 +558,10 @@ func Range(start, end float64, step ...float64) ([]float64, error) {
 	if err := checkLength(length); err != nil {
 		return nil, err
 	}
+	if out, ok := wideRange(start, increment, int(count.Int64())); ok {
+		return out, nil
+	}
+	// A step or a start with more than 27 decimal places, or too large next to the other.
 	out := make([]float64, count.Int64())
 	sum := new(big.Rat).Set(base)
 	for i := range out {
