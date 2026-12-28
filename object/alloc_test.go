@@ -21,7 +21,7 @@ func TestAllocsObject(t *testing.T) {
 		alloctest.Case{Name: "Equal", Run: func() { object.Equal(a, a["item0"]); object.Equal(a, c) }},
 		alloctest.Case{Name: "EqualSame", Run: func() { object.Equal(a, same) }},
 		alloctest.Case{Name: "Clone", Allocs: 1232, Bytes: 195832, Run: func() { object.Clone(a) }},
-		alloctest.Case{Name: "DeepMerge", Allocs: 2004, Bytes: 345560, Run: func() { _, _ = object.DeepMerge(a, c) }},
+		alloctest.Case{Name: "DeepMerge", Allocs: 804, Bytes: 143960, Run: func() { _, _ = object.DeepMerge(a, c) }},
 		alloctest.Case{Name: "Diff", Allocs: 1022, Bytes: 139160, Run: func() { _, _ = object.Diff(a, c, object.DiffOptions{}) }},
 		alloctest.Case{Name: "Flatten", Allocs: 2223, Bytes: 215704, Run: func() { _, _ = object.Flatten(a, object.FlattenOptions{Arrays: true}) }},
 		alloctest.Case{Name: "Unflatten", Allocs: 830, Bytes: 192720, Run: func() { _, _ = object.Unflatten(flat, object.UnflattenOptions{}) }},

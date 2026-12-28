@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `object.DeepMerge` no longer copies a merged map again at every level: the time and memory for
+  deeply nested maps now grow with their size, not with size times depth.
 
 ## v0.2.0 (2026-12-26)
 
