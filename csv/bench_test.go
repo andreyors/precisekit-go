@@ -1,6 +1,7 @@
 package csv_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -23,6 +24,25 @@ func BenchmarkParse(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkParseFields reads 1 MiB of equal unquoted fields, two to a row or one.
+func BenchmarkParseFields(b *testing.B) {
+	for _, size := range []int{8, 63, 65, 100, 1000, 100_000} {
+		field := strings.Repeat("x", size)
+		for _, c := range []struct{ name, row string }{{"two", field + "," + field + "\n"}, {"one", field + "\n"}} {
+			input := strings.Repeat(c.row, (1<<20)/len(c.row))
+			b.Run(c.name+"/"+strconv.Itoa(size), func(b *testing.B) {
+				b.ReportAllocs()
+				b.SetBytes(int64(len(input)))
+				for b.Loop() {
+					if _, err := csv.Parse(input, csv.ParseOptions{}); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
 	}
 }
 
