@@ -1,11 +1,13 @@
 package money
 
 import (
+	"math"
 	"math/big"
 
 	"fmt"
 	"github.com/andreyors/precisekit-go/decimal"
 	"github.com/andreyors/precisekit-go/errs"
+	"github.com/andreyors/precisekit-go/internal/coef"
 )
 
 // ToMinorUnits returns amount as a whole number of the currency's minor units: 12.34 USD is
@@ -94,7 +96,56 @@ func Subtract(a, b decimal.Decimal, o Options) (decimal.Decimal, error) {
 // Sum adds amounts; an empty list gives zero. More than MaxAmounts amounts, or one of more
 // than MaxAmountDigits digits of minor units, is errs.ErrOutOfRange.
 func Sum(amounts []decimal.Decimal, o Options) (decimal.Decimal, error) {
+	if digits, err := o.scale(); err == nil && len(amounts) <= MaxAmounts {
+		if total, ok := sumInt64(digits, amounts); ok {
+			return fromUnits(big.NewInt(total), digits)
+		}
+	}
+	// Every error, and every amount or total that needs more than 64 bits or rounding.
 	return listed(amounts, o, add)
+}
+
+// coefficient64 reads an amount without allocating.
+var coefficient64 = coef.Int64.(func(decimal.Decimal) (int64, int, bool))
+
+// powers64 are the powers of ten an int64 holds.
+var powers64 = [...]int64{1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18}
+
+// sumInt64 is the sum of the minor units, if every amount is a whole number of them and it and
+// every running total fit an int64. Such an amount has at most 19 digits of minor units, so it
+// is within MaxAmountDigits.
+func sumInt64(digits int, amounts []decimal.Decimal) (total int64, ok bool) {
+	for _, amount := range amounts {
+		units, exp, ok := coefficient64(amount)
+		if !ok {
+			return 0, false
+		}
+		if units == 0 {
+			continue
+		}
+		switch shift := exp + digits; {
+		case shift >= len(powers64) || shift <= -len(powers64):
+			return 0, false
+		case shift > 0:
+			p := powers64[shift]
+			if units > math.MaxInt64/p || units < math.MinInt64/p {
+				return 0, false
+			}
+			units *= p
+		case shift < 0:
+			p := powers64[-shift]
+			if units%p != 0 {
+				return 0, false
+			}
+			units /= p
+		}
+		sum := total + units
+		if (sum^total)&(sum^units) < 0 { // both terms have the sign the sum lacks
+			return 0, false
+		}
+		total = sum
+	}
+	return total, true
 }
 
 // Min returns the smallest of amounts. An empty list is errs.ErrOutOfRange, and so is one

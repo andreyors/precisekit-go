@@ -5,7 +5,11 @@ package decimal
 import (
 	"math/big"
 	"math/bits"
+
+	"github.com/andreyors/precisekit-go/internal/coef"
 )
+
+func init() { coef.Int64 = Decimal.int64Coefficient }
 
 // words are the words of 128 bits.
 const words = 128 / bits.UintSize
@@ -72,6 +76,20 @@ func pow10(n int) *big.Int {
 func (d Decimal) small() (uint64, bool) {
 	c := d.magnitude()
 	return c.Uint64(), c.IsUint64()
+}
+
+// int64Coefficient returns the signed coefficient and the exponent, if the magnitude of the
+// former fits 63 bits.
+func (d Decimal) int64Coefficient() (int64, int, bool) {
+	c := d.magnitude()
+	if c.BitLen() > 63 {
+		return 0, 0, false
+	}
+	n := c.Int64()
+	if d.neg {
+		n = -n
+	}
+	return n, d.exp, true
 }
 
 // scaleUint returns u * 10^n, for n >= 0, if it fits a uint64.
