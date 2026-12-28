@@ -46,11 +46,7 @@ func LastChar(text string) string {
 	if n := len(text); n > 0 && text[n-1] >= ' ' && text[n-1] < 0x7f && (n == 1 || text[n-2] < utf8.RuneSelf) {
 		return text[n-1:]
 	}
-	size := 0
-	for rest := text; rest != ""; rest = rest[size:] {
-		size = uni.GraphemeLen(rest)
-	}
-	return text[len(text)-size:]
+	return text[len(text)-uni.LastGraphemeLen(text):]
 }
 
 // Truncate shortens text to at most maxLength characters, the ellipsis included. With

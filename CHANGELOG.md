@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `text.LastChar` reads only the end of long text: on 100 KB of Thai or Chinese it takes well
+  under a microsecond instead of milliseconds.
 
 ## v0.2.0 (2026-12-26)
 
