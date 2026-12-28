@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Faster, with the same results: `numeric.IsPrime` and `IsPrimeFloat` below 2^64 no longer
+  allocate, and a large prime takes a small fraction of the time.
 
 ## v0.2.0 (2026-12-26)
 

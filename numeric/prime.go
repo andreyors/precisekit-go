@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/bits"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -34,8 +35,8 @@ func IsPrime(n *big.Int) (bool, error) {
 		return false, nil
 	case n.BitLen() > MaxPrimeBits:
 		return false, fmt.Errorf("%w: a primality test takes at most %d bits", errs.ErrOutOfRange, MaxPrimeBits)
-	case n.IsInt64() && n.Int64() < trialDivisionLimit:
-		return trialDivision(n.Int64()), nil
+	case n.IsUint64():
+		return primeWord(n.Uint64()), nil
 	}
 	return millerRabin(n), nil
 }
@@ -47,9 +48,15 @@ func IsPrimeFloat(n float64) bool {
 	if n != math.Trunc(n) || n <= 1 || n > maxSafeInteger {
 		return false
 	}
-	// At most 53 bits, so IsPrime cannot fail.
-	prime, _ := IsPrime(big.NewInt(int64(n)))
-	return prime
+	return primeWord(uint64(n))
+}
+
+// primeWord is IsPrime for a number below 2^64. It does not allocate.
+func primeWord(n uint64) bool {
+	if n < trialDivisionLimit {
+		return trialDivision(int64(n))
+	}
+	return millerRabinWord(n)
 }
 
 func trialDivision(n int64) bool {
@@ -67,7 +74,72 @@ func trialDivision(n int64) bool {
 	return true
 }
 
-// millerRabin tests n >= trialDivisionLimit. It is not big.Int.ProbablyPrime, whose bases
+// wordBases are Sinclair's seven Miller-Rabin bases, which decide every number below 2^64.
+var wordBases = [...]uint64{2, 325, 9375, 28178, 450775, 9780504, 1795265022}
+
+// millerRabinWord tests n >= trialDivisionLimit. Its answers are proofs, so they are those
+// of millerRabin. It multiplies in Montgomery form, where x stands for x*2^64 mod n.
+func millerRabinWord(n uint64) bool {
+	for _, p := range witnesses {
+		if n%p == 0 {
+			return false
+		}
+	}
+	// n is odd, so it has an inverse mod 2^64. n itself is right to 3 bits, and each
+	// Newton step doubles them.
+	inverse := n
+	for range 5 {
+		inverse *= 2 - n*inverse
+	}
+	negInverse := -inverse
+	one := -n % n // 2^64 mod n
+	minusOne := n - one
+	square := bits.Rem64(one, 0, n) // 2^128 mod n
+	s := bits.TrailingZeros64(n - 1)
+	d := (n - 1) >> s
+	for _, a := range wordBases {
+		a %= n
+		if a == 0 {
+			continue
+		}
+		base := montgomeryMul(a, square, n, negInverse)
+		x := base
+		for i := bits.Len64(d) - 2; i >= 0; i-- {
+			x = montgomeryMul(x, x, n, negInverse)
+			if d>>i&1 != 0 {
+				x = montgomeryMul(x, base, n, negInverse)
+			}
+		}
+		if x == one || x == minusOne {
+			continue
+		}
+		for range s - 1 {
+			if x = montgomeryMul(x, x, n, negInverse); x == minusOne {
+				break
+			}
+		}
+		if x != minusOne {
+			return false
+		}
+	}
+	return true
+}
+
+// montgomeryMul returns a*b/2^64 mod n, for a and b below the odd n and negInverse = -1/n
+// mod 2^64.
+func montgomeryMul(a, b, n, negInverse uint64) uint64 {
+	high, low := bits.Mul64(a, b)
+	mHigh, mLow := bits.Mul64(low*negInverse, n)
+	_, carry := bits.Add64(low, mLow, 0)
+	t, over := bits.Add64(high, mHigh, carry)
+	// The sum is below 2n, which can pass 2^64.
+	if over != 0 || t >= n {
+		t -= n
+	}
+	return t
+}
+
+// millerRabin tests n >= 2^64. It is not big.Int.ProbablyPrime, whose bases
 // differ, so that both libraries agree even on composites built to fool the test.
 func millerRabin(n *big.Int) bool {
 	base, rest := new(big.Int), new(big.Int)
