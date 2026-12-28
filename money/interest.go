@@ -371,9 +371,13 @@ func quotient(principal, annualRate decimal.Decimal, months, working int) (decim
 	if err != nil {
 		return decimal.Decimal{}, err
 	}
-	denominator, err := growth.Sub(decimal.FromInt(1))
-	if err != nil {
-		return decimal.Decimal{}, err
+	// Past every digit of principal * rate and of the result, the 1 of growth - 1 cannot
+	// reach the rounding, and subtracting it exactly would write out all of growth.
+	denominator := growth
+	if coef, _ := numerator.Coefficient(); growth.Exponent() <= coef.BitLen()/3+working+2 {
+		if denominator, err = growth.Sub(decimal.FromInt(1)); err != nil {
+			return decimal.Decimal{}, err
+		}
 	}
 	return numerator.Quo(denominator, working, decimal.HalfUp)
 }
