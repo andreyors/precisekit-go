@@ -4,19 +4,13 @@ import (
 	"slices"
 
 	"github.com/andreyors/precisekit-go/decimal"
+	"github.com/andreyors/precisekit-go/internal/decsum"
 )
 
+var sum = decsum.Sum.(func([]decimal.Decimal) (decimal.Decimal, error))
+
 // Sum returns the exact sum of values; none give zero.
-func Sum(values []decimal.Decimal) (decimal.Decimal, error) {
-	var total decimal.Decimal
-	for _, v := range values {
-		var err error
-		if total, err = total.Add(v); err != nil {
-			return decimal.Decimal{}, err
-		}
-	}
-	return total, nil
-}
+func Sum(values []decimal.Decimal) (decimal.Decimal, error) { return sum(values) }
 
 // Average returns the mean of values rounded half-up to precision significant digits; none
 // give zero.

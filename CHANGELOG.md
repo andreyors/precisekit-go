@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `numeric.Sum` and `Average` are faster when one value has 100 or more decimal places more
+  than the rest: with 2,000 places and 10,000 values, about 10 times.
 
 ## v0.2.0 (2026-12-26)
 
