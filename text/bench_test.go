@@ -1,8 +1,10 @@
 package text_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/andreyors/precisekit-go/text"
 )
@@ -36,6 +38,37 @@ func BenchmarkCapitalize(b *testing.B) {
 func BenchmarkSlugify(b *testing.B) { each(b, func(s string) { text.Slugify(s) }) }
 func BenchmarkRemoveDiacritics(b *testing.B) {
 	each(b, func(s string) { text.RemoveDiacritics(s) })
+}
+
+// BenchmarkRemoveDiacriticsSizes covers text with nothing to strip, text with accents, and
+// an accent that only follows long inert text.
+func BenchmarkRemoveDiacriticsSizes(b *testing.B) {
+	for _, c := range []struct{ name, unit, tail string }{
+		{"ascii", "The quick brown fox. ", ""},
+		{"cjk", "汉字是世界上最古老的文字之一。", ""},
+		{"thai", "กินข้าวกับปลา", ""},
+		{"thaiNoTone", "กระทรวงการคลัง", ""},
+		{"emoji", "👩‍👩‍👧 ok ", ""},
+		{"flags", "🇹🇭🇻🇳", ""},
+		{"accents", "Crème brûlée đi Zürich ", ""},
+		{"cjkThenAccent", "汉字是世界上最古老的文字之一。", "é"},
+	} {
+		for _, size := range []int{0, 1, 10, 100, 100_000} {
+			// Whole code points, about size bytes: at least one unless size is 0.
+			s := strings.Repeat(c.unit, size/len(c.unit)+1)
+			n := min(size, len(s))
+			for n < len(s) && !utf8.RuneStart(s[n]) {
+				n++
+			}
+			s = s[:n] + c.tail
+			b.Run(c.name+"/"+strconv.Itoa(size), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					text.RemoveDiacritics(s)
+				}
+			})
+		}
+	}
 }
 func BenchmarkNormalizeWhitespace(b *testing.B) {
 	each(b, func(s string) { text.NormalizeWhitespace(s) })
