@@ -2,7 +2,9 @@ package object_test
 
 import (
 	"strconv"
+	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/andreyors/precisekit-go/object"
 )
@@ -104,4 +106,23 @@ func BenchmarkPickBy(b *testing.B) {
 	sizes(b, func(a, _ map[string]any) {
 		object.PickBy(a, func(_ any, k string) bool { return k != "item0" })
 	})
+}
+func BenchmarkGetString(b *testing.B) {
+	for _, in := range []struct{ name, unit string }{{"ascii", "a"}, {"thai", "ก"}, {"astral", "😀"}} {
+		for _, size := range []int{16, 1 << 20} {
+			s := strings.Repeat(in.unit, size/len(in.unit))
+			units := len(utf16.Encode([]rune(s)))
+			for _, at := range []struct{ name, key string }{
+				{"first", "1"}, {"middle", strconv.Itoa(units / 2)}, {"last", strconv.Itoa(units - 1)}, {"length", "length"},
+			} {
+				path := []string{at.key}
+				b.Run(in.name+"/"+strconv.Itoa(size)+"/"+at.name, func(b *testing.B) {
+					b.ReportAllocs()
+					for b.Loop() {
+						object.Get(s, path, nil)
+					}
+				})
+			}
+		}
+	}
 }

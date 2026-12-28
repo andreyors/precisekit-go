@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/rand/v2"
 	"reflect"
 	"regexp"
 	"runtime"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf16"
 	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -1068,4 +1070,33 @@ func TestCloneNilEmptyAndTyped(t *testing.T) {
 			t.Errorf("Clone = %v", values)
 		}
 	})
+}
+
+// TestGetString holds Get on a string to JavaScript's view of it: the UTF-16 units of its
+// runes, where every byte that is no UTF-8 reads as U+FFFD.
+func TestGetString(t *testing.T) {
+	pieces := []string{"", "a", "0", ".", "é", "ก", "\u2028", "\ufffd", "\uffff", "\U00010000", "😀", "\U0010ffff",
+		"\x00", "\x80", "\xc3", "\xe0\xb8", "\xf0\x9f\x98", "\xed\xa0\x80", "\xed\xb0\x80", "\xc0\xaf", "\xff"}
+	r := rand.New(rand.NewPCG(1, 2))
+	for range 3000 {
+		var b strings.Builder
+		for range r.IntN(12) {
+			b.WriteString(pieces[r.IntN(len(pieces))])
+		}
+		s := b.String()
+		units := utf16.Encode([]rune(s))
+		check := func(key string, want any) {
+			if got := Get(s, []string{key}, nil); got != want {
+				t.Fatalf("Get(%q, %q) = %#v, want %#v", s, key, got, want)
+			}
+		}
+		check("length", len(units))
+		for i := range units {
+			check(strconv.Itoa(i), string(utf16.Decode(units[i:i+1])))
+		}
+		for _, key := range []string{strconv.Itoa(len(units)), strconv.Itoa(len(s)), "4294967296", "99999999999999999999",
+			"", "-1", "00", "01", "1.0", "x", "Length"} {
+			check(key, nil)
+		}
+	}
 }
