@@ -116,11 +116,41 @@ func isASCII(s string) bool {
 
 func isLatinMark(r rune) bool { return r >= 0x300 && unicode.Is(latinMarks, r) }
 
+// isInertRune reports whether r lies in a block of common letters and signs that
+// RemoveDiacritics keeps in any context: nothing in them decomposes, reorders, composes
+// with what precedes it, or is dropped or transliterated. inert_test.go proves it for the
+// Unicode tables in use.
+func isInertRune(r rune) bool {
+	switch {
+	case r >= 0x4e00 && r <= 0x9fff, r >= 0x3400 && r <= 0x4dbf, // CJK ideographs
+		r >= 0x3001 && r <= 0x3029, r >= 0xff01 && r <= 0xff5e, // CJK punctuation, full width forms
+		r >= 0x0e01 && r <= 0x0e37,                                 // Thai short of the marks that reorder
+		r >= 0x1f300 && r <= 0x1faff, r >= 0x1f1e6 && r <= 0x1f1ff, // emoji, flags
+		r == 0x200d, r == 0xfe0f: // what joins and styles emoji
+		return true
+	}
+	return false
+}
+
+// isInert reports whether s is ASCII and inert code points only. A byte that is not valid
+// UTF-8 reads as U+FFFD, which is not inert.
+func isInert(s string) bool {
+	for _, r := range s {
+		if r >= utf8.RuneSelf && !isInertRune(r) {
+			return false
+		}
+	}
+	return true
+}
+
 // RemoveDiacritics strips Latin-style accents and transliterates letters such as đ, ø, ł
 // and ß. Other scripts are left intact.
 func RemoveDiacritics(text string) string {
 	if isASCII(text) {
 		return text
+	}
+	if isInert(text) {
+		return strings.Clone(text)
 	}
 	bare := uni.StripNFC(text, isLatinMark)
 	var out strings.Builder

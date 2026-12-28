@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `text.RemoveDiacritics` and `Slugify` no longer decompose and rebuild text that holds nothing to
+  strip when its non-ASCII characters are common CJK ideographs, punctuation and full width forms,
+  emoji and flags, or Thai without tone marks: 100 KB of Chinese takes about a twentieth of the time.
 
 ## v0.2.0 (2026-12-26)
 
