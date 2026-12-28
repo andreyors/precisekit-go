@@ -221,7 +221,7 @@ are not machine-checked. `internal/numarg`, `internal/paritytest`, `internal/tra
 | `limit/bucket.go:137:58` | `>` → `>=` | refilling after zero time adds nothing |
 | `limit/bucket.go:137:60` | `0` → `1` | refilling after zero time adds nothing |
 | `limit/concurrency.go:38:23` | `0` → `1` | the cost of this waiter is never read |
-| `limit/queue.go:25:63` | `1` → `2` | capacity or size hint |
+| `limit/queue.go:27:63` | `1` → `2` | capacity or size hint |
 | `limit/rate.go:63:22` | `0` → `1` | the cost of this waiter is never read |
 | `locale/bytes.go:38:9` | `0` → `1` | value returned beside an error |
 | `locale/bytes.go:86:25` | `1` → `2` | the rounding block below moves up one unit when the loop stops early |

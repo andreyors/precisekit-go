@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- A waiting caller of `limit.Concurrency`, `Rate` or `Bucket` that is cancelled now leaves the queue
+  in the same time however long the queue is. Before, many cancellations in a long queue took time
+  that grew with the square of its length.
 
 ## v0.2.0 (2026-12-26)
 
