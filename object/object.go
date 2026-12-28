@@ -8,6 +8,7 @@
 package object
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"math"
@@ -19,6 +20,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf16"
+	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
 	"github.com/andreyors/precisekit-go/internal/jsdata"
@@ -672,6 +674,22 @@ func equalWithin(a, b any, work *int) bool {
 				return true
 			}
 		}
+		// The commonest typed slices are compared without reflection, for the same work.
+		// first gets a and b themselves: boxing the slices again would allocate.
+		switch x := a.(type) {
+		case []byte:
+			if y, ok := b.([]byte); ok {
+				return len(x) == len(y) && (!first(a, b) || equalBytes(x, y, work))
+			}
+		case []int:
+			if y, ok := b.([]int); ok {
+				return len(x) == len(y) && (!first(a, b) || equalInts(x, y, work))
+			}
+		case []string:
+			if y, ok := b.([]string); ok {
+				return len(x) == len(y) && (!first(a, b) || equalStrings(x, y, depth, work))
+			}
+		}
 		if a == nil || b == nil {
 			return a == nil && b == nil
 		}
@@ -731,6 +749,53 @@ func equalWithin(a, b any, work *int) bool {
 		return deepEqualWithin(x, y, depth, work)
 	}
 	return equal(a, b)
+}
+
+// equalBytes compares two byte slices of one length, for one unit of work a byte.
+func equalBytes(a, b []byte, work *int) bool {
+	if len(a) <= *work && bytes.Equal(a, b) {
+		*work -= len(a)
+		return true
+	}
+	// Byte by byte, to stop where the work or the equality ends.
+	for i := range a {
+		if *work--; *work < 0 || a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// equalInts compares two int slices of one length, for one unit of work an element.
+func equalInts(a, b []int, work *int) bool {
+	b = b[:len(a)]
+	for i := range a {
+		if *work--; *work < 0 || a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// equalStrings compares the elements of two string slices of one length, at the depth of
+// the slices, for the work that comparing each as a value of its own takes.
+func equalStrings(a, b []string, depth int, work *int) bool {
+	b = b[:len(a)]
+	for i := range a {
+		*work -= elementCost + int(unsafe.Sizeof(a[i])) + 1
+		if *work < 0 {
+			return false
+		}
+		if depth >= MaxNesting {
+			*work = -1
+			return false
+		}
+		*work -= min(len(a[i]), len(b[i])) / 64
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // entryCost is the units of one entry of a typed map: reflection copies the key and both
