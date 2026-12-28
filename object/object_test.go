@@ -1069,3 +1069,66 @@ func TestCloneNilEmptyAndTyped(t *testing.T) {
 		}
 	})
 }
+
+// elementwise is how Clone once copied a slice whose elements it returns unchanged.
+func elementwise(v reflect.Value) reflect.Value {
+	out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+	for i := range v.Len() {
+		out.Index(i).Set(v.Index(i))
+	}
+	return out
+}
+
+func TestCloneSliceOfPlainElements(t *testing.T) {
+	type bytesType []byte
+	type octet byte
+	type record struct{ m map[string]int }
+	held := map[string]int{"a": 1}
+	channel := make(chan int)
+	number := 1
+	for _, in := range []any{
+		[]byte{1, 2, 3}, make([]byte, 2, 9), []byte{}, make([]byte, 0, 9), bytesType{1, 2}, bytesType{}, []octet{3},
+		[]int{1, 2}, []float64{math.Copysign(0, -1), 1}, []string{"a", "b"}, []bool{true}, []complex128{1i},
+		[][2]map[string]int{{held, nil}}, []record{{held}}, []struct{}{{}, {}}, []chan int{channel, nil},
+		[]func(){nil}, []unsafe.Pointer{unsafe.Pointer(&number), nil},
+	} {
+		t.Run(fmt.Sprintf("given %#v, then the copy matches an element by element one", in), func(t *testing.T) {
+			source, got := reflect.ValueOf(in), reflect.ValueOf(Clone(in))
+			want := elementwise(source)
+			if got.Type() != want.Type() || got.Len() != want.Len() || got.Cap() != want.Cap() || got.IsNil() {
+				t.Fatalf("Clone = %#v (cap %d), want %#v (cap %d)", got, got.Cap(), want, want.Cap())
+			}
+			if !reflect.DeepEqual(got.Interface(), want.Interface()) {
+				t.Errorf("Clone = %#v, want %#v", got, want)
+			}
+			if source.Type().Elem().Size() > 0 && source.Len() > 0 && got.Pointer() == source.Pointer() {
+				t.Error("Clone shares the elements")
+			}
+		})
+	}
+	t.Run("given NaNs with payloads, then their bits are kept", func(t *testing.T) {
+		nan := math.Float64frombits(0x7ff8000000000123)
+		if got := Clone([]float64{nan}).([]float64); math.Float64bits(got[0]) != math.Float64bits(nan) {
+			t.Errorf("Clone = %#x", math.Float64bits(got[0]))
+		}
+	})
+	t.Run("given arrays and structs as elements, then what they hold stays shared", func(t *testing.T) {
+		arrays := Clone([][1]map[string]int{{held}}).([][1]map[string]int)
+		records := Clone([]record{{held}}).([]record)
+		if reflect.ValueOf(arrays[0][0]).Pointer() != reflect.ValueOf(held).Pointer() ||
+			reflect.ValueOf(records[0].m).Pointer() != reflect.ValueOf(held).Pointer() {
+			t.Errorf("Clone = %v, %v", arrays, records)
+		}
+	})
+	t.Run("given views of one slice, then same type and length share a copy", func(t *testing.T) {
+		list := []byte{1, 2}
+		got := Clone([]any{list, list, list[:1], bytesType(list)}).([]any)
+		first, second, short := got[0].([]byte), got[1].([]byte), got[2].([]byte)
+		named := got[3].(bytesType)
+		list[0] = 9
+		if &first[0] != &second[0] || &first[0] == &short[0] || &first[0] == &named[0] ||
+			first[0] != 1 || short[0] != 1 || named[0] != 1 {
+			t.Errorf("Clone = %v", got)
+		}
+	})
+}

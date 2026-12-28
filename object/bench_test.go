@@ -105,3 +105,18 @@ func BenchmarkPickBy(b *testing.B) {
 		object.PickBy(a, func(_ any, k string) bool { return k != "item0" })
 	})
 }
+func BenchmarkCloneTyped(b *testing.B) {
+	for _, n := range []int{0, 1, 8, 100, 1_000_000} {
+		for _, c := range []struct {
+			name  string
+			slice any
+		}{{"bytes", make([]byte, n)}, {"ints", make([]int, n)}, {"strings", make([]string, n)}} {
+			b.Run(c.name+"/"+strconv.Itoa(n), func(b *testing.B) {
+				b.ReportAllocs()
+				for b.Loop() {
+					object.Clone(c.slice)
+				}
+			})
+		}
+	}
+}
