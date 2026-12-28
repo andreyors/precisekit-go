@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `object.Get` on a string no longer converts the whole string at each step of the path: it reads
+  up to the unit it returns, and `length` allocates no copy.
 
 ## v0.2.0 (2026-12-26)
 
