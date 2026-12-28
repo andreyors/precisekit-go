@@ -46,6 +46,8 @@ func BenchmarkScalar(b *testing.B) {
 	x, y := mustParse("1234567.89"), mustParse("-0.0725")
 	m, n := big.NewInt(1234567890), big.NewInt(987654321)
 	prime := new(big.Int).SetUint64(18446744073709551557)
+	million, semiprime := big.NewInt(1000003), big.NewInt(1000003*1000033)
+	multiple := big.NewInt(1000003 * 3)
 	ten, thousand := big.NewInt(100), big.NewInt(1000)
 	low, high := new(big.Int), new(big.Int).Lsh(big.NewInt(1), 256)
 	random := func() float64 { return 0.5 }
@@ -60,6 +62,10 @@ func BenchmarkScalar(b *testing.B) {
 		{"isPrime/small", func() error { _, err := IsPrime(big.NewInt(999983)); return err }},
 		{"isPrime/uint64", func() error { _, err := IsPrime(prime); return err }},
 		{"isPrimeFloat", func() error { _ = IsPrimeFloat(999983); return nil }},
+		{"isPrimeFloat/2^53", func() error { _ = IsPrimeFloat(9007199254740881); return nil }},
+		{"isPrime/1000003", func() error { _, err := IsPrime(million); return err }},
+		{"isPrime/semiprime", func() error { _, err := IsPrime(semiprime); return err }},
+		{"isPrime/smallFactor", func() error { _, err := IsPrime(multiple); return err }},
 		{"factorial", func() error { _, err := Factorial(170); return err }},
 		{"factorialBig", func() error { _, err := FactorialBig(ten); return err }},
 		{"fibonacci", func() error { _, err := Fibonacci(1000); return err }},

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"math/rand/v2"
 	"testing"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -104,4 +105,70 @@ func TestWitnesses(t *testing.T) {
 		}
 		next++
 	}
+}
+
+// big.Int.ProbablyPrime is another algorithm (Baillie-PSW), exact below 2^64.
+func checkWord(t *testing.T, n uint64) {
+	t.Helper()
+	b := new(big.Int).SetUint64(n)
+	got, err := IsPrime(b)
+	if want := b.ProbablyPrime(20); err != nil || got != want {
+		t.Fatalf("IsPrime(%d) = %v, %v; want %v", n, got, err, want)
+	}
+}
+
+func TestIsPrimeBelowTwoToThe64(t *testing.T) {
+	t.Run("given every number up to two million, when tested, then it agrees with a sieve", func(t *testing.T) {
+		const limit = 2_000_000
+		composite := make([]bool, limit)
+		composite[0], composite[1] = true, true
+		for i := 2; i*i < limit; i++ {
+			for j := i * i; j < limit && !composite[i]; j += i {
+				composite[j] = true
+			}
+		}
+		n := new(big.Int)
+		for i, c := range composite {
+			if got, err := IsPrime(n.SetInt64(int64(i))); err != nil || got == c {
+				t.Fatalf("IsPrime(%d) = %v, %v", i, got, err)
+			}
+		}
+	})
+	t.Run("given pseudoprimes, Carmichael numbers and boundaries, when tested, then it agrees with math/big", func(t *testing.T) {
+		for _, n := range []uint64{
+			// Strong pseudoprimes to the first prime bases.
+			1373653, 25326001, 3215031751, 2152302898747, 3474749660383, 341550071728321, 3825123056546413051,
+			// Carmichael numbers.
+			825265, 321197185, 5394826801, 232250619601, 9746347772161, 1436697831295441,
+			// A prime that divides a base of the test, and so must skip it.
+			299210837,
+			// Squares and products of the largest 32-bit primes, and the ends of the signed range.
+			4294967291 * 4294967291, 4294967291 * 4294967279, 1<<63 - 25, 1<<63 - 1, 1 << 63, 1<<63 + 29,
+		} {
+			checkWord(t, n)
+		}
+		for n := uint64(math.MaxUint64); n > math.MaxUint64-20_000; n-- {
+			checkWord(t, n)
+		}
+		// Chernick's Carmichael numbers, whose factors are too large for the first divisions.
+		for k := uint64(12); k < 240_000; k++ {
+			a, b, c := 6*k+1, 12*k+1, 18*k+1
+			if trialDivision(int64(a)) && trialDivision(int64(b)) && trialDivision(int64(c)) {
+				checkWord(t, a*b*c)
+			}
+		}
+	})
+	t.Run("given random numbers of every size, when tested, then it agrees with math/big and the big path", func(t *testing.T) {
+		random := rand.New(rand.NewPCG(1, 2))
+		for i := range 100_000 {
+			n := random.Uint64() >> (i % 44)
+			checkWord(t, n|1)
+			// millerRabin is what answered these before, and still does above 2^64.
+			if n >= trialDivisionLimit && i%20 == 0 {
+				if got, want := primeWord(n|1), millerRabin(new(big.Int).SetUint64(n|1)); got != want {
+					t.Fatalf("primeWord(%d) = %v, millerRabin says %v", n|1, got, want)
+				}
+			}
+		}
+	})
 }
