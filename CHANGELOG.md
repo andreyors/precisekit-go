@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- A long `locale.FormatDate` pattern full of refused tokens builds one error instead of one per
+  token; the error returned is the same.
 
 ## v0.2.0 (2026-12-26)
 

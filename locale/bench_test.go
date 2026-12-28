@@ -2,6 +2,7 @@ package locale
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -216,6 +217,24 @@ func BenchmarkRetained(b *testing.B) {
 			b.ReportMetric(float64(time.Since(start).Microseconds())/5, "gc-µs")
 			b.ReportMetric(float64(bytes), "retained-B")
 			b.ReportMetric(float64(objects), "retained-objects")
+		})
+	}
+}
+
+// BenchmarkFormatDateRefused is a long pattern of tokens that are not allowed; only the first
+// refusal is reported.
+func BenchmarkFormatDateRefused(b *testing.B) {
+	at := time.Date(2026, 12, 28, 11, 22, 33, 0, time.UTC)
+	for _, c := range []struct {
+		name   string
+		length int
+	}{{"short", 10}, {"long", 100_000}} {
+		pattern := strings.Repeat("D-", c.length/2)
+		b.Run(c.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_, _ = FormatDate(at, pattern, DateOptions{})
+			}
 		})
 	}
 }

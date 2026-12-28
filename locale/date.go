@@ -337,9 +337,13 @@ func FormatDate(t time.Time, pattern string, options DateOptions) (string, error
 		case strings.IndexByte("GyYuRQqMLwIdDEeciabBhHKkmsSXxOztT", piece[0]) < 0:
 			return "", badOption("format token", piece[:1])
 		case !options.UseAdditionalWeekYearTokens && (piece == "YY" || piece == "YYYY"):
-			refused = cmp.Or(refused, badOption("format token (use y for years, or allow week years)", piece))
+			if refused == nil {
+				refused = badOption("format token (use y for years, or allow week years)", piece)
+			}
 		case !options.UseAdditionalDayOfYearTokens && (piece == "D" || piece == "DD"):
-			refused = cmp.Or(refused, badOption("format token (use d for days, or allow days of the year)", piece))
+			if refused == nil {
+				refused = badOption("format token (use d for days, or allow days of the year)", piece)
+			}
 		default:
 			r.render(&b, piece)
 		}
