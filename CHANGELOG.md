@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `csv.Parse` reads long unquoted fields faster: a file of 100,000-byte fields takes about a ninth
+  of the time.
 
 ## v0.2.0 (2026-12-26)
 
