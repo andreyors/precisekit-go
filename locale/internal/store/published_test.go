@@ -18,7 +18,7 @@ func TestPublishedData(t *testing.T) {
 	t.Cleanup(func() { SetSource(nil) })
 	downloads := map[string]bool{}
 	for _, e := range index {
-		if _, err := embedded.ReadFile("embedded/" + e.file); err != nil {
+		if builtin(e.file) == nil {
 			downloads[e.file] = true
 		}
 	}
