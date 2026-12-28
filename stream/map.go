@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"iter"
 	"sync"
+	"unsafe"
 
 	"github.com/andreyors/precisekit-go/errs"
 )
@@ -39,6 +40,15 @@ func Map[T, R any](ctx context.Context, source iter.Seq2[T, error], concurrency 
 func MapUnordered[T, R any](ctx context.Context, source iter.Seq2[T, error], concurrency int, fn func(ctx context.Context, item T, index int) (R, error)) (iter.Seq2[R, error], error) {
 	return mapping(ctx, source, concurrency, false, fn)
 }
+
+// Up to maxBuffered messages, of bufferedBytes in all, wait for the consumer without
+// blocking their sender, so that a call does not have to meet the consumer to return. The
+// buffer is allocated for every run, hence both bounds; larger messages are not buffered. How
+// far the source is read ahead is up to the gate alone.
+const (
+	maxBuffered   = 64
+	bufferedBytes = 4096
+)
 
 // message is what the reader of the source and the calls of fn send to the consumer.
 type message[R any] struct {
@@ -124,7 +134,7 @@ func mapping[T, R any](ctx context.Context, source iter.Seq2[T, error], concurre
 		}
 		inner, cancel := context.WithCancel(ctx)
 		taken := &gate{limit: concurrency, granted: make(chan struct{}, 1)}
-		messages := make(chan message[R])
+		messages := make(chan message[R], min(concurrency, maxBuffered, bufferedBytes/int(unsafe.Sizeof(message[R]{}))))
 		read := make(chan struct{})     // closed when source is no longer read
 		finished := make(chan struct{}) // closed when the calls of fn have returned too
 		go func() {
@@ -228,6 +238,9 @@ func feed[T, R any](caller, ctx context.Context, calls *sync.WaitGroup, source i
 		if err != nil {
 			taken.fail(caller, err)
 			send(ctx, messages, message[R]{failed: true})
+			// The yield of the source returns once the consumer has seen the failure and
+			// cancelled ctx, not as soon as the message is buffered.
+			<-ctx.Done()
 			return
 		}
 		// Not calls.Go, which would cost a second allocation for every item.
