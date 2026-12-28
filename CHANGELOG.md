@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Faster `Decimal.Sqrt`, with the same results: high precisions (several times at 1000 digits) and
+  long operands (tens of times at 10,000 digits).
 
 ## v0.2.0 (2026-12-26)
 

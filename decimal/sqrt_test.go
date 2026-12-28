@@ -33,6 +33,46 @@ func referenceSqrt(t *testing.T, d Decimal, precision int) (Decimal, error) {
 	return root.withoutZeros(), err
 }
 
+// TestIsqrt compares isqrt with big.Int.Sqrt around squares and powers of two of every
+// length up to a few words past the sizes where its steps change, and on random integers.
+func TestIsqrt(t *testing.T) {
+	check := func(n *big.Int) {
+		t.Helper()
+		if n.Sign() < 0 {
+			return
+		}
+		if got, want := isqrt(n), new(big.Int).Sqrt(n); got.Cmp(want) != 0 {
+			t.Fatalf("isqrt(%v) = %v, want %v", n, got, want)
+		}
+	}
+	around := func(n *big.Int) {
+		t.Helper()
+		for delta := int64(-2); delta <= 2; delta++ {
+			check(new(big.Int).Add(n, big.NewInt(delta)))
+		}
+	}
+	r := rand.New(rand.NewPCG(3, 4))
+	for length := range uint(700) {
+		power := new(big.Int).Lsh(big.NewInt(1), length)
+		around(power)
+		around(new(big.Int).Mul(power, power))
+		for range 20 {
+			n := new(big.Int)
+			for range length/64 + 1 {
+				n.Lsh(n, 64).Or(n, new(big.Int).SetUint64(r.Uint64()))
+			}
+			n.Rsh(n, uint(n.BitLen())-min(uint(n.BitLen()), length))
+			check(n)
+			around(n.Mul(n, n))
+		}
+	}
+	for _, length := range []uint{4000, 33_221, 200_000} {
+		ones := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), length), big.NewInt(1))
+		around(ones)
+		around(new(big.Int).Mul(ones, ones))
+	}
+}
+
 func checkSqrt(t *testing.T, text string, precision int) {
 	t.Helper()
 	d, err := Parse(text)
