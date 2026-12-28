@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/andreyors/precisekit-go/errs"
@@ -67,6 +68,24 @@ type Breaker struct {
 	epoch      int      // changes when the circuit opens or closes; older results are ignored
 	changes    []Change // not yet passed to OnStateChange
 	delivering bool     // a caller is passing them on
+
+	// fast lets a healthy circuit pass successful calls without the lock. It is epoch<<1,
+	// with bit 0 set while the circuit is closed with no failure counted and no change to
+	// deliver: then admitting a call and recording its success would change nothing.
+	fast atomic.Uint64
+}
+
+// publish stores fast. Whatever opens or closes the circuit, counts a failure or queues a
+// change calls it before it releases mu, so nothing shows that fast does not show too. A
+// bit 0 left behind after that only costs the next call the lock.
+func (b *Breaker) publish() {
+	v := uint64(b.epoch) << 1
+	if b.snapshot.State == Closed && b.snapshot.FailureCount == 0 && len(b.changes) == 0 {
+		v |= 1
+	}
+	if b.fast.Load() != v {
+		b.fast.Store(v)
+	}
 }
 
 // The refusals are made once: an open circuit must be cheap to hit.
@@ -83,7 +102,9 @@ func New(options Options) (*Breaker, error) {
 	if options.ShouldRecordFailure == nil {
 		options.ShouldRecordFailure = func(err error) bool { return !errors.Is(err, context.Canceled) }
 	}
-	return &Breaker{options: options, snapshot: Snapshot{State: Closed}}, nil
+	b := &Breaker{options: options, snapshot: Snapshot{State: Closed}}
+	b.publish()
+	return b, nil
 }
 
 // Do runs fn unless the circuit is open, records how it went and returns its error. A
@@ -93,12 +114,19 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
-	probe, epoch, changed, err := b.admit()
-	if err != nil {
-		if changed {
-			b.notify()
+	var probe, changed bool
+	var epoch int
+	if v := b.fast.Load(); v&1 != 0 {
+		epoch = int(v >> 1) // as admit would return, without the lock
+	} else {
+		var err error
+		probe, epoch, changed, err = b.admit()
+		if err != nil {
+			if changed {
+				b.notify()
+			}
+			return err
 		}
-		return err
 	}
 	returned := false
 	defer func() {
@@ -109,7 +137,11 @@ func (b *Breaker) Do(ctx context.Context, fn func(context.Context) error) error 
 	if changed {
 		b.notify() // may panic, so only once the probe is sure to be freed
 	}
-	err = fn(ctx)
+	err := fn(ctx)
+	if err == nil && b.fast.Load()&1 != 0 { // finish would change nothing
+		returned = true
+		return nil
+	}
 	record := func() {}
 	switch {
 	case err == nil:
@@ -151,6 +183,7 @@ func (b *Breaker) finish(probe bool, epoch int, record func()) {
 		record()
 	}
 	changed := len(b.changes) > 0
+	b.publish()
 	b.mu.Unlock()
 	if changed {
 		b.notify()
@@ -258,6 +291,7 @@ func (b *Breaker) Snapshot() Snapshot {
 func (b *Breaker) Reset() {
 	b.mu.Lock()
 	b.close()
+	b.publish()
 	b.mu.Unlock()
 	b.notify()
 }
@@ -266,6 +300,7 @@ func (b *Breaker) Reset() {
 func (b *Breaker) Trip() {
 	b.mu.Lock()
 	b.open()
+	b.publish()
 	b.mu.Unlock()
 	b.notify()
 }

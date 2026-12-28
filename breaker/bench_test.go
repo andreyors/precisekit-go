@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/andreyors/precisekit-go/breaker"
 )
@@ -78,4 +79,29 @@ func BenchmarkStatus(b *testing.B) {
 			br.Reset()
 		}
 	})
+}
+
+// BenchmarkDoWork shows what Do costs next to a call that takes some time.
+func BenchmarkDoWork(b *testing.B) {
+	ctx := context.Background()
+	for _, work := range []time.Duration{time.Microsecond, 100 * time.Microsecond} {
+		fn := func(context.Context) error {
+			for start := time.Now(); time.Since(start) < work; {
+			}
+			return nil
+		}
+		br := newBreaker(b, 5)
+		b.Run(work.String(), func(b *testing.B) {
+			for b.Loop() {
+				_ = br.Do(ctx, fn)
+			}
+		})
+		b.Run(work.String()+"/parallel", func(b *testing.B) {
+			b.RunParallel(func(pb *testing.PB) {
+				for pb.Next() {
+					_ = br.Do(ctx, fn)
+				}
+			})
+		})
+	}
 }

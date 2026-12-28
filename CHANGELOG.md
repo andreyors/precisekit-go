@@ -9,6 +9,9 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- A successful `breaker.Do` on a closed circuit with no counted failure no longer takes a lock,
+  so goroutines sharing a breaker stop slowing each other down. The calls no longer order memory
+  between those goroutines either: share data through your own synchronisation.
 
 ## v0.2.0 (2026-12-26)
 
