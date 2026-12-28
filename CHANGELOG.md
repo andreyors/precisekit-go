@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Loaded locale data is found without a lock when the tag is not in its canonical letter case,
+  such as `en-us`.
 
 ## v0.2.0 (2026-12-26)
 
