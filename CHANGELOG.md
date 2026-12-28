@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `date.Interval.Days` looks up the time zone once per offset period, not once per day, so long
+  intervals are many times faster. Results are unchanged.
 - Small results no longer keep large storage alive: short names and values that `query.Parse`
   reads from a long query, names that `security.SanitizeFilename` shortens or trims, and the
   `csv.Parse` row after a very wide one.

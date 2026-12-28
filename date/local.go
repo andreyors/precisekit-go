@@ -2,6 +2,7 @@ package date
 
 import (
 	"fmt"
+	"math"
 	"math/bits"
 	"strings"
 	"time"
@@ -413,10 +414,44 @@ func (i Interval) Days(step int) ([]time.Time, error) {
 		return nil, fmt.Errorf("date: interval has %d steps, more than %d: %w", count, MaxDays, errs.ErrOutOfRange)
 	}
 	days := make([]time.Time, count)
+	loc, wall, nanos := start.Location(), wallOf(start).Unix(), int64(start.Nanosecond())
+	// While clocks stay at one offset, a day is 86400 seconds after the one before it and the
+	// zone needs no look. It holds from from up to to, in Unix seconds; at first nowhere.
+	var from, to, offset int64
 	for n := range days {
-		days[n] = shiftDays(start, n*step)
+		w := wall + int64(n)*int64(step)*secondsPerDay
+		// resolve reads the offset two days to each side of the wall-clock time.
+		first, last := w-2*secondsPerDay, w+2*secondsPerDay
+		if first < from || last >= to {
+			offset, from, to = steadyOffset(time.Unix(first-secondsPerDay, 0).In(loc))
+		}
+		if first >= from && last < to {
+			days[n] = time.Unix(w-offset, nanos).In(loc)
+		} else {
+			days[n] = shiftDays(start, n*step)
+		}
 	}
 	return days, nil
+}
+
+const secondsPerDay = 86_400
+
+// steadyOffset returns the offset of t in seconds, and Unix times after t between which its
+// location keeps that offset. They stay a day inside what time.Time.ZoneBounds reports: for a
+// zone rule before 1970, the offsets that Go reports can differ from those bounds by hours.
+func steadyOffset(t time.Time) (offset, from, to int64) {
+	_, seconds := t.Zone()
+	_, end := t.ZoneBounds()
+	to = math.MaxInt64
+	if !end.IsZero() {
+		to = end.Unix()
+		// An end that Go computes from a zone rule holds for the year of t at most. The ends
+		// that are further off come from the list of transitions.
+		if to-t.Unix() < 400*secondsPerDay {
+			to = min(to, time.Date(t.UTC().Year()+1, time.January, 1, 0, 0, 0, 0, time.UTC).Unix())
+		}
+	}
+	return int64(seconds), t.Unix() + secondsPerDay, to - secondsPerDay
 }
 
 // digits returns how many ASCII digits start s.
