@@ -1,6 +1,7 @@
 package locale_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -68,6 +69,7 @@ func TestAllocsLocale(t *testing.T) {
 		alloctest.Case{Name: "CurrencyDigits", Allocs: 0, Bytes: 0, Run: func() { _, _ = locale.CurrencyDigits("JPY") }},
 		alloctest.Case{Name: "NormalizeCurrency", Allocs: 1, Bytes: 8, Run: func() { _, _ = locale.NormalizeCurrency("eur") }},
 		alloctest.Case{Name: "IsSupportedCurrency", Allocs: 0, Bytes: 0, Run: func() { locale.IsSupportedCurrency("ZWG") }},
+		alloctest.Case{Name: "Load/warm", Allocs: 1, Bytes: 48, Run: func() { _ = locale.Load(context.Background(), "en-US", "de-DE", "th-TH") }},
 		alloctest.Case{Name: "IsValidDate", Allocs: 0, Bytes: 0, Run: func() { locale.IsValidDate(at) }},
 	)
 }
