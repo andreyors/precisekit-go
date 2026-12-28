@@ -35,9 +35,19 @@ func CountryCurrencies(region string) ([]string, error) {
 		return nil, fmt.Errorf("locale: region must be a two-letter code, received %.40q: %w", region, errs.ErrInvalidArgValue)
 	}
 	region = strings.ToUpper(region)
-	for entry := range strings.FieldsSeq(data.CountryCurrencies) {
-		if name, codes, _ := strings.Cut(entry, ":"); name == region {
-			return strings.Split(codes, "|"), nil
+	// The table is "region:code|code" entries in the order of their regions, so it is halved
+	// until the entry is met. lo and hi are always where entries start.
+	table := data.CountryCurrencies
+	for lo, hi := 0, len(table); lo < hi; {
+		at := strings.LastIndexByte(table[:lo+(hi-lo)/2], ' ') + 1
+		entry, _, _ := strings.Cut(table[at:], " ")
+		switch name := entry[:2]; {
+		case name < region:
+			lo = at + len(entry) + 1
+		case name > region:
+			hi = at
+		default:
+			return strings.Split(entry[3:], "|"), nil
 		}
 	}
 	return []string{}, nil
