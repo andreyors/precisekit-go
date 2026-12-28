@@ -114,6 +114,15 @@ func (d Decimal) withoutZeros() Decimal {
 		}
 		return d
 	}
+	// Writing out a long coefficient is slow, and only a multiple of 5 can end in a zero.
+	// 2^32 is 1 mod 5, so the words add up to the coefficient mod 5.
+	var five uint
+	for _, w := range d.coef.Bits() {
+		five = (five + uint(w%5)) % 5
+	}
+	if five != 0 {
+		return d
+	}
 	digits := d.coef.String()
 	short := strings.TrimRight(digits, "0")
 	if len(short) == len(digits) {
