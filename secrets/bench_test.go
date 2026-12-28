@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -49,6 +50,29 @@ func BenchmarkVerifyHMACSHA256(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkVerifyHMACSHA256Rejected measures wrong signatures by content and size in bytes.
+func BenchmarkVerifyHMACSHA256Rejected(b *testing.B) {
+	for _, c := range []struct{ name, unit string }{
+		{"ascii", "A"}, {"thai", "ก"}, {"emoji", "😀"}, {"flags", "🇹🇭"}, {"invalid", "\xff"},
+	} {
+		for _, n := range []int{0, 1, 10, 43, 64, 100, 100_000} {
+			// The signature is cut at n bytes, so it may end inside a character.
+			signature := strings.Repeat(c.unit, n/len(c.unit)+1)[:n]
+			for _, e := range encodings {
+				b.Run(fmt.Sprintf("%s/%d/%s", c.name, n, e.name), func(b *testing.B) {
+					o := secrets.HMACOptions{Encoding: e.e}
+					b.ReportAllocs()
+					for b.Loop() {
+						if ok, err := secrets.VerifyHMACSHA256(key, message, signature, o); ok || err != nil {
+							b.Fatal(ok, err)
+						}
+					}
+				})
+			}
+		}
 	}
 }
 

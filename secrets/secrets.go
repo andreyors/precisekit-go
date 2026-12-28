@@ -68,6 +68,12 @@ func VerifyHMACSHA256(secret, message []byte, signature string, o HMACOptions) (
 	if !ok {
 		return false, nil
 	}
+	// A wrong length can never match, so do not lower-case it first: lowerASCII never
+	// shortens, and where it lengthens (invalid UTF-8) it writes bytes no hex digest has.
+	// The length of a digest is public, and hmac.Equal returns early on it too.
+	if len(candidate) != len(expected) {
+		return false, nil
+	}
 	if o.Encoding == Hex {
 		candidate = lowerASCII(candidate)
 	}
