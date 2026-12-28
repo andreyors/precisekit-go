@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- Faster, with the same results: `collection.Range` with a step that has no short decimal, such as
+  `1.0/3` (30,000 items are more than 20 times as fast and no longer allocate per item).
 
 ## v0.2.0 (2026-12-26)
 
