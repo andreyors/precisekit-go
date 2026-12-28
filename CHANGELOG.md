@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `secrets.VerifyHMACSHA256` rejects a signature of the wrong length at once, so a very long one no
+  longer costs time or memory in proportion to its size.
 
 ## v0.2.0 (2026-12-26)
 
