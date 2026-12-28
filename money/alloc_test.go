@@ -31,6 +31,7 @@ func TestAllocsMoney(t *testing.T) {
 	}
 	few := []decimal.Decimal{decimal.FromInt(50), decimal.FromInt(30), decimal.FromInt(20)}
 	years, units := decimal.FromInt(5), big.NewInt(123456789)
+	cent, steep := parse("0.01"), parse("1e250")
 	monthly := 12
 	compound := money.CompoundOptions{Options: usd, CompoundsPerYear: &monthly}
 	format := money.FormatOptions{Options: usd}
@@ -39,8 +40,8 @@ func TestAllocsMoney(t *testing.T) {
 		t.Fatal(err)
 	}
 	alloctest.Check(t,
-		alloctest.Case{Name: "add", Allocs: 5, Bytes: 192, Run: func() { _, _ = money.Add(x, y, usd) }},
-		alloctest.Case{Name: "subtract", Allocs: 5, Bytes: 192, Run: func() { _, _ = money.Subtract(x, y, usd) }},
+		alloctest.Case{Name: "add", Allocs: 3, Bytes: 144, Run: func() { _, _ = money.Add(x, y, usd) }},
+		alloctest.Case{Name: "subtract", Allocs: 3, Bytes: 144, Run: func() { _, _ = money.Subtract(x, y, usd) }},
 		alloctest.Case{Name: "sum100", Allocs: 103, Bytes: 5776, Run: func() { _, _ = money.Sum(amounts, usd) }},
 		alloctest.Case{Name: "min100", Allocs: 103, Bytes: 5776, Run: func() { _, _ = money.Min(amounts, usd) }},
 		alloctest.Case{Name: "max100", Allocs: 103, Bytes: 5776, Run: func() { _, _ = money.Max(amounts, usd) }},
@@ -65,14 +66,15 @@ func TestAllocsMoney(t *testing.T) {
 		alloctest.Case{Name: "split10", Allocs: 8, Bytes: 496, Run: func() { _, _ = money.Split(x, 10, usd) }},
 		alloctest.Case{Name: "split1000", Allocs: 8, Bytes: 24832, Run: func() { _, _ = money.Split(x, 1000, usd) }},
 		alloctest.Case{Name: "compound", Allocs: 160, Bytes: 8576, Run: func() { _, _ = money.CompoundInterest(x, rate, years, compound) }},
-		alloctest.Case{Name: "amortize12", Allocs: 253, Bytes: 12872, Run: func() { _, _ = money.AmortizeLoan(x, rate, 12, usd) }},
-		alloctest.Case{Name: "amortize360", Allocs: 2441, Bytes: 139359, Run: func() { _, _ = money.AmortizeLoan(x, rate, 360, usd) }},
+		alloctest.Case{Name: "amortize12", Allocs: 221, Bytes: 11944, Run: func() { _, _ = money.AmortizeLoan(x, rate, 12, usd) }},
+		alloctest.Case{Name: "amortize360", Allocs: 1359, Bytes: 107564, Run: func() { _, _ = money.AmortizeLoan(x, rate, 360, usd) }},
+		alloctest.Case{Name: "amortize120/steep", Allocs: 988, Bytes: 82108, Run: func() { _, _ = money.AmortizeLoan(cent, steep, 120, usd) }},
 		alloctest.Case{Name: "format", Allocs: 7, Bytes: 168, Run: func() { _, _ = money.Format(x, format) }},
 		alloctest.Case{Name: "helper/new", Allocs: 1, Bytes: 112, Run: func() { _, _ = money.NewHelper(format) }},
 		alloctest.Case{Name: "helper/toMinorUnits", Allocs: 1, Bytes: 48, Run: func() { _, _ = h.ToMinorUnits(x) }},
 		alloctest.Case{Name: "helper/fromMinorUnits", Allocs: 1, Bytes: 48, Run: func() { _, _ = h.FromMinorUnits(units) }},
-		alloctest.Case{Name: "helper/add", Allocs: 5, Bytes: 192, Run: func() { _, _ = h.Add(x, y) }},
-		alloctest.Case{Name: "helper/subtract", Allocs: 5, Bytes: 192, Run: func() { _, _ = h.Subtract(x, y) }},
+		alloctest.Case{Name: "helper/add", Allocs: 3, Bytes: 144, Run: func() { _, _ = h.Add(x, y) }},
+		alloctest.Case{Name: "helper/subtract", Allocs: 3, Bytes: 144, Run: func() { _, _ = h.Subtract(x, y) }},
 		alloctest.Case{Name: "helper/sum", Allocs: 6, Bytes: 248, Run: func() { _, _ = h.Sum(few) }},
 		alloctest.Case{Name: "helper/min", Allocs: 6, Bytes: 248, Run: func() { _, _ = h.Min(few) }},
 		alloctest.Case{Name: "helper/max", Allocs: 6, Bytes: 248, Run: func() { _, _ = h.Max(few) }},

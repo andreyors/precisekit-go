@@ -32,6 +32,7 @@ func BenchmarkMoney(b *testing.B) {
 	few := []decimal.Decimal{decimal.FromInt(50), decimal.FromInt(30), decimal.FromInt(20)}
 	years := decimal.FromInt(5)
 	units := big.NewInt(123456789)
+	cent, steep := benchDecimal(b, "0.01"), benchDecimal(b, "1e250")
 	monthly := 12
 	ops := []struct {
 		name string
@@ -66,6 +67,7 @@ func BenchmarkMoney(b *testing.B) {
 			return err
 		}},
 		{"amortize360", func() error { _, err := AmortizeLoan(x, rate, 360, usd); return err }},
+		{"amortize120steep", func() error { _, err := AmortizeLoan(cent, steep, 120, usd); return err }},
 		{"format", func() error { _, err := Format(x, FormatOptions{Options: usd}); return err }},
 	}
 	for _, o := range ops {

@@ -36,18 +36,9 @@ func one(amount decimal.Decimal, o Options, op func(*big.Int) *big.Int) (decimal
 	return fromUnits(op(units), digits)
 }
 
-// fold combines the minor units of amounts from left to right, starting with the first. No
+// listed combines the minor units of amounts from left to right, for a list of any origin:
+// at most MaxAmounts amounts, each of at most MaxAmountDigits digits of minor units. No
 // amounts give zero.
-func fold(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (decimal.Decimal, error) {
-	digits, err := o.scale()
-	if err != nil {
-		return decimal.Decimal{}, err
-	}
-	return combine(digits, amounts, o, op)
-}
-
-// listed is fold for a list of any origin: at most MaxAmounts amounts, each of at most
-// MaxAmountDigits digits of minor units.
 func listed(amounts []decimal.Decimal, o Options, op func(total, next *big.Int) *big.Int) (decimal.Decimal, error) {
 	digits, err := o.scale()
 	if err != nil {
@@ -79,16 +70,34 @@ func combine(digits int, amounts []decimal.Decimal, o Options, op func(total, ne
 	return fromUnits(total, digits)
 }
 
+// pair combines the minor units of a and b. It builds no list, which Add and Subtract
+// would pay for on every call.
+func pair(a, b decimal.Decimal, o Options, op func(x, y *big.Int) *big.Int) (decimal.Decimal, error) {
+	digits, err := o.scale()
+	if err != nil {
+		return decimal.Decimal{}, err
+	}
+	x, err := o.unit(digits, a)
+	if err != nil {
+		return decimal.Decimal{}, err
+	}
+	y, err := o.unit(digits, b)
+	if err != nil {
+		return decimal.Decimal{}, err
+	}
+	return fromUnits(op(x, y), digits)
+}
+
 // Add returns a + b.
 func Add(a, b decimal.Decimal, o Options) (decimal.Decimal, error) {
-	return fold([]decimal.Decimal{a, b}, o, add)
+	return pair(a, b, o, add)
 }
 
 func add(total, next *big.Int) *big.Int { return total.Add(total, next) }
 
 // Subtract returns a - b.
 func Subtract(a, b decimal.Decimal, o Options) (decimal.Decimal, error) {
-	return fold([]decimal.Decimal{a, b}, o, func(total, next *big.Int) *big.Int { return total.Sub(total, next) })
+	return pair(a, b, o, func(x, y *big.Int) *big.Int { return x.Sub(x, y) })
 }
 
 // Sum adds amounts; an empty list gives zero. More than MaxAmounts amounts, or one of more
