@@ -31,6 +31,7 @@ func TestAllocsMoney(t *testing.T) {
 	}
 	few := []decimal.Decimal{decimal.FromInt(50), decimal.FromInt(30), decimal.FromInt(20)}
 	years, units := decimal.FromInt(5), big.NewInt(123456789)
+	cent, steep := parse("0.01"), parse("1e250")
 	monthly := 12
 	compound := money.CompoundOptions{Options: usd, CompoundsPerYear: &monthly}
 	format := money.FormatOptions{Options: usd}
@@ -67,6 +68,7 @@ func TestAllocsMoney(t *testing.T) {
 		alloctest.Case{Name: "compound", Allocs: 160, Bytes: 8576, Run: func() { _, _ = money.CompoundInterest(x, rate, years, compound) }},
 		alloctest.Case{Name: "amortize12", Allocs: 221, Bytes: 11944, Run: func() { _, _ = money.AmortizeLoan(x, rate, 12, usd) }},
 		alloctest.Case{Name: "amortize360", Allocs: 1359, Bytes: 107564, Run: func() { _, _ = money.AmortizeLoan(x, rate, 360, usd) }},
+		alloctest.Case{Name: "amortize120/steep", Allocs: 988, Bytes: 82108, Run: func() { _, _ = money.AmortizeLoan(cent, steep, 120, usd) }},
 		alloctest.Case{Name: "format", Allocs: 7, Bytes: 168, Run: func() { _, _ = money.Format(x, format) }},
 		alloctest.Case{Name: "helper/new", Allocs: 1, Bytes: 112, Run: func() { _, _ = money.NewHelper(format) }},
 		alloctest.Case{Name: "helper/toMinorUnits", Allocs: 1, Bytes: 48, Run: func() { _, _ = h.ToMinorUnits(x) }},
