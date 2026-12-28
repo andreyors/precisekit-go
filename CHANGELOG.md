@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- The `locale` number, percent and currency parsers refuse over-long input without converting it
+  first, so the refusal no longer takes time or memory in proportion to the input.
 
 ## v0.2.0 (2026-12-26)
 

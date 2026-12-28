@@ -1,6 +1,7 @@
 package locale_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ func TestAllocsLocale(t *testing.T) {
 		return d
 	}
 	v, ratio, size := parse("1234567.891"), parse("0.12345"), parse("123456789")
+	tooLong := strings.Repeat("1", 700_000)
 	long := parse("123456789012345678901234567890.1234567")
 	at := time.Date(2026, time.May, 3, 12, 30, 5, 7e6, time.UTC)
 	alloctest.Check(t,
@@ -44,6 +46,7 @@ func TestAllocsLocale(t *testing.T) {
 		alloctest.Case{Name: "FormatBytes/si", Allocs: 5, Bytes: 48, Run: func() { _, _ = locale.FormatBytes(size, locale.BytesOptions{}) }},
 		alloctest.Case{Name: "FormatBytes/iec", Allocs: 18, Bytes: 480, Run: func() { _, _ = locale.FormatBytes(size, locale.BytesOptions{Base: 1024}) }},
 		alloctest.Case{Name: "ParseNumber", Allocs: 2, Bytes: 64, Run: func() { _, _ = locale.ParseNumber("1,234,567.891", "en-US") }},
+		alloctest.Case{Name: "ParseNumber/too-long", Allocs: 3, Bytes: 144, Run: func() { _, _ = locale.ParseNumber(tooLong, "en-US") }},
 		alloctest.Case{Name: "ParsePercent", Allocs: 5, Bytes: 120, Run: func() { _, _ = locale.ParsePercent("12.5%", "en-US") }},
 		alloctest.Case{Name: "ParseCurrency", Allocs: 3, Bytes: 64, Run: func() { _, _ = locale.ParseCurrency("$1,234,567.89", "en-US", locale.CurrencyInput{Currency: "USD"}) }},
 		alloctest.Case{Name: "ParseBytes", Allocs: 6, Bytes: 232, Run: func() { _, _ = locale.ParseBytes("1.5 GiB", 0) }},
