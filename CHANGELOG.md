@@ -9,6 +9,8 @@
   digits now take a fifth of the time and under 1% of the memory), long `Decimal.String`,
   `validate.IsUUID` and `IsEmail`, `locale.CurrencySymbol`, `date.ParseISO`, and `text` functions on
   ASCII and Latin text.
+- `object.Equal` and `object.Diff` compare `[]byte`, `[]int` and `[]string` without reflection,
+  with the same results and limits.
 
 ## v0.2.0 (2026-12-26)
 
